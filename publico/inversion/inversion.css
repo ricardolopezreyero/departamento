@@ -28,3 +28,6 @@
   .abre { min-height: 400px; } .abre p { font-size: 18px; } .cifras, .dos, .razones { grid-template-columns: minmax(0, 1fr); } .cifras { gap: 30px; } .resultado { grid-template-columns: 1fr 1fr; padding: 12px 0; font-size: 15px; } .resultado b { font-size: 21px; }
   .larga th:first-child { width: 138px; min-width: 138px; padding: 9px 10px; } .larga th, .larga td { min-width: 112px; } .barra .filtros { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; } .barra .filtros button { flex: none; }
 }
+
+.por { font-size: 22px; margin: 30px 0 12px; }
+@media (max-width: 520px) { .tabla td, .tabla th { padding-left: 6px; padding-right: 6px; font-size: 15px; } .tabla th:first-child { padding-left: 0; } }

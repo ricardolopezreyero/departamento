@@ -5,12 +5,17 @@
 //    renta cobrada − gastos − fondo de reposición = utilidad
 //    utilidad → «parte» para quienes aportaron hasta que recuperan lo que pusieron; después, «despues». El resto es del operador
 //    Quienes aportaron son el dinero y el terreno, cada uno según lo que puso
-//    IVA de la obra: la renta amueblada causa IVA, así que el que se pagó al construir se va recuperando
+//    IVA de la obra: la renta amueblada causa IVA, así que el que se pagó al construir se recupera. Con «regresa» se pide en devolución
+//    cada mes desde la obra (LIVA 5, fracción VI, inciso b) y baja lo que hay que juntar; sin él, se acredita contra la renta
+//    Series: la preferente cobra primero hasta su tasa y sale; la patrimonial se queda con el edificio
 // ─────────────────────────────────────────────────────────────────────────────
 export const MESES = 240;
 const TOPE = 1800;                                            // 150 años: si ni así se paga, se dice
 export const presupuesto = (p) => p.partidas.reduce((s, x) => s + x[1], 0);
-export const inversion = (p) => presupuesto(p) * (1 + p.colchon);
+export const inversion = (p) => presupuesto(p) * (1 + p.colchon);              // lo máximo que se comprometen a poner
+// Lo que se pide cada mes de obra. `usa`: qué tanto del colchón se gasta en esta cuenta
+export const llamadas = (p) => { const n = Math.max(1, p.obra), c = presupuesto(p) * (1 + (p.usa ?? p.colchon)) / n, v = p.iva.usar && p.iva.regresa ? p.iva.obra / n : 0; return Array.from({ length: n }, (_, i) => c - (i >= p.iva.regresa ? v : 0)); };
+export const pone = (p) => llamadas(p).reduce((s, x) => s + x, 0);
 export const nomina = (p) => p.sueldos.reduce((s, x) => s + x.n * x.sueldo, 0) * p.carga;
 
 // `recuperado`: si ya se devolvió todo lo aportado, cambia el reparto
@@ -21,18 +26,18 @@ export function mes(p, m, ivaQueda = 0, recuperado = false) {
   const gastos = sueldos + lista.reduce((s, x) => s + x, 0), utilidad = cobrado - gastos;
   const operador = Math.max(0, utilidad) * (1 - parte), tuyo = utilidad - operador;        // si un mes falta dinero, el operador no cobra
   const conIva = p.gastos.reduce((s, g, i) => s + (g.iva ? lista[i] : 0), 0) + operador;
-  const iva = p.iva.usar ? Math.min(ivaQueda, Math.max(0, (cobrado - conIva) * p.iva.tasa)) : 0;
+  const iva = !p.iva.usar ? 0 : p.iva.regresa ? (m <= Math.min(p.iva.regresa, p.obra) ? p.iva.obra / Math.max(1, p.obra) : 0) : Math.min(ivaQueda, Math.max(0, (cobrado - conIva) * p.iva.tasa));
   return { m, ocupacion, renta, cobrado, sueldos, lista, gastos, utilidad, parte, operador, tuyo, iva, recibe: tuyo + iva };
 }
 // Todos los meses que pida la tabla, y sigue hasta encontrar el mes en que se paga
 export function corrida(p, meses = MESES) {
-  const pone = inversion(p), filas = []; let junta = 0, queda = p.iva.obra, pago = null, m = 0;
+  const total = pone(p), filas = []; let junta = 0, queda = p.iva.obra, pago = null, m = 0;
   while (++m <= meses || (pago === null && m <= TOPE)) {
-    const f = mes(p, m, queda, pago !== null); queda -= f.iva; junta += f.recibe; f.acumulado = junta; f.falta = Math.max(0, pone - junta);
-    if (pago === null && junta >= pone) pago = m;
+    const f = mes(p, m, queda, pago !== null); queda -= f.iva; junta += f.recibe; f.acumulado = junta; f.falta = Math.max(0, total - junta);
+    if (pago === null && junta >= total) pago = m;
     filas.push(f);
   }
-  return { pone, filas, pago };
+  return { pone: total, filas, pago };
 }
 
 // ── Salida ──────────────────────────────────────────────────────────────────
@@ -46,15 +51,48 @@ export const saleParejo = (p, r) => r.filas.find((f) => f.m >= 12 && f.acumulado
 export const alFinal = (p, r, meses = MESES) => (p.valor?.m2 ? Math.max(0, p.valor.m2 * p.valor.precio * (1 + p.valor.sube) ** ((p.obra + meses) / 12) - salida(p, r, meses, 'operador')) : 0);
 
 // ── Rendimiento ─────────────────────────────────────────────────────────────
-// Tasa anual que iguala lo que se pone (parejo durante la obra) con lo que se recibe y lo que vale al final
-export function tasa(p, r, final = 0, meses = MESES) {
-  const obra = Math.max(1, p.obra), vp = (t) => { const q = (1 + t) ** (1 / 12); let s = 0; for (let i = 1; i <= obra; i++) s -= r.pone / obra / q ** i; for (let i = 0; i < meses; i++) s += r.filas[i].recibe / q ** (obra + i + 1); return s + final / q ** (obra + meses); };
+// Tasa anual de una lista de flujos mensuales: lo que se pone va en negativo. `final` se cobra junto con el último mes
+export function rinde(l, final = 0) {
+  const f = [...l]; f[f.length - 1] += final;
+  const vp = (t) => { const q = (1 + t) ** (1 / 12); let s = 0, k = 1; for (const x of f) { s += x / k; k *= q; } return s; };
   let a = -0.5, b = 1; if (vp(a) < 0) return null; for (let i = 0; i < 80; i++) { const c = (a + b) / 2; vp(c) > 0 ? a = c : b = c; } return (a + b) / 2;
+}
+export const tasa = (p, r, final = 0, meses = MESES) => rinde([...llamadas(p).map((x) => -x), ...r.filas.slice(0, meses).map((x) => x.recibe)], final);
+
+// ── Dos series ──────────────────────────────────────────────────────────────
+// Preferente: pone `parte` del dinero, toma `toma` del reparto de cada mes y su saldo gana `tasa` al año. Cuando el saldo llega a cero, sale.
+// En el mes `mes` se pide un crédito para pagarle lo que falte, sin pasar de lo que la renta puede cubrir. El crédito lo paga la patrimonial.
+// Patrimonial: recibe lo demás cada mes, y el edificio.
+export function dosSeries(p, r = corrida(p)) {
+  const s = p.series; if (!s?.parte) return null;
+  const k = (1 + s.tasa) ** (1 / 12), i = s.banco.tasa / 12, n = s.banco.meses, valor = alFinal(p, r), S = [s.parte, 1 - s.parte].map(() => ({ puso: 0, junto: 0, meses: [], flujo: [], recupera: null, final: 0 }));
+  let saldo = 0, deuda = 0, cuota = 0, credito = 0, sale = null; const debe = [];
+  for (const c of llamadas(p)) { saldo = saldo * k + c * s.parte; [s.parte, 1 - s.parte].forEach((w, x) => { S[x].puso += c * w; S[x].flujo.push(-c * w); }); }
+  for (let m = 1; m <= MESES; m++) {
+    let hay = r.filas[m - 1].recibe; saldo *= k;
+    if (deuda > 0) { const paga = Math.min(cuota, deuda * (1 + i)); deuda = deuda * (1 + i) - paga; hay -= paga; }
+    let a = Math.min(Math.max(0, hay) * s.toma, saldo); const b = hay - a; saldo -= a;
+    if (m === s.mes && saldo > 1) {
+      const cabe = Math.max(0, reparto12(r, m) / 12 / s.banco.cubre), f = i ? (1 - (1 + i) ** -n) / i : n;
+      deuda = credito = Math.min(saldo, cabe * f); cuota = credito / f; a += credito; saldo -= credito;
+    }
+    if (sale === null && saldo < 1) sale = m; debe.push(saldo + deuda);
+    [a, b].forEach((x, y) => { const q = S[y]; q.junto += x; q.meses.push(x); q.flujo.push(x); if (q.recupera === null && q.junto >= q.puso) q.recupera = m; });
+  }
+  const v = valor - deuda, fin = Math.min(Math.max(0, v), saldo); S[0].final = fin; S[1].final = v - fin; S.forEach((q) => { q.tasa = rinde(q.flujo, q.final); });
+  return { preferente: S[0], patrimonial: S[1], sale, credito, cuota, debe, quedo: saldo };
+}
+// Precio de salida de la patrimonial completa: lo que vale a tantas veces, menos lo que se debe a la preferente y al banco
+export const salidaPatrimonial = (p, r, d, m) => Math.max(0, salida(p, r, m) - d.debe[m - 1]);
+// Pedir un crédito en el mes `s.mes`, repartirlo entre todos y pagarlo con la renta: qué rinde así
+export function conCredito(p, r = corrida(p)) {
+  const s = p.series, i = s.banco.tasa / 12, n = s.banco.meses, f = i ? (1 - (1 + i) ** -n) / i : n, cuota = Math.max(0, reparto12(r, s.mes)) / 12 / s.banco.cubre, resta = Math.max(0, s.mes + n - MESES), debe = resta ? cuota * (i ? (1 - (1 + i) ** -resta) / i : resta) : 0;
+  return { credito: cuota * f, cuota, tasa: rinde([...llamadas(p).map((x) => -x), ...r.filas.slice(0, MESES).map((x) => x.recibe + (x.m === s.mes ? cuota * f : 0) - (x.m > s.mes && x.m <= s.mes + n ? cuota : 0))], alFinal(p, r) - debe) };
 }
 
 // ¿Cuánto tendría que valer una sola cosa para que se pague en `meses`?
 const busca = (sirve, a, b) => { if (!sirve(b)) return null; for (let i = 0; i < 60; i++) { const c = (a + b) / 2; sirve(c) ? b = c : a = c; } return b; };
 const junta = (p, meses) => { let s = 0, q = p.iva.obra; for (let m = 1; m <= meses; m++) { const f = mes(p, m, q); q -= f.iva; s += f.recibe; } return s; };
-export const rentaPara = (p, meses) => busca((r) => junta({ ...p, renta: r }, meses) >= inversion(p), 0, 2e6);
+export const rentaPara = (p, meses) => busca((r) => junta({ ...p, renta: r }, meses) >= pone(p), 0, 2e6);
 // Si la obra cuesta menos, también baja en proporción el IVA que se recupera
-export const inversionPara = (p, meses) => { const k = p.iva.obra / inversion(p); return busca((x) => junta({ ...p, iva: { ...p.iva, obra: x * k } }, meses) < x, 0, 1e10); };
+export const inversionPara = (p, meses) => { const con = (k) => ({ ...p, partidas: p.partidas.map(([n, v]) => [n, v * k]), iva: { ...p.iva, obra: p.iva.obra * k } }), k = busca((x) => { const q = con(x); return junta(q, meses) < pone(q); }, 0, 50); return k === null ? null : pone(con(k)); };

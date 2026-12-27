@@ -100,6 +100,9 @@ entre inversionista y operador. Sigue calculando hasta encontrar el mes en que s
 
 - **Aquí solo están las fórmulas** (`publico/inversion/corrida.js`). Los montos viven en KV (`ACCESO`, llave `inversion`), porque el repo es público.
 - **Ajustar números** (solo administrador): cambia renta, inversión, reparto, sueldos y gastos con el resultado a la vista, y dice qué renta o qué inversión haría falta para pagarse en 10, 15 y 20 años. Nada se publica hasta guardar.
+- **IVA de la obra:** con `iva.regresa` se pide en devolución durante la obra y baja lo que hay que juntar; en 0 se acredita contra la renta.
+- **Dos series** (`dosSeries`): la preferente cobra primero hasta su tasa y sale, con un crédito en el mes `series.mes` si hace falta. La patrimonial recibe lo demás y el edificio. Con `series.parte` en 0 todos entran por igual.
+- **Un crédito para repartir** (`conCredito`) solo sube el rendimiento si el banco cobra menos de lo que rinde el edificio. «Ajustar números» lo calcula siempre.
 - **Accesos** (solo administrador): agrega o quita correos. Se guardan en KV como `rol:<correo>` = `inversionista`; un cambio puede tardar un minuto.
 - El mes de garantía no es ingreso: se devuelve. El operador solo cobra si hay utilidad. La recuperación del IVA de la obra supone que la renta amueblada causa IVA; lo confirma un fiscalista.
 
@@ -115,6 +118,7 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 - **Los datos no están en este repositorio.** Los montos salen de KV (`inversion`), el banco y la notaría de KV (`fideicomiso`) y las personas de D1 (`partes`).
 - **La constancia** se lee en el navegador de quien la sube (`publico/constancia/leer.js`, con pdf.js). El PDF nunca llega al servidor; solo los datos que van en el contrato.
 - **La liga** lleva su clave después del `#`, que el navegador no manda al servidor. En la base solo se guarda su huella.
+- **La serie de cada quien** está en `partes.serie` (`migraciones/0004_series.sql`). El terreno siempre es patrimonial.
 - **Los números de cláusula** se acomodan solos: se agregan en `LISTA` y se citan por nombre con `vaya()`.
 - **El Word** se arma sin librerías en `publico/fideicomiso/word.js`.
 
