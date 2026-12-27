@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { pedir, leLleva, ver, actual, cancelar, REAL } from './elevador.js';
 import { existe } from '../publico/src/datos/elevador.js';
+import { ciclo, enCual, esInicio, siguiente } from '../publico/app/ciclos.js';
 import { partes, local, masDias, instante, esDia, leToca, terraza, proximos, ventana, cajon, GRADOS, TERRAZAS, ABRE, HORAS } from './turnos.js';
 
 const AFORO = 12, MAX_CODIGOS = 12, FALLAS = 3, CASTIGOS = [1, 5, 30], DEMO = 'DEMO';
@@ -35,6 +36,16 @@ async function codigos(env, k) {
   await vence(env); const q = () => env.DB.prepare('SELECT id, tipo, nombre, codigo, desde, hasta, usos FROM codigos WHERE depto = ? AND activo = 1 ORDER BY creado DESC').bind(k).all();
   let { results } = await q(); if (!results.some((c) => c.tipo === 'casa')) { await crea(env, k, 'casa', 'Tu código', Date.now(), SIEMPRE); ({ results } = await q()); }
   return { casa: results.find((c) => c.tipo === 'casa'), otros: results.filter((c) => c.tipo !== 'casa') };
+}
+
+// ── Suscripción ──────────────────────────────────────────────────────────────
+const RENTA = 43000;                                                             // la de la página, por si la corrida todavía no está guardada
+const rentaDeHoy = async (env) => (await env.ACCESO.get('inversion', 'json'))?.renta || RENTA;
+const abreContrato = async (env, k, inicio, renta) => env.DB.prepare('INSERT INTO contratos (depto, inicio, renta) VALUES (?,?,?) ON CONFLICT DO NOTHING').bind(k, inicio, renta ?? await rentaDeHoy(env)).run();
+const leeContrato = (env, k) => env.DB.prepare('SELECT inicio, renta, hasta, aviso FROM contratos WHERE depto = ?').bind(k).first();
+async function contrato(env, yo, hoy) {
+  let c = await leeContrato(env, yo.k); if (!c && yo.k === DEMO) { await abreContrato(env, DEMO, ciclo(hoy.dia, -4)); c = await leeContrato(env, DEMO); }
+  return c && { ...c, siguiente: siguiente(c, hoy.dia) };
 }
 
 // ── Rooftop ──────────────────────────────────────────────────────────────────
@@ -94,6 +105,18 @@ export async function app(ruta, post, req, env, url, quien) {
   }
   if (ruta === 'codigo/quitar' && post) { const x = await env.DB.prepare("UPDATE codigos SET activo = 0 WHERE id = ? AND depto = ? AND activo = 1 AND tipo <> 'casa'").bind(String(c.id), yo.k).run(); return x.meta.changes ? json({ ok: true }) : mal('Ese código ya no existe.', 404); }
   if (ruta === 'codigo/cambiar' && post) { await env.DB.prepare("UPDATE codigos SET activo = 0 WHERE depto = ? AND tipo = 'casa' AND activo = 1").bind(yo.k).run(); return json(await codigos(env, yo.k)); }
+
+  if (ruta === 'contrato' && !post) return json({ hoy: hoy.dia, contrato: await contrato(env, yo, hoy) });
+  if (ruta === 'contrato' && post) {
+    const x = await contrato(env, yo, hoy); if (!x) return mal('Tu contrato todavía no está cargado. Pregunta en recepción.', 409);
+    if (c.hasta !== null) {
+      if (!esDia(c.hasta) || !esInicio(x.inicio, c.hasta)) return mal('Elige el mes completo que ya no quieres.');
+      if (c.hasta <= hoy.dia || c.hasta <= x.inicio) return mal('Ese mes ya empezó. Elige uno que todavía no.', 409);
+      if (enCual(x.inicio, c.hasta) > enCual(x.inicio, hoy.dia) + 36) return mal('Elige un mes de los próximos tres años.');
+    }
+    if (x.hasta && x.hasta <= hoy.dia) return mal('Tu contrato ya terminó. Habla con recepción para volver a empezar.', 409);
+    await env.DB.prepare('UPDATE contratos SET hasta = ?, aviso = ? WHERE depto = ?').bind(c.hasta, iso(), yo.k).run(); return json({ hoy: hoy.dia, contrato: await contrato(env, yo, hoy) });
+  }
 
   if (ruta === 'visitas' && !post) { const { results } = await env.DB.prepare('SELECT id, nombre, tipo, cuando FROM visitas WHERE depto = ? ORDER BY cuando DESC LIMIT 200').bind(yo.k).all(); return json({ visitas: results }); }
   if (ruta === 'visitas/borrar' && post) { await env.DB.prepare('DELETE FROM visitas WHERE depto = ?').bind(yo.k).run(); return json({ ok: true }); }
@@ -168,16 +191,24 @@ export async function cabina(ruta, post, req, env, url) {
 
 // ── Administrador: quién vive dónde, y sacar un elevador a mantenimiento ─────
 export async function admin(ruta, post, req, env) {
-  if (ruta === 'residentes' && !post) { const [r, e] = await Promise.all([env.DB.prepare('SELECT correo, depto, alta FROM residentes ORDER BY CAST(depto AS INTEGER), depto, correo').all(), env.DB.prepare('SELECT id, fuera FROM elevadores ORDER BY id').all()]); return json({ residentes: r.results, elevadores: e.results }); }
+  if (ruta === 'residentes' && !post) { const [r, e, c] = await Promise.all([env.DB.prepare('SELECT correo, depto, alta FROM residentes ORDER BY CAST(depto AS INTEGER), depto, correo').all(), env.DB.prepare('SELECT id, fuera FROM elevadores ORDER BY id').all(), env.DB.prepare("SELECT depto, inicio, renta, hasta, aviso FROM contratos WHERE depto <> 'DEMO' ORDER BY CAST(depto AS INTEGER), depto").all()]), hoy = local().dia; return json({ hoy, renta: await rentaDeHoy(env), residentes: r.results, elevadores: e.results, contratos: c.results.map((x) => ({ ...x, siguiente: siguiente(x, hoy) })) }); }
+  if (ruta === 'contrato' && post) {
+    const c = await req.json(), depto = texto(c.depto, 4).toUpperCase(), renta = Number(c.renta); if (!partes(depto)) return mal('El departamento va del 1A al 11D.');
+    if (!esDia(c.inicio)) return mal('Revisa la fecha en que entró.'); if (!Number.isInteger(renta) || renta < 1 || renta > 1e6) return mal('Revisa la renta.');
+    // Si se mueve el día de entrada, los meses cambian: la fecha de salida se tiene que volver a elegir
+    const x = await env.DB.prepare('UPDATE contratos SET renta = ?2, hasta = CASE WHEN inicio = ?3 THEN hasta ELSE NULL END, inicio = ?3 WHERE depto = ?1').bind(depto, renta, c.inicio).run();
+    return x.meta.changes ? json({ ok: true }) : mal('Ese departamento no tiene contrato.', 404);
+  }
   if (ruta === 'residente' && post) {
     const c = await req.json(), correo = texto(c.correo, 120).toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return mal('Revisa el correo.');
     const antes = await env.DB.prepare('SELECT depto FROM residentes WHERE correo = ?').bind(correo).first(), depto = texto(c.depto, 4).toUpperCase();
+    if (c.quitar !== true && c.inicio && !esDia(c.inicio)) return mal('Revisa la fecha en que entra.');
     if (c.quitar === true) await env.DB.prepare('DELETE FROM residentes WHERE correo = ?').bind(correo).run();
-    else { if (!partes(depto)) return mal('El departamento va del 1A al 11D.'); await env.DB.prepare('INSERT INTO residentes (correo, depto, alta) VALUES (?,?,?) ON CONFLICT (correo) DO UPDATE SET depto = excluded.depto, alta = excluded.alta').bind(correo, depto, iso()).run(); }
+    else { if (!partes(depto)) return mal('El departamento va del 1A al 11D.'); await env.DB.prepare('INSERT INTO residentes (correo, depto, alta) VALUES (?,?,?) ON CONFLICT (correo) DO UPDATE SET depto = excluded.depto, alta = excluded.alta').bind(correo, depto, iso()).run(); await abreContrato(env, depto, c.inicio || local().dia); }
     // Quien se va no deja nada abierto: si ya no queda nadie en ese departamento, se borran sus códigos, visitas, apartados y turnos
     if (antes && antes.depto !== (c.quitar === true ? '' : depto)) {
       const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM residentes WHERE depto = ?').bind(antes.depto).first(); await env.DB.prepare('DELETE FROM gimnasio WHERE correo = ?').bind(correo).run();
-      if (!n) await env.DB.batch(['DELETE FROM codigos WHERE depto = ?', 'DELETE FROM visitas WHERE depto = ?', 'DELETE FROM viajes WHERE depto = ?', 'DELETE FROM rooftop WHERE depto = ?', 'UPDATE rooftop SET tomo = NULL WHERE tomo = ?'].map((s) => env.DB.prepare(s).bind(antes.depto)));
+      if (!n) await env.DB.batch(['DELETE FROM codigos WHERE depto = ?', 'DELETE FROM visitas WHERE depto = ?', 'DELETE FROM viajes WHERE depto = ?', 'DELETE FROM rooftop WHERE depto = ?', 'DELETE FROM contratos WHERE depto = ?', 'UPDATE rooftop SET tomo = NULL WHERE tomo = ?'].map((s) => env.DB.prepare(s).bind(antes.depto)));
       else await env.DB.prepare("UPDATE codigos SET activo = 0 WHERE depto = ? AND tipo = 'casa'").bind(antes.depto).run();                      // quien se fue conocía el código de siempre: cambia solo
     }
     return json({ ok: true });

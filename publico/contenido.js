@@ -2,8 +2,8 @@
 //  CONTENIDO · lo que dicen el home, el portal y el brochure. Se cambia aquí y cambia en los tres.
 //  `foto` es el nombre del archivo en /fotos (hay uno grande y uno -800).
 // ─────────────────────────────────────────────────────────────────────────────
-export const PRECIO = '$33,000';
-export const INCLUYE = ['Luz', 'Agua', 'Internet', 'Mantenimiento', 'Muebles', 'Gimnasio 24/7', 'Work space y salas de juntas', 'Parque elevado', 'Rooftop privado cada 11 días', 'Seguridad 24/7', 'Todo se factura'];
+export const PRECIO = '$43,000';
+export const INCLUYE = ['Luz, hasta 700 kWh al mes', 'Agua', 'Internet', 'Mantenimiento', 'Muebles', 'Gimnasio 24/7', 'Work space y salas de juntas', 'Parque elevado', 'Rooftop privado cada 11 días', 'Seguridad 24/7', 'Lugar de estacionamiento', 'Todo se factura'];
 
 export const AMENIDADES = [
   { piso: 'Rooftop', lista: [
@@ -31,9 +31,6 @@ export const AMENIDADES = [
     { foto: 'tienda', nombre: 'Tienda de básicos', texto: 'Lo que se te acabó, sin salir a la calle.', datos: ['En planta baja'] },
     { foto: 'farmacia', nombre: 'Enfermería y farmacia', texto: 'Para lo que no puede esperar.', datos: ['En planta baja'] },
     { foto: 'repartidores', nombre: 'Área de repartidores', texto: 'Tu pedido se queda aquí, o le das un código de una sola vez y lo sube a tu lobby. La pantalla no le dice tu piso.', datos: ['Entrada propia', 'Refrigerador para tu comida'] },
-  ] },
-  { piso: 'Estacionamiento', lista: [
-    { foto: 'estacionamiento', nombre: 'Tu cajón y tu bodega', texto: 'Seis niveles bajo tierra. Dos elevadores bajan y suben los autos.', datos: ['48 cajones', 'Uno por departamento y 4 de visitas', 'Cargador en cada cajón', 'Bodega por departamento'] },
   ] },
 ];
 

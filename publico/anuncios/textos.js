@@ -12,8 +12,8 @@ export const ANUNCIOS = [
   { id: 'pronto-3-pre-registro', grupo: 'pronto', nombre: 'Pre registro abierto', imagen: { foto: 'parque', lado: 'cielo', y: 12 }, grande: 'El pre registro ya abrió', chico: 'Es gratis y no te compromete a nada.', accion: 'Pre registrarme',
     texto: 'Haz tu pre registro gratis, mira el brochure y todas las fotos, y sigue tu solicitud en línea.', titulo: 'Haz tu pre registro gratis', descripcion: 'Sin compromiso', boton: 'Registrarte' },
 
-  { id: '1-todo-incluido', nombre: '1. Todo incluido', imagen: { foto: 'sala', y: 85 }, grande: 'Un solo recibo.', chico: '$33,000 + IVA al mes con luz, agua, internet, mantenimiento y muebles.', accion: 'Pre registro gratis',
-    texto: '¿Cuántos recibos pagas al mes? Aquí es uno: luz, agua, internet, mantenimiento y muebles.', titulo: 'Una sola renta, todo incluido', descripcion: 'Desde $33,000 + IVA', boton: BOTON },
+  { id: '1-todo-incluido', nombre: '1. Todo incluido', imagen: { foto: 'sala', y: 85 }, grande: 'Un solo recibo.', chico: '$43,000 + IVA al mes con luz, agua, internet, mantenimiento y muebles.', accion: 'Pre registro gratis',
+    texto: '¿Cuántos recibos pagas al mes? Aquí es uno: luz, agua, internet, mantenimiento y muebles.', titulo: 'Una sola renta, todo incluido', descripcion: 'Desde $43,000 + IVA', boton: BOTON },
   { id: '2-maletas', nombre: '2. Llega con tus maletas', imagen: { foto: 'recamara', y: 85 }, grande: 'Llega con tus maletas. Nada más.', chico: 'Departamento de 88 m² completamente amueblado.', accion: 'Pre registro gratis',
     texto: 'Cama, sala, cocina, clósets y pantallas. Ya está todo puesto; tú traes tu ropa.', titulo: 'Amueblado y listo para vivir', descripcion: DESC, boton: BOTON },
   { id: '3-alberca', nombre: '3. Tu alberca', imagen: { foto: 'alberca', y: 75 }, grande: 'Hoy la alberca es solo tuya.', chico: '18 horas de terraza privada en el rooftop, cada 11 días.', accion: 'Pre registro gratis',

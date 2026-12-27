@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c10"><meta name="robots" content="noindex"><link rel="icon" href="/torre.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/sitio.css"><link rel="stylesheet" href="/constancia/constancia.css">
+<title>Tu constancia · Departamento Ideal</title>
+</head>
+<body><main class="constancia"><a class="marca" href="/"><img src="/torre.svg" alt="">Departamento Ideal</a><div id="todo" aria-live="polite"></div></main>
+<script type="module">
+import { pide } from '/forma.js';
+import { formaConstancia } from '/constancia/forma.js';
+const T = document.querySelector('#todo'), clave = location.hash.slice(1), dice = (t, p) => { T.innerHTML = `<h1>${t}</h1><p class="dice">${p}</p>`; };
+try {
+  if (!clave) throw new Error('A esta liga le falta un pedazo. Ábrela completa, como te llegó.');
+  const { lado } = await pide('constancia', { clave });
+  dice('Sube tu constancia fiscal', `Con ella se llenan tus datos en el contrato del fideicomiso, como ${{ inversion: 'inversionista', terreno: 'dueño del terreno', operador: 'operador' }[lado]}. Todavía no firmas nada.`);
+  const c = document.createElement('div'); T.append(c);
+  formaConstancia(c, { boton: 'Confirmar mis datos', guarda: async (datos, acepto) => { await pide('constancia', { clave, datos, acepto }); history.replaceState(null, '', location.pathname); dice('Listo. Tus datos ya están.', 'Esta liga ya se cerró. Si algo cambia, pide una nueva a quien te la mandó.'); scrollTo(0, 0); } });
+  const a = document.createElement('p'); a.className = 'ayuda'; a.innerHTML = '¿No la tienes? Se descarga gratis en <a href="https://www.sat.gob.mx" target="_blank" rel="noopener">sat.gob.mx</a> con tu RFC y tu contraseña. Busca «Constancia de situación fiscal».'; T.append(a);
+} catch (e) { dice('Esta liga no abre', e.message.replace(/[<&]/g, '')); }
+</script></body></html>

@@ -1,8 +1,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  APP DEL RESIDENTE · elevador, visitas, gimnasio y rooftop
+//  APP DEL RESIDENTE · elevador, visitas, gimnasio, rooftop y contrato
 // ─────────────────────────────────────────────────────────────────────────────
 import { pide, esc } from '/forma.js';
 import { menu } from '/menu.js';
+import { ciclo, enCual, conIva, antes } from '/app/ciclos.js';
 const V = document.querySelector('#vista'), $ = (s, e = V) => e.querySelector(s);
 let D, viaje = null, reloj = null, vista = '', sesion = 0;
 const api = (r, d) => pide('app/' + r, d);
@@ -60,12 +61,31 @@ async function comparte(c) {
 const campo = (n, t, o = '') => `<label><span>${t}</span><input class="campo" name="${n}" maxlength="40" autocomplete="off" required ${o}></label>`;
 
 const VER = {
+  // La renta es por mes. El residente marca el primer mes que ya no quiere y desde ese día no se cobra
+  async contrato(mio, r = null, ve = 12) {
+    r ??= await api('contrato'); if (mio !== sesion) return; const c = r.contrato, f = (d) => fecha(d, { day: 'numeric', month: 'long', year: 'numeric' }), $$ = (x) => '$' + x.toLocaleString('en-US');
+    if (!c) { V.innerHTML = '<h1>Mi contrato</h1><p class="bajo">Todavía no está cargado. Pregunta en recepción.</p>'; return; }
+    const n = enCual(c.inicio, r.hoy), acabo = c.hasta && c.hasta <= r.hoy, tope = c.hasta ? enCual(c.inicio, c.hasta) : null, desde = Math.max(0, n), cuantos = Math.max(ve, tope === null ? 0 : Math.min(36, tope - desde + 3)); let elige = c.hasta;
+    V.innerHTML = `<h1>Mi contrato</h1><p class="bajo">Rentas por mes. Te quedas mientras quieras y tú decides hasta cuándo.</p>
+      <div class="caja contrato"><p class="nota" style="margin:0">${acabo ? 'Tu contrato terminó' : c.siguiente ? 'Siguiente cobro' : 'Ya no hay más cobros'}</p><p class="estado-t">${acabo ? f(c.hasta) : c.siguiente ? f(c.siguiente) : 'Tu último mes ya está cubierto'}</p>${c.siguiente ? `<p class="precio-c">${$$(conIva(c.renta))}</p><p class="nota" style="margin:4px 0 0">${$$(c.renta)} más IVA. Se cobra completo, cada mes, el mismo día.</p>` : ''}
+        <dl><div><dt>Entraste</dt><dd>${f(c.inicio)}</dd></div><div><dt>${n < 0 ? 'Empiezas' : acabo ? 'Estuviste' : 'Vas en tu mes'}</dt><dd>${n < 0 ? 'pronto' : acabo ? `${tope} ${tope === 1 ? 'mes' : 'meses'}` : n + 1}</dd></div><div><dt>Te quedas hasta</dt><dd>${c.hasta ? f(antes(c.hasta)) : 'Sin fecha'}</dd></div></dl></div>
+      ${acabo ? '' : `<h2>¿Hasta cuándo te quedas?</h2><p class="nota" style="margin:-6px 0 18px">Toca el primer mes que ya no quieres. Desde ahí queda en rojo y no se te cobra.</p><div class="meses-c" id="meses"></div>${cuantos < 36 ? '<button class="liga" type="button" id="mas" style="min-height:44px">Ver más meses</button>' : ''}<div class="aparta" id="sale" hidden></div>`}
+      <p class="nota prueba">Todavía no se cobra desde aquí. Tu fecha de salida sí queda guardada y la ve la administración.</p>`;
+    if (acabo) return;
+    const pon = () => {
+      $('#meses').innerHTML = Array.from({ length: cuantos }, (_, i) => desde + i).map((k) => { const d = ciclo(c.inicio, k), fin = antes(ciclo(c.inicio, k + 1)), rojo = elige && d >= elige, ya = k <= n || k === 0; return `<button type="button" data-d="${d}" class="${rojo ? 'rojo' : ''}"${ya ? ' disabled' : ''} aria-pressed="${!!rojo}"><b>${fecha(d, { month: 'long' })}${d.slice(0, 4) === r.hoy.slice(0, 4) ? '' : ' ' + d.slice(0, 4)}</b><small>${fecha(d, { day: 'numeric', month: 'short' })} al ${fecha(fin, { day: 'numeric', month: 'short' })}</small><i>${k === n ? 'Vas aquí' : rojo ? 'Ya no' : k === 0 ? 'Tu primer mes' : 'Se cobra'}</i></button>`; }).join('');
+      const s = $('#sale'); s.hidden = elige === c.hasta && !c.hasta; if (s.hidden) return;
+      s.innerHTML = elige === c.hasta ? '<button class="boton quieto" type="button">Me quedo: quitar la fecha</button>' : elige ? `<button class="boton" type="button">Me voy el ${fecha(elige, { day: 'numeric', month: 'long' })}. Guardar</button>` : '';
+      $('button', s).onclick = (e) => haz(e.currentTarget, async () => { const h = elige === c.hasta ? null : elige, q = await api('contrato', { hasta: h }); if (mio !== sesion) return; await VER.contrato(mio, q, ve); avisa(h ? `Guardado. Desde el ${fecha(h, { day: 'numeric', month: 'long' })} ya no se te cobra.` : 'Listo. Te quedas sin fecha de salida.'); });
+    };
+    pon(); $('#meses').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b || b.disabled) return; elige = elige === b.dataset.d ? c.hasta : b.dataset.d; pon(); }; if ($('#mas')) $('#mas').onclick = () => VER.contrato(mio, r, Math.min(36, cuantos + 12));
+  },
   // Lo primero que se necesita con prisa: el elevador
   async inicio(mio) {
     D = await api('mia'); if (mio !== sesion) return; const c = D.lugares, p = D.proximo;
     V.innerHTML = `<h1>${D.yo.nombre ? 'Hola, ' + esc(D.yo.nombre.split(' ')[0]) : 'Hola'}</h1><p class="bajo">Departamento ${D.depto}${D.demo ? ', de muestra' : ''}</p><div id="viaje"></div>
       <div class="pide"><div class="fila"><button class="boton" data-de="${c.casa}" data-a="L">Bajar al lobby</button><button class="boton" data-de="${c.casa}" data-a="${c.auto}">Bajar a mi auto</button><button class="boton quieto" data-de="L" data-a="${c.casa}">Subir a casa</button></div>${prueba()}</div>
-      <h2>Tu departamento</h2><div class="lista"><a href="#visitas"><span><b>Dar un código</b>${D.ultima ? `Última visita: ${esc(D.ultima.nombre)}, ${cuando(D.ultima.cuando)}` : 'Para visitas y entregas'}</span></a><a href="#gimnasio"><span><b>Gimnasio</b>Mira a qué hora hay lugar</span></a><a href="#rooftop"><span><b>Rooftop</b>${p ? `Te toca ${el(p.dia)}` : 'Tus turnos'}</span></a></div>`;
+      <h2>Tu departamento</h2><div class="lista"><a href="#visitas"><span><b>Dar un código</b>${D.ultima ? `Última visita: ${esc(D.ultima.nombre)}, ${cuando(D.ultima.cuando)}` : 'Para visitas y entregas'}</span></a><a href="#gimnasio"><span><b>Gimnasio</b>Mira a qué hora hay lugar</span></a><a href="#rooftop"><span><b>Rooftop</b>${p ? `Te toca ${el(p.dia)}` : 'Tus turnos'}</span></a><a href="#contrato"><span><b>Mi contrato</b>Tu siguiente cobro y hasta cuándo te quedas</span></a></div>`;
     V.querySelectorAll('[data-de]').forEach((b) => { b.onclick = () => haz(b, () => pide1(b.dataset.de, b.dataset.a)); }); if (D.viaje && !viaje) sigue(D.viaje); else pintaViaje();
   },
   async elevador(mio) {
@@ -131,7 +151,7 @@ try {
   D = await api('mia');
   const abre = (k) => { vista = k; const mio = ++sesion; V.setAttribute('aria-busy', 'true'); VER[k](mio).catch((e) => { if (e.estado === 401) return location.reload(); if (mio === sesion) V.innerHTML = `<h1>No pudimos abrir esta parte</h1><p class="bajo">${esc(e.message)}</p>`; }).finally(() => V.removeAttribute('aria-busy')); };
   if (new URLSearchParams(location.search).has('elevador') && !location.hash) history.replaceState(null, '', location.pathname + location.search + '#elevador');
-  menu({ yo: D.yo, ver: abre, grupos: [{ l: [['inicio', 'Inicio', 'propuesta'], ['elevador', 'Elevador', 'elevador'], ['visitas', 'Visitas', 'accesos'], ['gimnasio', 'Gimnasio', 'gimnasio'], ['rooftop', 'Rooftop', 'amenidades']] }, ...(D.yo.admin ? [{ t: 'Administrador', l: [['cabina', 'Teclado del elevador', 'teclado', { href: '/cabina' }], ['tablero', 'Tablero', 'tablero', { href: '/admin' }]] }] : [])] });
+  menu({ yo: D.yo, ver: abre, grupos: [{ l: [['inicio', 'Inicio', 'propuesta'], ['elevador', 'Elevador', 'elevador'], ['visitas', 'Visitas', 'accesos'], ['gimnasio', 'Gimnasio', 'gimnasio'], ['rooftop', 'Rooftop', 'amenidades'], ['contrato', 'Mi contrato', 'meses']] }, ...(D.yo.admin ? [{ t: 'Administrador', l: [['cabina', 'Teclado del elevador', 'teclado', { href: '/cabina' }], ['tablero', 'Tablero', 'tablero', { href: '/admin' }]] }] : [])] });
   // Al volver a la app se pregunta otra vez por el viaje: el teléfono pudo dormirse
   document.addEventListener('visibilitychange', async () => { if (!document.hidden && viaje) try { sigue((await api('elevador')).viaje); } catch {} });
 } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); else V.innerHTML = `<h1>No pudimos abrir tu departamento</h1><p class="bajo">${esc(e.message)}</p>`; }

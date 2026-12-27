@@ -45,3 +45,7 @@ dialog.lupa { border: 0; padding: 0; background: #050608; color: var(--texto); w
 .tres { list-style: none; padding: 0; margin: 34px 0 0; } .tres li { border-top: 1px solid var(--linea); padding: 18px 0; } .tres h3 { font-size: 21px; margin-bottom: 4px; } .tres p { color: var(--suave); }
 .celu { margin: 0; } .celu img { width: 100%; height: auto; display: block; border-radius: 42px; border: 9px solid #23262e; box-shadow: 0 0 0 1.5px #4b5160, 0 40px 80px #0008; } .celu figcaption { color: var(--suave); font-size: 16px; text-align: center; margin-top: 18px; }
 @media (max-width: 860px) { .venta { grid-template-columns: 1fr; gap: 34px; } .celu { max-width: 300px; margin: 0 auto; } }
+
+/* Suscripciones */
+.soli.susc { grid-template-columns: 90px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
+@media (max-width: 860px) { .soli.susc { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .soli.susc h3, .soli.susc p, .soli.susc .boton { grid-column: 1 / -1; } }

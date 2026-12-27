@@ -4,15 +4,17 @@
 //    Con cuenta        /ingreso  (portal del solicitante)  ·  /brochure
 //    Residente         /app  (elevador, códigos, gimnasio y rooftop de su departamento; quién vive dónde está en D1)  ·  también el administrador
 //    Inversionista     /inversionista  (la corrida; los montos viven en KV)  ·  también el administrador
-//    Administrador     /admin  ·  /cabina (el teclado del elevador)  ·  /molde  ·  /anuncios  y todo el código del modelo
+//    Con su liga       /constancia  (cada parte del fideicomiso sube la suya; la liga trae la clave)
+//    Administrador     /admin  ·  /fideicomiso  (quién participa y el contrato)  ·  /cabina (el teclado del elevador)  ·  /molde  ·  /anuncios  y todo el código del modelo
 //  Quién es quién vive en KV (ACCESO, llave rol:<correo> = dueno o inversionista), no aquí: el repo es público.
 // ─────────────────────────────────────────────────────────────────────────────
 import { verificarPase } from './verificar.js';
 import * as residente from './residente.js';
+import * as fideicomiso from './fideicomiso.js';
 
 const AVISO = '2026-12-27', GALLETA = 'di_pase';
 const ESTADOS = ['recibida', 'revision', 'espera', 'invitada', 'cerrada'];
-const SOLO_ADMIN = /^\/(molde|cuadros|src\/|vendor\/|arte\/|estilos\.css|anuncios\/|admin|cabina)/;
+const SOLO_ADMIN = /^\/(molde|cuadros|src\/|vendor\/|arte\/|estilos\.css|anuncios\/|admin|cabina|fideicomiso)/;
 const DE_RESIDENTE = /^\/app(\/|$)/;
 const DE_INVERSION = /^\/(inversionista|inversion\/)/;
 const CON_CUENTA = /^\/(ingreso|brochure|capturas)/;
@@ -54,7 +56,8 @@ const num = (v, min, max) => { const n = Number(v); if (v === null || v === '' |
 const lista = (v, max) => { if (!Array.isArray(v) || !v.length || v.length > max) throw new RangeError('lista'); return v; };
 const limpia = (c) => ({
   fecha: new Date().toISOString().slice(0, 10), obra: num(c.obra, 0, 120), partidas: lista(c.partidas, 20).map((x) => [texto(x[0], 90), num(x[1], 0, 1e10)]), colchon: num(c.colchon, 0, 1),
-  deptos: num(c.deptos, 1, 5000), renta: num(c.renta, 0, 1e7), ocupacion: num(c.ocupacion, 0, 1), arranque: (c.arranque || []).slice(0, 24).map((x) => num(x, 0, 1)), garantia: num(c.garantia, 0, 12), parte: num(c.parte, 0, 1),
+  deptos: num(c.deptos, 1, 5000), renta: num(c.renta, 0, 1e7), ocupacion: num(c.ocupacion, 0, 1), arranque: (c.arranque || []).slice(0, 24).map((x) => num(x, 0, 1)), garantia: num(c.garantia, 0, 12), parte: num(c.parte, 0, 1), despues: num(c.despues ?? c.parte, 0, 1), salida: { veces: num(c.salida?.veces ?? 6, 0, 30) },
+  valor: { m2: num(c.valor?.m2 ?? 0, 0, 1e6), precio: num(c.valor?.precio ?? 0, 0, 1e6), sube: num(c.valor?.sube ?? 0, -0.2, 0.3) },
   alzas: { renta: num(c.alzas?.renta, -0.2, 0.3), gastos: num(c.alzas?.gastos, -0.2, 0.3), sueldos: num(c.alzas?.sueldos, -0.2, 0.3) },
   iva: { usar: c.iva?.usar === true, tasa: num(c.iva?.tasa, 0, 0.3), obra: num(c.iva?.obra, 0, 1e10) }, carga: num(c.carga, 1, 3),
   sueldos: lista(c.sueldos, 40).map((x) => ({ puesto: texto(x.puesto, 80), n: num(x.n, 0, 500), sueldo: num(x.sueldo, 0, 1e6), nota: texto(x.nota, 160) })),
@@ -79,6 +82,7 @@ async function api(req, env, url) {
   }
   if (ruta === 'salir' && post) return json({ ok: true }, 200, { 'set-cookie': `${GALLETA}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` });
 
+  if (ruta === 'constancia' && post) return fideicomiso.constancia(req, env);
   const yo = await quienEs(req, env, url);
   if (ruta === 'solicitud' && post) return solicitar(req, env, null);
   if (!yo) return mal('Entra con tu cuenta.', 401);
@@ -95,7 +99,7 @@ async function api(req, env, url) {
   }
   if (!yo.admin) return mal('Tu cuenta no tiene acceso.', 403);
   if (ruta.startsWith('cabina/')) return residente.cabina(ruta.slice(7), post, req, env, url);
-  const r = ruta.startsWith('admin/') && await residente.admin(ruta.slice(6), post, req, env); if (r) return r;
+  const r = ruta.startsWith('admin/') && (await residente.admin(ruta.slice(6), post, req, env) || await fideicomiso.admin(ruta.slice(6), post, req, env)); if (r) return r;
   if (ruta === 'admin/inversion' && post) {
     let datos; try { datos = limpia(await req.json()); } catch { return mal('Hay un número vacío o fuera de rango. Revísalo y guarda otra vez.'); }
     await env.ACCESO.put('inversion', JSON.stringify(datos)); return json({ ok: true, datos });
@@ -123,12 +127,12 @@ async function api(req, env, url) {
   return mal('No existe.', 404);
 }
 
-const PAGINAS = { '/': '/inicio.html', '/ingreso': '/ingreso.html', '/admin': '/admin.html', '/app': '/app.html', '/cabina': '/cabina.html', '/inversionista': '/inversionista.html', '/molde': '/molde.html', '/privacidad': '/privacidad.html', '/cuadros': '/cuadros.html' };
+const PAGINAS = { '/': '/inicio.html', '/ingreso': '/ingreso.html', '/admin': '/admin.html', '/app': '/app.html', '/cabina': '/cabina.html', '/inversionista': '/inversionista.html', '/fideicomiso': '/fideicomiso.html', '/constancia': '/constancia.html', '/molde': '/molde.html', '/privacidad': '/privacidad.html', '/cuadros': '/cuadros.html' };
 const pagina = (env, url, ruta) => env.ASSETS.fetch(new Request(url.origin + ruta));
 
 export default {
   // Cada noche: lo que promete el aviso de privacidad, borrar lo que cumplió 24 meses
-  async scheduled(evento, env) { await residente.limpieza(env); await env.DB.prepare("DELETE FROM solicitudes WHERE creada < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-24 months')").run(); },
+  async scheduled(evento, env) { await residente.limpieza(env); await fideicomiso.limpieza(env); await env.DB.prepare("DELETE FROM solicitudes WHERE creada < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-24 months')").run(); },
   async fetch(req, env) {
     const url = new URL(req.url); let ruta;
     try { ruta = decodeURIComponent(url.pathname); } catch { return mal('Dirección no válida.'); }
@@ -137,7 +141,7 @@ export default {
       if (ruta.startsWith('/api/')) return await api(req, env, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return mal('Método no permitido.', 405);
       if (ruta.length > 1 && ruta.endsWith('/')) return Response.redirect(url.origin + ruta.slice(0, -1) + url.search, 301);
-      if (/^\/(inicio|index|ingreso|admin|app|cabina|inversionista|molde|privacidad|cuadros)\.html$/.test(ruta)) return Response.redirect(url.origin + (/inicio|index/.test(ruta) ? '/' : ruta.slice(0, -5)) + url.search, 301);
+      if (/^\/(inicio|index|ingreso|admin|app|cabina|inversionista|fideicomiso|constancia|molde|privacidad|cuadros)\.html$/.test(ruta)) return Response.redirect(url.origin + (/inicio|index/.test(ruta) ? '/' : ruta.slice(0, -5)) + url.search, 301);
       if (ruta === '/puerta.html') return Response.redirect(url.origin + '/ingreso', 302);
 
       const admin = SOLO_ADMIN.test(ruta), socio = DE_INVERSION.test(ruta), cuenta = CON_CUENTA.test(ruta), vive = DE_RESIDENTE.test(ruta), esPagina = !!PAGINAS[ruta];
@@ -156,6 +160,7 @@ export default {
       const h = new Headers(r.headers);
       h.set('x-content-type-options', 'nosniff'); h.set('referrer-policy', 'strict-origin-when-cross-origin'); h.set('x-frame-options', 'SAMEORIGIN');
       if (admin || socio || cuenta || vive) { h.set('cache-control', 'private, no-cache'); h.set('x-robots-tag', 'noindex'); h.set('vary', 'cookie'); }
+      else if (ruta === '/constancia') { h.set('x-robots-tag', 'noindex'); h.set('referrer-policy', 'no-referrer'); h.set('x-frame-options', 'DENY'); }
       else if (ruta.startsWith('/fotos/') && r.ok) h.set('cache-control', 'public, max-age=604800');
       return new Response(r.body, { status: r.status, headers: h });
     } catch (e) { console.error(e && e.message); return ruta.startsWith('/api/') ? mal('Algo falló de nuestro lado. Inténtalo otra vez.', 500) : new Response('Algo falló. Inténtalo otra vez.', { status: 500 }); }
