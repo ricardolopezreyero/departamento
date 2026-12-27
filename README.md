@@ -39,6 +39,7 @@ y lo repite en los 11 pisos. Cambiar una medida ahí cambia los 44 departamentos
 | El recorrido de cada tubo | `publico/src/motor/tuberias.js` |
 | Cargas, circuitos, pastillas, calibres, tableros, baterías, antenas y red | `publico/src/datos/electricidad.js` |
 | Reglas del guardado, herraje, acabados y la cuenta de metros cúbicos | `publico/src/datos/guardado.js` |
+| Los 20 mejores ángulos, cada uno con su link: `/#sala`, `/#alberca`, `/#corona`… | `publico/src/datos/miradas.js` |
 | El recorrido de cada cable | `publico/src/motor/cables.js` |
 | La página de tableros (se genera sola desde los datos) | `publico/cuadros.html` |
 | Colores y acabados | `publico/src/motor/materiales.js` |

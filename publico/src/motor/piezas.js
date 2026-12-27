@@ -31,7 +31,7 @@ function hojas(p, u0, u1, D, z0, z1, mat, n = u1 - u0 > 0.42 ? 2 : 1) {
     const a0 = u0 + i * w, a1 = a0 + w, izq = n === 2 ? i === 0 : true;                  // de qué lado cuelga
     c.c(mat, a0 + 0.002, D - 0.02, a1 - 0.002, D, z0 + 0.002, z1 - 0.002);
     const uj = izq ? a1 - 0.035 : a0 + 0.02;                                             // jaladera, a la altura de la mano
-    const zj = z0 >= 1.9 ? [z0 + 0.03, z0 + 0.19] : z1 <= 1.0 ? [z1 - 0.19, z1 - 0.03] : [Math.max(z0 + 0.10, 0.95), Math.min(z1 - 0.10, 1.25)];
+    const zj = z0 >= 1.2 ? [z0 + 0.03, z0 + 0.19] : z1 <= 1.0 ? [z1 - 0.19, z1 - 0.03] : [Math.max(z0 + 0.10, 0.95), Math.min(z1 - 0.10, 1.25)];
     c.c('marco', uj, D, uj + 0.015, D + 0.022, zj[0], zj[1]);
     const ub = izq ? a0 : a1 - 0.02;                                                     // la hoja, abierta a 90°
     a.c(mat, ub, D, ub + 0.02, D + w - 0.004, z0 + 0.002, z1 - 0.002);

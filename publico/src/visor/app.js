@@ -8,6 +8,7 @@ import { E } from '../datos/edificio.js';
 import { AGUA, CELDAS, calculo, riego } from '../datos/instalaciones.js';
 import { calculo as calculoLuz, MARCAS, BATERIAS, INTERNET, CIRCUITOS, DATOS_DEPTO, internet, autonomia } from '../datos/electricidad.js';
 import { guardado, HERRAJE, ACABADOS } from '../datos/guardado.js';
+import { MIRADAS } from '../datos/miradas.js';
 import { crearMateriales } from '../motor/materiales.js';
 import { construir, cuartosDe, CUADRANTES } from '../motor/construir.js';
 import { construirEntorno } from '../motor/entorno.js';
@@ -21,6 +22,7 @@ const lienzo = $('#lienzo');
 const estado = {
   nivel: null,            // id del nivel activo (se ocultan los de arriba)
   solo: false,            // mostrar solo ese nivel
+  adentro: null,          // id del nivel donde estás parado: prende su luz sin quitarle el techo (lo usan las miradas)
   separar: 0,             // metros de separación entre pisos
   cortes: { alto: { on: false, v: 30 }, x: { on: false, v: 0 }, z: { on: false, v: 0 } },
   capas: { fachada: true, muebles: true, instalaciones: false, cables: false, vegetacion: true, entorno: true, etiquetas: true, cotas: false },
@@ -120,7 +122,7 @@ const PUNTOS = {
 };
 let encendido = 0;
 function ponerRelleno() {
-  const act = estado.nivel ? porId[estado.nivel] : null, pts = act && PUNTOS[act.tipo], on = !!pts && encendido > 0.03;
+  const id = estado.nivel || estado.adentro, act = id ? porId[id] : null, pts = act && PUNTOS[act.tipo], on = !!pts && encendido > 0.03;
   focos.forEach((f, i) => {
     f.visible = on; if (!on) return;
     const [x, y] = pts[i];
@@ -477,6 +479,42 @@ function fichaAcustica() {
   el.hidden = false; fichaNivel = null;
 }
 
+// ── Miradas ──────────────────────────────────────────────────────────────────
+// Un ángulo con su propio link (#sala, #corona…): te para en ese punto, a esa hora. Ver datos/miradas.js
+const LENTE = camara.fov, TOPE_POLAR = control.maxPolarAngle, PROPORCION = 1.6;
+let miradaEn = null;
+// En pantallas angostas el lente se abre, para no perder los lados de la toma
+function lenteMirada() {
+  const t = Math.tan(THREE.MathUtils.degToRad(miradaEn.fov / 2)), abre = Math.max(1, 0.62 * PROPORCION / camara.aspect);
+  camara.fov = Math.min(Math.max(miradaEn.fov, 84), THREE.MathUtils.radToDeg(2 * Math.atan(t * abre)));
+}
+function verMirada(k) {
+  const m = MIRADAS[k]; if (!m) return false;
+  salirRayos(); salirGuardado(); ficha(null);
+  miradaEn = m; reloj = null; vuelo = null;
+  Object.assign(estado, { nivel: m.nivel || null, adentro: m.adentro || null, solo: false, separar: 0, abrir: !!m.abrir, hora: m.hora });
+  for (const [e, c] of Object.entries(estado.cortes)) { const v = m.cortes && m.cortes[e]; c.on = !!v; c.inv = !!(v && v[1]); if (v) c.v = v[0] - (e === 'x' ? P.cx : e === 'z' ? P.cy : 0); }
+  document.body.classList.add('mirada');
+  ponerSol(); aplicar();
+  const punto = ([id, x, y, z]) => new THREE.Vector3(x - P.cx, (id ? porId[id].y0 : E.terreno) + z, y - P.cy);
+  control.maxPolarAngle = Math.PI * 0.75;                    // parado en la calle también se mira hacia arriba
+  camara.position.copy(punto(m.de)); control.target.copy(punto(m.a));
+  lenteMirada(); camara.updateProjectionMatrix(); control.update();
+  return true;
+}
+// Al elegir cualquier otra vista se regresa al lente normal, sin cortes, y el link deja de apuntar a la mirada
+function salirMirada() {
+  if (!miradaEn) return;
+  miradaEn = null; estado.adentro = null; estado.abrir = false;
+  for (const c of Object.values(estado.cortes)) c.on = c.inv = false;
+  document.body.classList.remove('mirada');
+  camara.fov = LENTE; camara.updateProjectionMatrix(); control.maxPolarAngle = TOPE_POLAR;
+  history.replaceState(null, '', location.pathname + location.search);
+  aplicar();
+}
+const miradaDelLink = () => verMirada(decodeURIComponent(location.hash.slice(1)));
+addEventListener('hashchange', miradaDelLink);
+
 function verNivel(id) {
   estado.nivel = estado.nivel === id ? null : id;
   if (estado.rayos) {                              // en rayos X un nivel se ve solo y en planta: es el plano
@@ -776,18 +814,19 @@ for (const n of [...niveles].reverse()) {
   const b = document.createElement('button');
   b.dataset.nivel = n.id; b.className = 'fila ' + n.tipo;
   b.innerHTML = `<span class="num">${n.etiqueta}</span><span class="txt"><b>${n.nombre}</b><i>${n.nota || ''}</i></span>`;
-  b.addEventListener('click', () => { salirGuardado(); verNivel(n.id); });
+  b.addEventListener('click', () => { salirMirada(); salirGuardado(); verNivel(n.id); });
   lista.append(b);
 }
 document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => {
   const v = b.dataset.vista, esRayos = v === 'agua' || v === 'luz', salio = !esRayos && salirRayos();
+  salirMirada();
   if (v !== 'guardado') salirGuardado();
   if (v === 'edificio') { estado.nivel = null; estado.solo = false; estado.abrir = false; for (const c of Object.values(estado.cortes)) c.on = false; estado.separar = 0; aplicar(); }
   else if (salio) { estado.solo = false; aplicar(); }
   if (v !== 'acustica' && v !== 'guardado' && !esRayos) ficha(null);
   VISTAS[b.dataset.vista]();
 }));
-document.querySelectorAll('[data-maquina]').forEach(b => b.addEventListener('click', () => { salirGuardado(); verMaquinas(b.dataset.maquina); }));
+document.querySelectorAll('[data-maquina]').forEach(b => b.addEventListener('click', () => { salirMirada(); salirGuardado(); verMaquinas(b.dataset.maquina); }));
 document.querySelectorAll('[data-capa]').forEach(c => c.addEventListener('change', () => { estado.capas[c.dataset.capa] = c.checked; aplicar(); }));
 $('#abrir-muebles').addEventListener('change', e => { estado.abrir = e.target.checked; if (estado.abrir && !estado.nivel) return VISTAS.guardado(); aplicar(); });
 $('#luz-mueble').addEventListener('change', e => { estado.luzMueble = e.target.checked; aplicar(); });
@@ -836,7 +875,7 @@ function medir() {
   const w = lienzo.clientWidth, h = lienzo.clientHeight;
   renderer.setSize(w, h, false);
   renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px';
-  camara.aspect = w / h; camara.updateProjectionMatrix();
+  camara.aspect = w / h; if (miradaEn) lenteMirada(); camara.updateProjectionMatrix();
   pedir();
 }
 new ResizeObserver(medir).observe(lienzo);
@@ -868,8 +907,9 @@ function ciclo(t) {
 
 medir(); ponerSol(); aplicar();
 VISTAS.edificio(); camara.position.copy(vuelo.p1); control.target.copy(vuelo.o1); vuelo = null;
+miradaDelLink();                                            // si el link trae una mirada, se abre ahí
 requestAnimationFrame(ciclo);
 document.body.classList.add('listo');
 
 // Para inspeccionar y modificar en vivo desde la consola
-window.SL01 = { verGuardado, E, estado, niveles, aplicar, ponerSol, VISTAS, verNivel, verMaquinas, armarPlano, encuadrar, cajaNivel, porId, escena, camara, control, renderer, mats, entorno, boveda, pedir };
+window.SL01 = { verMirada, salirMirada, MIRADAS, verGuardado, E, estado, niveles, aplicar, ponerSol, VISTAS, verNivel, verMaquinas, armarPlano, encuadrar, cajaNivel, porId, escena, camara, control, renderer, mats, entorno, boveda, pedir };
