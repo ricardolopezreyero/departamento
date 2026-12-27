@@ -7,8 +7,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { E } from '../datos/edificio.js';
 import { COLUMNAS as C, NUCLEO_TUBOS as N, FRENTE, RIEGO } from '../datos/instalaciones.js';
+import { ROOFTOP } from '../datos/niveles.js';
 
-const P = E.planta, T = E.entrepiso;
+const P = E.planta;
 const mx = x => 2 * P.cx - x, my = y => 2 * P.cy - y, igual = v => v;
 const D = 'drenaje', A = 'ventila', F = 'aguaFria', Q = 'aguaCaliente', RET = 'retorno', LL = 'pluvial', INC = 'incendio', RG = 'riego';
 
@@ -205,10 +206,10 @@ export function tubosCentro(l, tipo, ctx) {
 
   if (tipo === 'rooftop' || tipo === 'parque')                           // riego: baja detrás de la celosía de ladrillo de cada costado
     for (const x of [RIEGO.bajada[0], mx(RIEGO.bajada[0])]) sube(l, RG, [x, RIEGO.bajada[1]], 0, h, R.rie);
-  if (tipo === 'rooftop') {                                              // retrolavado de las cuatro albercas: corre por el podio y sube al tanque
+  if (tipo === 'rooftop') {                                              // retrolavado de las albercas: corre por la cámara del podio y sube al tanque
     const z = -0.60;
-    for (const [fx, fy] of [[igual, igual], [mx, igual], [igual, my], [mx, my]]) l.tubo(RG, [fx(7.20), fy(6.85), z], [fx(7.20), 12.10, z], R.rie);
-    l.ruta(RG, [[mx(7.20), 12.10, z], [N.retro[0], 12.10, z], [...N.retro, z], [...N.retro, h]], R.rie);
+    for (const [id, fx, fy] of [['A', igual, igual], ['B', mx, igual], ['C', igual, my], ['D', mx, my]]) if (ROOFTOP.conAlberca.includes(id)) l.tubo(RG, [fx(7.95), fy(7.86), z], [fx(7.95), 12.10, z], R.rie);
+    l.ruta(RG, [[mx(7.95), 12.10, z], [N.retro[0], 12.10, z], [...N.retro, z], [...N.retro, h]], R.rie);
   }
 
   if (tipo !== 'depto' && tipo !== 'rooftop')                            // el ducto se cierra donde no hay cuarto de medidores
@@ -222,6 +223,7 @@ export function tubosCentro(l, tipo, ctx) {
   if (sot) {
     // Lo que cuelga bajo esta losa (queda en el nivel de abajo)
     const fondo = ctx.abajo === 'cisterna', ya = fondo ? FRENTE + 0.9 : 3.0, zb = -0.45;
+    const T = ctx.hAbajo;                                                // hasta el piso del nivel de abajo
     sube(l, F, N.llenado, fondo ? -0.70 : -T, 0, R.llen);
     sube(l, D, N.impulsion, fondo ? -0.80 : -T, 0, R.imp);
     sube(l, D, N.sotano, fondo ? -0.90 : -T + zb, zb - 0.08, R.baj);
@@ -247,7 +249,7 @@ export function tubosCentro(l, tipo, ctx) {
 // Se dibuja en el nivel E1 (su techo). `w` son metros respecto al piso del lobby.
 export function colectores(l0) {
   const l = visto(l0);
-  const z = w => T + w;
+  const z = w => E.entrepiso + w;
   const zT = y => z(-0.80 - 0.015 * (23.0 - y));                         // troncos sanitarios: 1.5 % de pendiente hacia la calle
   const zP = y => z(-0.48 - 0.0075 * (24.4 - y));                        // colectores de lluvia
   const SALIDA = -1.45;

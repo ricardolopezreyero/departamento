@@ -30,5 +30,6 @@ export const MIRADAS = {
   amanecer:     { titulo: 'El mirador del amanecer',         adentro: 'PQ', de: ['PQ', 2.9, 5.3, 1.65], a: ['PQ', 1.7, 0, 1.45], fov: 62, hora: 6.7 },
   alberca:      { titulo: 'La alberca del rooftop',          de: ['RT', 9.0, 6.75, 1.6], a: ['RT', 12.4, 1.2, 0.6], fov: 66, hora: 18.4 },
   'rooftop-aereo': { titulo: 'Las terrazas del rooftop',     nivel: 'RT', de: ['RT', 21, -9, 10], a: ['RT', 10.6, 5.0, 0], fov: 44, hora: 18.7 },
+  'terraza-atardecer': { titulo: 'La terraza del atardecer', de: ['RT', 12.9, 17.2, 1.65], a: ['RT', 10.7, 24.3, 0.5], fov: 68, hora: 18.4 },
   cafe:         { titulo: 'El café, con vista al jardín',    adentro: 'L', de: ['L', 8.4, 15.9, 1.65], a: ['L', 8.0, 23.4, 1.05], fov: 66, hora: 10 },
 };

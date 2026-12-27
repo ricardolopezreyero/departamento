@@ -57,16 +57,17 @@ const F = E.fachada, VANOS = [[E.muroLateral[1], F.eje - F.pila / 2], [F.eje + F
 const logia = v => [1, 3, 5].map(i => [VANOS[v][0] + (VANOS[v][1] - VANOS[v][0]) * i / 6, 0.56, T, 'l']);
 
 export const CIRCUITOS = [
-  { n: 1, uso: 'Alumbrado · recámaras, vestidores y baños', polos: 1, amp: 10, cal: '14', va: 420, mat: 'eLuz', puntos: [
+  { n: 1, uso: 'Alumbrado · recámaras, vestidores y baños', polos: 1, amp: 10, cal: '14', va: 460, mat: 'eLuz', puntos: [
     ...luces(true), [2.50, 1.315, T, 'l'], ...logia(0), [4.37, 3.45, 0.30, 'l'], [4.37, 10.60, 0.30, 'l'],
-    [4.38, 3.43, 1.20, 'a'], [2.42, 4.33, 1.20, 'a'], [2.28, 5.34, 1.20, 'a'], [2.28, 6.79, 1.20, 'a'], [2.42, 7.80, 1.20, 'a'], [4.38, 8.72, 1.20, 'a'] ] },
+    [4.38, 3.43, 1.20, 'a'], [2.42, 4.33, 1.20, 'a'], [2.28, 5.34, 1.20, 'a'], [2.28, 6.79, 1.20, 'a'], [2.42, 7.80, 1.20, 'a'], [4.38, 8.72, 1.20, 'a'],
+    [0.66, 1.80, 0.75, 'a'], [0.66, 3.80, 0.57, 'a'] ] },                                  // apagadores de escalera sobre los dos burós: la luz se apaga sin levantarse (el segundo, bajo el antepecho de la ventana)
   { n: 2, uso: 'Alumbrado · cocina, sala, vestíbulo y terraza', polos: 1, amp: 10, cal: '14', va: 560, mat: 'eLuz', puntos: [
     ...luces(false), [6.65, 3.34, T, 'l'], [7.26, 3.34, T, 'l'], [7.87, 3.34, T, 'l'], ...logia(1), [4.52, 8.35, 0.30, 'l'], [5.82, 9.42, 0.30, 'l'],
     [5.59, 9.23, 1.20, 'a'], [5.36, 9.23, 1.20, 'a'], [5.81, 10.85, 1.20, 'a'], [4.51, 3.45, 1.20, 'a'], [4.51, 1.40, 1.20, 'a'] ] },
-  { n: 3, uso: 'Contactos · habitación principal', polos: 1, amp: 20, cal: '12', va: 900, mat: 'eCont', puntos: [
-    [0.66, 1.65, 0.40, 'c'], [0.66, 3.44, 0.40, 'c'], [4.38, 1.50, 1.05, 'c'], [4.38, 2.70, 1.10, 'c'], [3.20, 4.33, 0.40, 'c'] ] },
-  { n: 4, uso: 'Contactos · habitación multiusos', polos: 1, amp: 20, cal: '12', va: 900, mat: 'eCont', puntos: [
-    [0.66, 8.20, 0.40, 'c'], [0.66, 9.95, 0.40, 'c'], [3.60, 10.93, 1.05, 'c'], [4.38, 9.45, 1.10, 'c'], [2.62, 7.80, 0.40, 'c'] ] },
+  { n: 3, uso: 'Contactos · habitación principal', polos: 1, amp: 20, cal: '12', va: 1080, mat: 'eCont', puntos: [                       // uno en cada buró (con USB-C), no detrás de la cama
+    [0.66, 1.65, 0.40, 'c'], [0.66, 3.93, 0.40, 'c'], [4.38, 1.50, 1.05, 'c'], [4.38, 2.70, 1.10, 'c'], [3.20, 4.33, 0.40, 'c'], [2.28, 5.34, 0.40, 'c'] ] },
+  { n: 4, uso: 'Contactos · habitación multiusos', polos: 1, amp: 20, cal: '12', va: 1260, mat: 'eCont', puntos: [                       // tres en el muro de la cabecera: en las cuatro distribuciones queda uno junto a cada buró o cuna
+    [0.66, 8.20, 0.40, 'c'], [0.66, 9.64, 0.40, 'c'], [0.66, 10.50, 0.40, 'c'], [2.28, 6.79, 0.40, 'c'], [3.60, 10.93, 1.05, 'c'], [4.38, 9.45, 1.10, 'c'], [2.62, 7.80, 0.40, 'c'] ] },
   { n: 5, uso: 'Contactos de baños (falla a tierra)', polos: 1, amp: 20, cal: '12', va: 1500, mat: 'eCont', puntos: [
     [2.60, 5.91, 1.10, 'g'], [2.60, 6.23, 1.10, 'g'], [4.51, 10.14, 1.10, 'g'] ] },
   { n: 6, uso: 'Contactos · sala, vestíbulo y lobby privado', polos: 1, amp: 20, cal: '12', va: 1080, mat: 'eCont', puntos: [
@@ -111,7 +112,7 @@ const factor = n => [...FACTOR].reverse().find(([k]) => n >= k)?.[1] ?? 1;
 export const SERVICIOS = [
   ['TS-BOM', 'Nivel C · cuarto de tableros', 'Equipo de presión (3 × 15 HP), cárcamo y tratamiento', 39.0, 0.72, 125, '1', 46, 'Dos bombas trabajan y una descansa'],
   ['BCI', 'Nivel C · galería de válvulas', 'Bomba contra incendio de 30 HP y su jockey', 24.0, 0, 500, '1/0', 50, 'Se toma antes del interruptor general. Su pastilla solo protege corto circuito'],
-  ...Array.from({ length: E.sotanos }, (_, i) => [`TE-${i + 1}`, `Estacionamiento ${'ABCDEFGH'[i]}`, '8 cargadores de auto, alumbrado y extracción', 62.0, 0.34, 125, '1', 8 + i * E.entrepiso, 'Los cargadores se reparten la potencia: nunca suman más de lo contratado']),
+  ...Array.from({ length: E.sotanos }, (_, i) => [`TE-${i + 1}`, `Estacionamiento ${'ABCDEFGH'[i]}`, '8 cargadores de auto, alumbrado y extracción', 62.0, 0.34, 125, '1', 11 + i * E.hSotano, 'Los cargadores se reparten la potencia: nunca suman más de lo contratado']),
   ['MC-1', 'Estacionamiento A', 'Montacoches 1', 30.0, 0.80, 175, '1/0', 22, ''],
   ['MC-2', 'Estacionamiento A', 'Montacoches 2', 30.0, 0.40, 175, '1/0', 24, 'Uno sube mientras el otro baja'],
   ['TS-L', 'Lobby · cuarto eléctrico', 'Lobby, recepción, tienda, café y jardines', 44.0, 0.80, 150, '1/0', 6, ''],
@@ -120,7 +121,7 @@ export const SERVICIOS = [
   ['EL-1', 'Rooftop · cabeza del cubo', 'Elevador 1 (regenerativo)', 11.0, 0.80, 70, '4', 58, ''],
   ['EL-2', 'Rooftop · cabeza del cubo', 'Elevador 2 (regenerativo)', 11.0, 0.50, 70, '4', 60, ''],
   ['TS-PQ', 'Parque elevado · ducto', 'Alumbrado y contactos del parque', 6.0, 0.80, 50, '8', 52, ''],
-  ['TS-RT', 'Rooftop · site', 'Cuatro albercas, cocinas de terraza y alumbrado', 26.0, 0.70, 100, '2', 57, ''],
+  ['TS-RT', 'Rooftop · site', 'Tres albercas, cocinas de terraza y alumbrado', 21.0, 0.70, 100, '2', 57, ''],
   ['TS-AZ', 'Azotea técnica', 'Bombas de calor, resistencias de respaldo y site de red', 54.0, 0.55, 200, '3/0', 62, 'Las resistencias solo entran si falla una bomba de calor'],
 ];
 
@@ -189,6 +190,18 @@ export const WIFI = {
   estacionamiento: [[8.4, 5.0], [8.4, 19.6]], parque: [[8.4, 4.0], [8.4, 20.7], [8.4, 12.3]], rooftop: [[8.4, 12.3]], depto: [[8.42, 12.0]],
 };
 
+// Contactos de lo común que no salen de la regla «uno a media pared»: donde de verdad se conecta algo.
+//   [x, y, altura, tipo, ¿la placa mira a lo ancho?] · `piso` = sube por el piso hasta la mesa · `espejo` = se repite en los cuatro lados
+const caminadoras = [2.175, 3.275, 4.375, 5.475, 6.745];
+export const CONTACTOS = {
+  depto: [[8.90, 11.12, 0.40, 'c', false], [8.90, 13.56, 0.40, 'c', false], [1.95, 13.56, 1.10, 'c', false], [2.55, 13.56, 1.10, 'c', false]],   // corredor · bicis eléctricas
+  lobby: [[8.53, 4.70, 0.40, 'c', true], [8.80, 9.13, 0.40, 'c', false], [9.25, 11.12, 0.40, 'c', false]],                                          // junto a los sofás · limpieza
+  amenidades: [...caminadoras.map(y => [0.68, y, 0.40, 'c', true]), [9.25, 11.12, 0.40, 'c', false]],                                               // uno por caminadora, cada una en su pastilla
+  amenidadesPiso: [17.75, 20.15, 22.55].map(y => [8.42, y, 0.70, 'c', false]),                                                                      // bajo cada mesa del work space
+  parque: [[4.53, 7.40, 0.45, 'g', true], [3.70, 10.91, 0.45, 'g', false]],                                                                         // intemperie, con tapa · se espeja
+  estacionamiento: [[5.02, 2.95, 1.10, 'c', true], [5.02, 21.65, 1.10, 'c', true], [0.72, 9.55, 1.10, 'c', true], [0.72, 15.05, 1.10, 'c', true]],
+};
+
 // ── Cuadros de carga ─────────────────────────────────────────────────────────
 const pastilla = (polos, amp) => `${polos}P-${amp} A`;
 const tubo = cal => ({ '14': '16 mm (½")', '12': '16 mm (½")', '10': '21 mm (¾")', '8': '21 mm (¾")', '6': '27 mm (1")', '4': '35 mm (1¼")', '2': '41 mm (1½")', '1': '53 mm (2")', '1/0': '53 mm (2")', '2/0': '53 mm (2")', '3/0': '63 mm (2½")', '4/0': '78 mm (3")', '350': '78 mm (3")', '500': '103 mm (4")' }[cal]);
@@ -240,7 +253,7 @@ export function cuadros(e = E) {
     filas: [...Array.from({ length: 8 }, (_, i) => [i + 1, `Cargador del cajón ${i + 1} · 7.2 kW`, pastilla(2, 40), `2 × ${nombreCal('8')} + tierra ${nombreCal('10')}`, tubo('8'), '7,200 VA', ['AB', 'BC', 'CA'][i % 3]]),
       [9, 'Alumbrado del pasillo y los cajones', pastilla(1, 10), `2 × ${nombreCal('12')} + tierra ${nombreCal('12')}`, tubo('12'), '900 VA', 'A'],
       [10, 'Extractores de aire (2)', pastilla(3, 20), `3 × ${nombreCal('12')} + tierra ${nombreCal('12')}`, tubo('12'), '3,000 VA', 'ABC'],
-      [11, 'Contactos de servicio', pastilla(1, 20), `2 × ${nombreCal('12')} + tierra ${nombreCal('12')}`, tubo('12'), '720 VA', 'B']],
+      [11, 'Contactos de servicio (4): columnas y bicis eléctricas', pastilla(1, 20), `2 × ${nombreCal('12')} + tierra ${nombreCal('12')}`, tubo('12'), '720 VA', 'B']],
   };
   const media = {
     id: 'MT', nombre: 'Acometida y transformadores', cuantos: 'Media tensión · 13.2 kV',

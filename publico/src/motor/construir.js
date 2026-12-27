@@ -9,7 +9,8 @@ import { PIEZAS } from './piezas.js';
 import { E, niveles } from '../datos/edificio.js';
 import { DEPARTAMENTO, NUCLEO } from '../datos/departamento.js';
 import { LOBBY, AMENIDADES, PARQUE, ROOFTOP, ESTACIONAMIENTO } from '../datos/niveles.js';
-import { LUZ_DEPTO, LUZ_NUCLEO, LUZ_NIVEL, LUZ_ESTACIONAMIENTO, LUZ_CISTERNA } from '../datos/iluminacion.js';
+import { PISO as ACABADO, arranque, campo } from '../datos/acabados.js';
+import { LUZ_DEPTO, LUZ_NUCLEO, LUZ_NIVEL, LUZ_ESTACIONAMIENTO, LUZ_CISTERNA, LUZ_PARQUE, LUZ_ROOFTOP } from '../datos/iluminacion.js';
 import { CISTERNA, CELDAS, AGUA, AZOTEA, FRENTE } from '../datos/instalaciones.js';
 import { tubosCuadrante, tubosCentro, colectores, ventilas, riegoCabezal } from './tuberias.js';
 import { cablesCuadrante, cablesCentro, cablesMontacoches } from './cables.js';
@@ -19,6 +20,7 @@ const P = E.planta, F = E.fachada, PISO = E.piso;
 const [MX1, MX2] = E.muroLateral;
 const DATOS = { lobby: LOBBY, amenidades: AMENIDADES, parque: PARQUE, rooftop: ROOFTOP, estacionamiento: ESTACIONAMIENTO, cisterna: CISTERNA };
 const CON_PLAFON = new Set(['lobby', 'amenidades', 'depto']);
+const losaDe = tipo => (tipo === 'estacionamiento' ? E.losaSotano : E.losa);       // grueso de lo que hay bajo el piso de un nivel
 
 // Crujías de la fachada (un cuadrante): dos vanos y las pilastras que los separan
 const VANOS = [[MX2, F.eje - F.pila / 2], [F.eje + F.pila / 2, P.cx - F.medianera]];
@@ -45,11 +47,19 @@ function muebles(l, lista, ctx, M0) {
   }
 }
 const muros = (l, lista, H, mat = 'muroInt') => { for (const [x1, y1, x2, y2] of lista || []) l.caja(mat, x1, y1, x2, y2, 0, H); };
-function pisos(l, cuartos, general) {
+// Pisos: la primera pieza va entera en la esquina que diga `desde`; con `cenefa`, el campo es de piezas enteras y el borde
+// absorbe lo que sobra. `fijos` son los muebles que no se mueven: debajo de ellos no se pone madera (solo 10 cm bajo el zoclo).
+const FIJOS = new Set(['closet', 'torre', 'alacena', 'cocina', 'isla']);
+function pisos(l, cuartos, general, fijos = []) {
   for (const c of cuartos || []) {
     if (c.piso === false) continue;
-    const [x1, y1, x2, y2] = c.r;
-    l.caja(c.piso || general || 'madera', x1, y1, x2, y2, 0, 0.012, 'pisos');
+    const mat = c.piso || general || 'madera', pieza = ACABADO[mat]?.pieza, r = c.r;
+    const cruza = h => h[0] < r[2] && h[2] > r[0] && h[1] < r[3] && h[3] > r[1];
+    const huecos = [...(c.huecos || []), ...(mat === 'madera' ? fijos.filter(m => FIJOS.has(m.t) && m.r).map(({ r: [a, b, d, e] }) => [a + 0.10, b + 0.10, d - 0.10, e - 0.10]) : [])].filter(cruza);
+    if (c.cenefa) {
+      const f = campo(r, pieza);
+      losa(l, r, [f], 0, 0.012, 'cenefa', 'pisos'); losa(l, f, huecos, 0, 0.012, mat, 'pisos', [f[0], f[1], 0]);
+    } else losa(l, r, huecos, 0, 0.012, mat, 'pisos', pieza ? [...(c.origen || arranque(r, pieza, c.desde)), 0] : null);
   }
 }
 function puertas(l, lista, H) {
@@ -65,21 +75,21 @@ function puertas(l, lista, H) {
   }
 }
 // Losa rectangular con huecos rectangulares
-function losa(l, rect, huecos, z0, z1, mat = 'losa', capa = 'estructura') {
+function losa(l, rect, huecos, z0, z1, mat = 'losa', capa = 'estructura', origen = null) {
   const [X1, Y1, X2, Y2] = rect;
   const ys = [...new Set([Y1, Y2, ...huecos.flatMap(h => [h[1], h[3]])])].filter(y => y >= Y1 && y <= Y2).sort((a, b) => a - b);
   for (let i = 0; i < ys.length - 1; i++) {
     const ya = ys[i], yb = ys[i + 1], ym = (ya + yb) / 2;
     let x = X1;
     for (const h of huecos.filter(h => h[1] < ym && h[3] > ym).sort((a, b) => a[0] - b[0])) {
-      if (h[0] > x) l.caja(mat, x, ya, h[0], yb, z0, z1, capa);
+      if (h[0] > x) l.caja(mat, x, ya, h[0], yb, z0, z1, capa, null, origen);
       x = Math.max(x, h[2]);
     }
-    if (x < X2) l.caja(mat, x, ya, X2, yb, z0, z1, capa);
+    if (x < X2) l.caja(mat, x, ya, X2, yb, z0, z1, capa, null, origen);
   }
 }
 // Ventanal de piso a techo con cancelería de bronce
-function ventanal(l, a, b, y, H, alto = 2.75, modulo = 0.74) {
+function ventanal(l, a, b, y, H, alto = 2.75, modulo = 0.99) {          // tres hojas de 99 cm: con cuatro había un montante más y menos vista
   l.caja('muro', a, y, b, y + 0.15, alto, H);
   l.caja('vidrio', a, y + 0.065, b, y + 0.085, 0.05, alto, 'fachada');
   l.caja('marco', a, y + 0.035, b, y + 0.115, 0, 0.05, 'fachada');
@@ -130,8 +140,8 @@ function envolvente(l, tipo, H) {
   const [ax1, ay1, ax2, ay2] = E.aleta;
 
   if (tipo === 'cubierta') {                      // pérgola de madera sobre la zona de estar del rooftop
-    for (let y = 1.50; y < 6.90; y += 0.42) l.caja('nogal', 0.55, y, 5.25, y + 0.07, -0.20, -0.02);
-    for (const x of [0.62, 5.08]) l.caja('nogal', x, 1.40, x + 0.10, 6.95, -0.34, -0.20);
+    for (let y = 1.50; y < 6.90; y += 0.42) l.caja('pergola', 0.55, y, 5.25, y + 0.07, -0.20, -0.02);
+    for (const x of [0.62, 5.08]) l.caja('pergola', x, 1.40, x + 0.10, 6.95, -0.34, -0.20);
     return;
   }
 
@@ -361,14 +371,18 @@ function cubos(l, tipo, H) {
 
 // Alberca: vaso de mosaico, agua, escalones y corona de cantera
 function alberca(l, [x1, y1, x2, y2]) {
-  l.caja('mosaico', x1, y1, x2, y2, -1.00, -0.97, 'pisos');
-  for (const [a, b, c, d] of [[x1, y1, x1 + 0.03, y2], [x2 - 0.03, y1, x2, y2], [x1, y1, x2, y1 + 0.03], [x1, y2 - 0.03, x2, y2]]) l.caja('mosaico', a, b, c, d, -0.97, 0, 'pisos');
-  for (let i = 0; i < 3; i++) l.caja('mosaico', x1 + 0.03, y2 - 0.03 - (i + 1) * 0.30, x1 + 1.10, y2 - 0.03 - i * 0.30, -0.97, -0.28 - i * 0.22, 'pisos');
+  const V = E.podio.vaso, O = [x1, y1, -1.00], medio = 0.075;                    // del lado del vecino el vaso y su muro son el mismo
+  const muro = x1 < P.cx ? [x1 - V, x2 + medio] : [x1 - medio, x2 + V];
+  for (const r of [[muro[0], y1 - V, muro[1], y1], [muro[0], y2, muro[1], y2 + V], [muro[0], y1, x1, y2], [x2, y1, muro[1], y2]]) l.caja('losa', ...r, -1.00, 0);
+  l.caja('mosaico', x1, y1, x2, y2, -1.00, -0.97, 'pisos', null, O);
+  for (const [a, b, c, d] of [[x1, y1, x1 + 0.03, y2], [x2 - 0.03, y1, x2, y2], [x1, y1, x2, y1 + 0.03], [x1, y2 - 0.03, x2, y2]]) l.caja('mosaico', a, b, c, d, -0.97, 0, 'pisos', null, O);
+  for (let i = 0; i < 3; i++) l.caja('mosaico', x1 + 0.03, y2 - 0.03 - (i + 1) * 0.30, x1 + 1.10, y2 - 0.03 - i * 0.30, -0.97, -0.28 - i * 0.22, 'pisos', null, O);
   l.caja('agua', x1 + 0.03, y1 + 0.03, x2 - 0.03, y2 - 0.03, -0.97, -0.09, 'agua');
   for (let x = x1 + 0.7; x < x2 - 0.3; x += 1.4) for (const y of [y1 + 0.032, y2 - 0.045]) l.caja('luz', x - 0.09, y, x + 0.09, y + 0.012, -0.62, -0.50, 'luces');   // luminarias sumergidas
   l.charco('haloAgua', (x1 + x2) / 2, (y1 + y2) / 2, -0.085, (x2 - x1) / 2 + 0.9, (y2 - y1) / 2 + 0.9);
   l.charco('haloAgua', (x1 + x2) / 2, (y1 + y2) / 2, -0.96, (x2 - x1) / 2 + 0.2, (y2 - y1) / 2 + 0.2);
-  for (const [a, b, c, d] of [[x1 - 0.20, y1 - 0.20, x2 + 0.20, y1], [x1 - 0.20, y2, x2 + 0.20, y2 + 0.20], [x1 - 0.20, y1, x1, y2], [x2, y1, x2 + 0.20, y2]]) l.caja('cantera', a, b, c, d, 0, 0.035, 'pisos');
+  const k = ROOFTOP.corona, ka = x1 < P.cx ? x1 - k : x1, kb = x1 < P.cx ? x2 : x2 + k;                       // corona de media pieza en tres lados; el cuarto es el muro
+  for (const [a, b, c, d] of [[ka, y1 - k, kb, y1], [ka, y2, kb, y2 + k], x1 < P.cx ? [ka, y1, x1, y2] : [x2, y1, kb, y2]]) l.caja('cantera', a, b, c, d, 0, 0.035, 'pisos');
 }
 
 // ── Iluminación ──────────────────────────────────────────────────────────────
@@ -456,7 +470,7 @@ function fachadaLuz(l, tipo, H) {
     l.charco('haloCalle', 4.4, 5.6, 0.036, 4.4, 5.6);
   }
   if (tipo === 'rooftop') {                                               // pérgola con líneas de LED y luz de piso
-    l.charco('haloCalle', 2.85, 4.2, 0.036, 3.4, 3.8); l.charco('haloCalle', 6.9, 4.4, 0.036, 2.2, 3.6);
+    l.charco('haloCalido', 2.85, 4.2, 0.036, 3.4, 3.8);                  // el piso es claro: con la mitad de luz se ve igual
     for (const x of [0.67, 5.13]) l.caja('luz', x - 0.012, 1.45, x + 0.012, 6.90, H - 0.345, H - 0.335, 'luces');
     for (const x of [1.75, 2.85, 3.95]) for (let y = 1.7; y < 6.8; y += 0.62) l.caja('luz', x - 0.03, y - 0.03, x + 0.03, y + 0.03, H - 0.46, H - 0.39, 'luces');   // guirnalda de focos bajo la pérgola
     l.caja('luz', MX1 + 0.17, vo + 0.17, P.cx, vo + 0.185, 0.07, 0.085, 'luces'); l.caja('luz', MX1 + 0.17, vo + 0.17, MX1 + 0.185, P.cy, 0.07, 0.085, 'luces');   // tira al pie del pretil
@@ -469,7 +483,8 @@ function cisterna(l, ctx) {
   const foso = [E.cubos[0][0] - 0.10, E.cubos[0][1] - 0.10, E.cubos[0][2] + 0.10, FRENTE];          // el elevador del frente baja por su propio foso
   l.caja('concreto', 0.50, FRENTE, 16.35, 24.60, zl, 0); l.caja('concreto', ...foso, zl, 0);
   losa(l, [0.50, E.volado, 16.35, FRENTE], [foso], zl - 0.60, H, 'tierra');                          // la otra mitad no se excava
-  for (const r of [[0.50, FRENTE, foso[0], FRENTE + 0.20], [foso[2], FRENTE, 16.35, FRENTE + 0.20], [0.50, FRENTE + 0.20, 0.70, 24.60], [16.15, FRENTE + 0.20, 16.35, 24.60], [0.70, 24.40, 16.15, 24.60]])
+  const g = E.muroSotano - 0.20;                                                                     // el muro crece hacia afuera
+  for (const r of [[0.50, FRENTE, foso[0], FRENTE + 0.20], [foso[2], FRENTE, 16.35, FRENTE + 0.20], [0.50 - g, FRENTE + 0.20, 0.70, 24.60 + g], [16.15, FRENTE + 0.20, 16.35 + g, 24.60 + g], [0.70, 24.40, 16.15, 24.60 + g]])
     l.caja('concreto', ...r, 0, H);
   muros(l, D.muros, H, 'concreto'); pisos(l, D.cuartos); muebles(l, D.muebles, ctx);
   for (const c of CELDAS) {
@@ -488,7 +503,7 @@ function cisterna(l, ctx) {
 
 // ── Centro de un nivel (lo que no se espeja) ─────────────────────────────────
 function centro(l, tipo, ctx) {
-  const { H, primero, abajo } = ctx, zl = -E.losa, vo = E.volado, f = E.frente;
+  const { H, primero, abajo } = ctx, zl = -losaDe(tipo), vo = E.volado, f = E.frente;
   const lat = tipo === 'rooftop' ? MX1 : MX2;
   const y0 = tipo === 'amenidades' ? f : vo;       // en amenidades el portal es un vacío de doble altura
   const planta = [lat, y0, 2 * P.cx - lat, 2 * P.cy - y0];
@@ -511,9 +526,24 @@ function centro(l, tipo, ctx) {
   }
 
   if (tipo === 'rooftop') {                        // podio de albercas, con plafón de madera hacia el parque
-    const albercas = CUADRANTES.map(q => q.f(ROOFTOP.alberca));
-    losa(l, planta, huecos, -1.20, -1.00);
-    losa(l, planta, [...huecos, ...albercas], -1.00, 0);
+    // Dos losas delgadas y una cámara seca de 85 cm entre ellas: antes era un macizo de un metro. Los muretes caen sobre los muros
+    // del parque y dejan pasos de 80 cm: se recorre completa, y cada tubo, filtro y bomba se ve y se cambia sin romper nada.
+    const Q = E.podio, V = Q.vaso, suyas = CUADRANTES.filter(q => ROOFTOP.conAlberca.includes(q.id)), albercas = suyas.map(q => q.f(ROOFTOP.alberca));
+    const [ax, ay, bx, by] = ROOFTOP.alberca, vasos = suyas.map(q => q.f([ax - V, ay - V, bx + 0.075, by + V])), tapas = suyas.map(q => q.f(ROOFTOP.registro));
+    losa(l, planta, huecos, -Q.tapa - Q.camara - Q.fondo, -Q.tapa - Q.camara);
+    losa(l, planta, [...huecos, ...vasos, ...tapas], -Q.tapa, 0);
+    const m = Q.murete, z0 = -Q.tapa - Q.camara, z1 = -Q.tapa, xb = ax - V;
+    for (const q of CUADRANTES) {
+      const agua = ROOFTOP.conAlberca.includes(q.id);
+      for (const r of [[lat, vo, lat + m, P.cy], [lat + m, vo, P.cx, vo + m],                            // orilla
+        [4.38, vo + m, 4.38 + m, 3.40], [4.38, 4.20, 4.38 + m, 6.96], [lat + m, 6.96, 2.20, 6.96 + m], [3.00, 6.96, agua ? xb : 8.35, 6.96 + m],
+        [lat + m, 10.94, 5.90, 10.94 + m], [6.70, 10.94, 7.37, 10.94 + m],                               // núcleo
+        [8.35, 6.96, P.cx, 8.60], [8.35, 9.24, P.cx, 9.34], ...(agua ? [] : [[8.35, vo + m, P.cx, 6.96]])]) l.caja('losa', ...q.f(r), z0, z1);
+      if (!agua) continue;
+      const [ex, ey] = q.f([7.95, 7.62, 7.95, 7.62]), [px, py] = q.f([7.35, 7.62, 7.35, 7.62]);           // equipo de la alberca: filtro de vidrio y bomba, bajo su registro
+      l.cilindro('equipoAzul', ex, ey, 0.24, z0 + 0.04, z0 + 0.70, 'equipos'); l.caja('equipo', px - 0.22, py - 0.12, px + 0.22, py + 0.12, z0 + 0.04, z0 + 0.32, 'equipos');
+      l.caja('marco', ...q.f(ROOFTOP.registro), 0, 0.022, 'pisos');
+    }
     losa(l, [MX2, vo, 2 * P.cx - MX2, 2 * P.cy - vo], huecos, -1.23, -1.20, 'plafonMadera');
     for (const a of albercas) alberca(l, a);
     for (const r of ROOFTOP.bodegas) { l.caja('muroInt', r[0], r[1], r[0] + 0.05, r[3], 0, H); l.caja('roble', r[0] + 0.05, r[1], r[2], r[1] + 0.04, 0, PUERTA, 'muebles'); }
@@ -521,8 +551,8 @@ function centro(l, tipo, ctx) {
       l.caja('marco', x, y, x + 0.14, y + 0.14, 0, H);
     for (const y of [vo - 0.12, 2 * P.cy - vo + 0.12]) l.disco('oro', P.cx, y, -0.62, 0.34, 0.06, 'v', 'fachada', null, 40);   // el sol: marca de la casa
     for (const y of [vo - 0.16, 2 * P.cy - vo + 0.16]) l.lamina('haloFachada', [P.cx - 1.5, y, -2.12], [3.0, 0, 0], [0, 0, 3.0], HALO.charco, 'halos');   // retroiluminado
-  } else if (tipo === 'estacionamiento') {
-    losa(l, [0.50, vo, 16.35, 2 * P.cy - vo], huecos, zl, 0, 'concreto');
+  } else if (tipo === 'estacionamiento') {         // losa sola de 25 cm: aquí no hay tacones que callar
+    losa(l, [0.70, 0.29, 16.15, 24.40], huecos, zl, 0, 'concreto');                                 // de paño a paño: el muro ya llega de losa a losa
   } else {                                         // entrepiso acústico: firme flotante, manta y losa
     losa(l, planta, huecos, -PISO.firme, 0, 'firme');
     losa(l, planta, huecos, -PISO.firme - PISO.manta, -PISO.firme, 'manta');
@@ -548,11 +578,11 @@ function centro(l, tipo, ctx) {
   cubos(l, tipo, H);
   tubosCentro(l, tipo, ctx);
   cablesCentro(l, tipo, ctx,
-    tipo === 'depto' ? puntosLuz(LUZ_NUCLEO) : tipo === 'estacionamiento' ? puntosLuz(LUZ_ESTACIONAMIENTO) : tipo === 'parque' ? balizas() : LUZ_NIVEL[tipo] ? puntosLuz(planDe(tipo)) : [],
+    tipo === 'depto' ? puntosLuz(LUZ_NUCLEO) : tipo === 'estacionamiento' ? puntosLuz(LUZ_ESTACIONAMIENTO) : tipo === 'parque' ? { bajas: balizas(), altas: puntosLuz(LUZ_PARQUE) } : tipo === 'rooftop' ? puntosLuz(LUZ_ROOFTOP) : LUZ_NIVEL[tipo] ? puntosLuz(planDe(tipo)) : [],
     DATOS[tipo] ? DATOS[tipo].cuartos : [], DATOS[tipo] ? DATOS[tipo].muros : []);
 
-  if (tipo === 'depto') {
-    for (const r of [[8.35, f + 0.15, 8.50, 9.24]]) { l.caja('muroInt', ...r, 0, H); l.caja('muroInt', ...espY(r), 0, H); }
+  if (tipo === 'depto') {                         // el muro entre vecinos va macizo, de 20 cm
+    for (const r of [[P.cx - E.muroVecino / 2, f + 0.15, P.cx + E.muroVecino / 2, 9.24]]) { l.caja('muroInt', ...r, 0, H); l.caja('muroInt', ...espY(r), 0, H); }
     for (const r of [[MX2, 10.94, 5.80, 11.09], [6.70, 10.94, 10.15, 11.09], [11.05, 10.94, 2 * P.cx - MX2, 11.09]]) { l.caja('muroInt', ...r, 0, H); l.caja('muroInt', ...espY(r), 0, H); }
     muros(l, NUCLEO.muros, H); pisos(l, NUCLEO.cuartos); muebles(l, NUCLEO.muebles, ctx);
     caida(l, LUZ_NUCLEO, ctx.techo);
@@ -561,11 +591,12 @@ function centro(l, tipo, ctx) {
 
   const D = DATOS[tipo];
   muros(l, D.muros, H, tipo === 'estacionamiento' ? 'concreto' : 'muroInt');
-  pisos(l, D.cuartos, D.pisoGeneral);
+  pisos(l, tipo === 'rooftop' ? D.cuartos.slice(1) : D.cuartos, D.pisoGeneral);
   muebles(l, D.muebles, ctx);
 
   if (tipo === 'estacionamiento') {               // muros de contención y cajones pintados
-    for (const r of [[0.50, 0.09, 0.70, 24.60], [16.15, 0.09, 16.35, 24.60], [0.70, 0.09, 16.15, 0.29], [0.70, 24.40, 16.15, 24.60]]) l.caja('concreto', ...r, 0, H);
+    const g = E.muroSotano - 0.20;                // 60 cm: el paño de adentro no se mueve, crece hacia la tierra
+    for (const r of [[0.50 - g, 0.09 - g, 0.70, 24.60 + g], [16.15, 0.09 - g, 16.35 + g, 24.60 + g], [0.70, 0.09 - g, 16.15, 0.29], [0.70, 24.40, 16.15, 24.60 + g]]) l.caja('concreto', ...r, zl, H);
     for (const [x1, y1, x2, y2] of D.cajones) {                    // rayas a los lados largos del cajón
       if (x2 - x1 > y2 - y1) { l.caja('pintura', x1, y1 - 0.05, x2, y1 + 0.05, 0.012, 0.02, 'pisos'); l.caja('pintura', x1, y2 - 0.05, x2, y2 + 0.05, 0.012, 0.02, 'pisos'); }
       else { l.caja('pintura', x1 - 0.05, y1, x1 + 0.05, y2, 0.012, 0.02, 'pisos'); l.caja('pintura', x2 - 0.05, y1, x2 + 0.05, y2, 0.012, 0.02, 'pisos'); }
@@ -577,6 +608,7 @@ function centro(l, tipo, ctx) {
     }
   }
   if (LUZ_NIVEL[tipo]) caida(l, planDe(tipo), ctx.techo);
+  for (const [k, plan, z] of [['parque', LUZ_PARQUE, H - 0.03], ['rooftop', LUZ_ROOFTOP, ctx.nv.h - 0.16]]) if (tipo === k) { aparatos(l, plan, z); caida(l, plan, z); }
   if (tipo === 'lobby') {                         // banqueta: escalinata, rampa y jardineras
     const t = E.terreno, bajar = new THREE.Matrix4().makeTranslation(0, t, 0);
     for (const x of D.exterior) {
@@ -601,11 +633,15 @@ function cuadrante(l, tipo, ctx, id) {
   cablesCuadrante(l, tipo, ctx);
   if (tipo === 'depto') {
     const D = DEPARTAMENTO;
-    muros(l, D.muros, ctx.H); pisos(l, D.cuartos); puertas(l, D.puertas, ctx.H);
+    muros(l, D.muros, ctx.H); pisos(l, D.cuartos, 'madera', D.muebles); puertas(l, D.puertas, ctx.H);
     muebles(l, [...D.muebles, ...D.variantes[id].muebles], ctx);
     caida(l, LUZ_DEPTO, ctx.techo);
   } else if (tipo === 'parque') muebles(l, PARQUE.cuadrante, ctx);
-  else if (tipo === 'rooftop') muebles(l, ROOFTOP.cuadrante, ctx);
+  else if (tipo === 'rooftop') {
+    const agua = ROOFTOP.conAlberca.includes(id), [ax, ay, bx, by] = ROOFTOP.alberca, k = ROOFTOP.corona;
+    pisos(l, [{ ...ROOFTOP.cuartos[0], origen: [ax - k, ay - k], huecos: agua ? [[ax - k, ay - k, bx, by + k], ROOFTOP.registro] : [] }]);   // la retícula arranca en la corona: alrededor del agua todo es pieza entera
+    muebles(l, [...ROOFTOP.cuadrante, ...(agua ? ROOFTOP.alberquero : ROOFTOP.terraza)], ctx);
+  }
 }
 
 // Cuadros digitales: la obra no es parte del molde, es de quien vive ahí. Por eso no se espeja ni se repite:
@@ -655,16 +691,16 @@ export function construir(mats) {
     const g = new THREE.Group();
     g.position.y = nv.y0; g.userData.nivel = nv; nv.grupo = g; nv.indice = i;
     const abajo = i > 0 ? lista[i - 1].tipo : null;
-    const H = nv.h - (nv.tipo === 'parque' ? 1.20 : nv.tipo === 'rooftop' ? 0.34 : E.losa);   // el parque topa con el podio de albercas
-    const ctx = { H, nv, primero: i === 0, abajo, techo: CON_PLAFON.has(nv.tipo) ? nv.h - E.losa - PISO.camara - PISO.plafon : H };
+    const H = nv.h - (nv.tipo === 'parque' ? 1.20 : nv.tipo === 'rooftop' ? 0.34 : losaDe(lista[i + 1]?.tipo));   // el parque topa con el podio de albercas
+    const ctx = { H, nv, primero: i === 0, abajo, hAbajo: i > 0 ? lista[i - 1].h : 0, techo: CON_PLAFON.has(nv.tipo) ? nv.h - E.losa - PISO.camara - PISO.plafon : H };
 
     // Un nivel = su centro + un cuadrante espejado cuatro veces, fundido en una malla por material
-    const partes = memo(cache, `${nv.tipo}:${nv.h}:${i === 0}:${abajo}`, () => {
+    const partes = memo(cache, `${nv.tipo}:${nv.h}:${H}:${i === 0}:${abajo}:${ctx.hAbajo}`, () => {
       const l = new Lote();
       centro(l, nv.tipo, ctx);
       for (const q of CUADRANTES) {
-        const variante = nv.tipo === 'depto' ? q.id : '';
-        const lq = memo(lotes, `${nv.tipo}:${nv.h}:${variante}`, () => { const x = new Lote(); cuadrante(x, nv.tipo, ctx, q.id); return x; });
+        const variante = nv.tipo === 'depto' ? q.id : nv.tipo === 'rooftop' ? String(ROOFTOP.conAlberca.includes(q.id)) : '';
+        const lq = memo(lotes, `${nv.tipo}:${nv.h}:${H}:${variante}`, () => { const x = new Lote(); cuadrante(x, nv.tipo, ctx, q.id); return x; });
         l.absorbe(lq, q.sx, q.sz, 2 * P.cx, 2 * P.cy);
       }
       return l.mallas();
@@ -695,8 +731,8 @@ export function cuartosDe(nv) {
     }
     out.push(...NUCLEO.cuartos);
   } else if (nv.tipo === 'rooftop') {
-    for (const q of CUADRANTES) out.push({ ...ROOFTOP.cuartos[0], r: q.f(ROOFTOP.cuartos[0].r), unidad: q.id });
+    for (const q of CUADRANTES) out.push({ ...ROOFTOP.cuartos[0], ...(ROOFTOP.conAlberca.includes(q.id) ? {} : ROOFTOP.sinAlberca), r: q.f(ROOFTOP.cuartos[0].r), unidad: q.id });
     out.push(...ROOFTOP.cuartos.slice(1));
-  } else if (DATOS[nv.tipo]) out.push(...DATOS[nv.tipo].cuartos);
+  } else if (DATOS[nv.tipo]) out.push(...DATOS[nv.tipo].cuartos.map(c => ({ ...c, piso: c.piso ?? DATOS[nv.tipo].pisoGeneral })));
   return out;
 }

@@ -31,6 +31,25 @@ function nubes(g, W, H, R, n, alfa, r0, r1) {
   }
 }
 
+// Granos de mármol de un terrazo
+function granos(g, W, R, cuantos, r0, r1) {
+  const tonos = ['#B9B2A6', '#8E877C', '#D9CDB8', '#6B655D', '#C8A97A', '#FFFFFF', '#A39A8D', '#D8C9B0'];
+  for (let i = 0; i < cuantos; i++) {
+    const x = R() * W, y = R() * W, r = r0 + R() * (r1 - r0), n = 3 + Math.floor(R() * 3), a0 = R() * 6.28;
+    g.fillStyle = tonos[Math.floor(R() * tonos.length)]; g.globalAlpha = 0.5 + R() * 0.45;
+    for (const dx of [0, -W]) for (const dy of [0, -W]) {
+      g.beginPath();
+      for (let k = 0; k < n; k++) { const a = a0 + k * 6.28 / n, rr = r * (0.6 + 0.4 * ((k * 7 + i) % 3) / 2); g.lineTo(x + dx + Math.cos(a) * rr, y + dy + Math.sin(a) * rr); }
+      g.fill();
+    }
+  }
+  g.globalAlpha = 1;
+}
+// Juntas de una loseta, en el color y en el relieve
+function juntas(g, gb, W, xs, ys, ancho, color) {
+  for (const [q, tono] of [[g, color], [gb, '#303030']]) if (q) { q.fillStyle = tono; for (const k of xs) q.fillRect(k, 0, ancho, W); for (const k of ys) q.fillRect(0, k, W, ancho); }
+}
+
 const RECETAS = {
   // Ladrillo arena, aparejo a soga. 8 ladrillos × 16 hiladas = 2.00 × 1.12 m
   // (un mosaico grande y tonos muy cercanos: de lejos se lee como un paño, no como parches)
@@ -99,39 +118,55 @@ const RECETAS = {
     }
     return { c, m: [1.5, 0.48] };
   },
-  // Loseta de 60 × 60 cm
+  // Loseta de 40 × 40 cm: el módulo de todo el edificio
   loseta() {
     const W = 512, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(17);
     gb.fillStyle = '#D8D8D8'; gb.fillRect(0, 0, W, W);
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const t = 255 - R() * 9; g.fillStyle = `rgb(${t},${t},${t - 1})`; g.fillRect(i * 256, j * 256, 256, 256); }
     nubes(g, W, W, R, 30, 0.035, 30, 120);
-    for (const k of [0, 256]) { g.fillStyle = 'rgba(80,78,72,0.42)'; g.fillRect(k, 0, 3, W); g.fillRect(0, k, W, 3); gb.fillStyle = '#303030'; gb.fillRect(k, 0, 3, W); gb.fillRect(0, k, W, 3); }
-    return { c, b: cb, m: [1.2, 1.2] };
+    juntas(g, gb, W, [0, 256], [0, 256], 2, 'rgba(80,78,72,0.42)');
+    return { c, b: cb, m: [0.8, 0.8] };
   },
-  // Mosaico veneciano de alberca
+  // Porcelanato de alberca, 40 × 40 cm, con veta de piedra verde agua: 6 % de la junta que tiene un mosaico chico
   mosaico() {
-    const W = 256, [c, g] = lienzo(W), R = azar(19);
-    g.fillStyle = '#BFE3EA'; g.fillRect(0, 0, W, W);
-    for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) {
-      g.fillStyle = `hsl(${188 + R() * 14},${48 + R() * 22}%,${44 + R() * 16}%)`; g.fillRect(i * 16 + 1, j * 16 + 1, 14, 14);
+    const W = 512, [c, g] = lienzo(W), R = azar(19);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = `hsl(${187 + R() * 7},${42 + R() * 8}%,${43 + R() * 5}%)`; g.fillRect(i * 256, j * 256, 256, 256); }
+    nubes(g, W, W, R, 60, 0.07, 14, 90); moteado(g, W, W, R, 2600, 0.10);
+    juntas(g, null, W, [0, 256], [0, 256], 3, 'rgba(225,244,246,0.75)');
+    return { c, m: [0.8, 0.8] };
+  },
+  // Porcelanato tipo terrazo, 40 × 40 cm
+  terrazo40() {
+    const W = 512, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(61);
+    gb.fillStyle = '#D8D8D8'; gb.fillRect(0, 0, W, W);
+    g.fillStyle = '#F6F2EA'; g.fillRect(0, 0, W, W); granos(g, W, R, 1700, 1.2, 4.6);
+    juntas(g, gb, W, [0, 256], [0, 256], 2, 'rgba(96,88,76,0.40)');
+    return { c, b: cb, m: [0.8, 0.8] };
+  },
+  // Porcelanato tipo madera, duelas de 20 × 120 cm a un tercio
+  duela20() {
+    const W = 1024, H = 512, [c, g] = lienzo(W, H), R = azar(67), a = 128, L = W / 2;                       // 2.40 × 0.80 m
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 2; i++) {
+      const x = (i * L + [0, 1, 2, 1][r] * L / 3) % W, t = 255 - R() * 34; g.fillStyle = `rgb(${t},${t - R() * 7},${t - R() * 15})`; rect(g, W, H, x, r * a, L, a);
+      for (let k = 0; k < 20; k++) { g.fillStyle = `rgba(70,40,15,${0.03 + R() * 0.06})`; rect(g, W, H, x, r * a + R() * (a - 2), L, 1); }
+      g.fillStyle = 'rgba(40,24,10,0.32)'; rect(g, W, H, x, r * a, 2, a); rect(g, W, H, x, r * a, L, 2);
     }
-    return { c, m: [0.4, 0.4] };
+    return { c, m: [2.4, 0.8] };
+  },
+  // Porcelanato exterior de 40 × 80 cm: junta abierta, el agua se va por abajo
+  placa() {
+    const W = 512, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(71);
+    gb.fillStyle = '#D0D0D0'; gb.fillRect(0, 0, W, W);
+    for (let i = 0; i < 2; i++) { const t = 252 - R() * 10; g.fillStyle = `rgb(${t},${t - 2},${t - 5})`; g.fillRect(0, i * 256, W, 256); }
+    nubes(g, W, W, R, 36, 0.045, 24, 130); moteado(g, W, W, R, 5200, 0.09, [1, 2]);
+    juntas(g, gb, W, [0], [0, 256], 3, 'rgba(60,52,44,0.62)');
+    return { c, b: cb, m: [0.8, 0.8] };
   },
   // Terrazo: granos de mármol sobre base crema
   terrazo() {
     const W = 512, [c, g] = lienzo(W), R = azar(23);
     g.fillStyle = '#F6F2EA'; g.fillRect(0, 0, W, W);
-    const granos = ['#B9B2A6', '#8E877C', '#D9CDB8', '#6B655D', '#C8A97A', '#FFFFFF', '#A39A8D', '#D8C9B0'];
-    for (let i = 0; i < 2100; i++) {
-      const x = R() * W, y = R() * W, r = 1.5 + R() * 5.5, n = 3 + Math.floor(R() * 3), a0 = R() * 6.28;
-      g.fillStyle = granos[Math.floor(R() * granos.length)]; g.globalAlpha = 0.5 + R() * 0.45;
-      for (const dx of [0, -W]) for (const dy of [0, -W]) {
-        g.beginPath();
-        for (let k = 0; k < n; k++) { const a = a0 + k * 6.28 / n, rr = r * (0.6 + 0.4 * ((k * 7 + i) % 3) / 2); g.lineTo(x + dx + Math.cos(a) * rr, y + dy + Math.sin(a) * rr); }
-        g.fill();
-      }
-    }
-    g.globalAlpha = 1;
+    granos(g, W, R, 2100, 1.5, 7);
     return { c, m: [1.0, 1.0] };
   },
   concreto() {

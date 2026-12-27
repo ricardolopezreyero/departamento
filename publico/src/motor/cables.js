@@ -10,7 +10,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import * as THREE from 'three';
 import { E } from '../datos/edificio.js';
-import { CIRCUITOS, DATOS_DEPTO, CENTRO, CARRIL, PARED_X, DUCTO_E as D, PATIO, CUARTO_E, ANTENAS, SITE, WIFI, BATERIAS } from '../datos/electricidad.js';
+import { CONTACTOS, CIRCUITOS, DATOS_DEPTO, CENTRO, CARRIL, PARED_X, DUCTO_E as D, PATIO, CUARTO_E, ANTENAS, SITE, WIFI, BATERIAS } from '../datos/electricidad.js';
+import { ROOFTOP } from '../datos/niveles.js';
 import { PIEZAS } from './piezas.js';
 import { colocar } from './lote.js';
 
@@ -184,7 +185,8 @@ function pisoDepto(l, ctx, luces) {
   });
   // Lo común del piso: luz del corredor, la escalera y las bicis, y el repetidor del pasillo
   peine(l, LUZ, luces.map(([x, y]) => [x, y, techo]), [D.charola[0] + 0.06, D.charola[1] - 0.04, 1.2], zd, techo, { soloV: true, yV: 11.90 });
-  peine(l, CONT, [[8.90, 11.12, 0.40], [8.90, 13.56, 0.40]], [D.charola[0] + 0.10, D.charola[1] - 0.04, 1.2], zd, techo, { soloV: true, yV: 11.94 });
+  peine(l, CONT, CONTACTOS.depto, [D.charola[0] + 0.10, D.charola[1] - 0.04, 1.2], zd, techo, { soloV: true, yV: 11.94 });
+  for (const p of CONTACTOS.depto) placa(l, p, techo);
   wifi(l, 'depto', zd, techo);
 }
 
@@ -297,7 +299,7 @@ function cuartoBombas(l, zc) {
 }
 
 // ── Rooftop: site de red, tablero de terrazas, elevadores y albercas ─────────
-function rooftop(l, zc) {
+function rooftop(l, zc, luces) {
   const [cx, cy] = D.charola, [rx1, ry1, rx2, ry2] = SITE.rack, zp = -0.55;
   l.caja('negro', rx1, ry1, rx2, ry2, 0, 2.0, EQ);                                                                // rack: enrutadores de las antenas, balanceador, fibra y respaldo
   for (let z = 0.35; z < 1.85; z += 0.18) { l.caja('pantalla', rx1 + 0.04, ry1 - 0.006, rx2 - 0.04, ry1, z, z + 0.12, EQ); l.caja('luzVerde', rx1 + 0.07, ry1 - 0.01, rx1 + 0.16, ry1 - 0.006, z + 0.05, z + 0.07, 'luces'); }
@@ -310,16 +312,16 @@ function rooftop(l, zc) {
     rt(l, FZA, [[cx + s, cy, zc], [cx + s, 12.45 + s, zc], [8.42 + s, 12.45 + s, zc], [8.42 + s, ya, zc]], 0.018);
     l.caja('equipo', 8.10, Math.min(ya, fy(11.20)) - 0.02, 8.74, Math.max(ya, fy(11.20)) + 0.02, 2.19, zc + 0.03, EQ);
   }
-  // Albercas y cocinas de terraza: los tubos corren dentro del podio, lejos de los cubos y de la escalera
+  // Albercas y cocinas de terraza: los tubos corren colgados en la cámara del podio, lejos de los cubos y de la escalera
   [[igual, igual], [mx, igual], [igual, my], [mx, my]].forEach(([fx, fy], i) => {
     const sur = fy === igual, yl = sur ? 11.75 + (i % 2) * 0.04 : 12.20 + (i % 2) * 0.04, xo = 3.80 + i * 0.02;
-    rt(l, FZA, [[xo, 12.70, 0.90], [xo, 12.70, zp], [xo, yl, zp], [fx(7.05), yl, zp], [fx(7.05), fy(6.95), zp], [fx(7.05), fy(6.95), -0.10]], R.f);
-    l.caja('equipo', fx(7.05) - 0.2, fy(6.95) - 0.12, fx(7.05) + 0.2, fy(6.95) + 0.12, -0.10, 0.02, EQ);          // registro del equipo de la alberca
+    if (ROOFTOP.conAlberca.includes('ABCD'[i])) rt(l, FZA, [[xo, 12.70, 0.90], [xo, 12.70, zp], [xo, yl, zp], [fx(7.35), yl, zp], [fx(7.35), fy(7.62), zp], [fx(7.35), fy(7.62), -0.68]], R.f);   // hasta la bomba, en la cámara
     const yk = fy(11.075) + (i % 2 ? 0.012 : -0.012), xk = 3.80 + i * 0.02;
     rt(l, CONT, [[xk, 12.55, 0.90], [xk, 12.55, zp + 0.05], [xk, yk, zp + 0.05], [fx(0.90), yk, zp + 0.05], [fx(0.90), fy(8.04), zp + 0.05], [fx(0.90), fy(8.04), 1.0]], R.tubo);
     tb(l, CONT, [fx(0.90), fy(9.70), zp + 0.05], [fx(0.90), fy(9.70), 1.0], R.tubo);
     rt(l, LUZ, [[fx(0.90), fy(8.04), zp + 0.05], [fx(0.90), fy(4.20), zp + 0.05], [fx(2.85), fy(4.20), zp + 0.05], [fx(2.85), fy(4.20), 0.30]], R.tubo);   // luz baja de la terraza
   });
+  peine(l, LUZ, luces.map(([x, y]) => [x, y, 2.33]), [3.80, 12.75, 1.90], zc - 0.06, 2.33, { soloV: true, yV: 12.00 });   // corredor, bodegas y escalera
   wifi(l, 'rooftop', zc - 0.03, 2.34, [D.fibra[0], 13.20, 2.0]);
 }
 
@@ -364,17 +366,24 @@ export function cablesCentro(l, tipo, ctx, luces = [], cuartos = [], muros = [])
   if (tipo === 'lobby') lobby(l, ctx);
   if (tipo === 'estacionamiento') sotano(l, zc);
   if (tipo === 'cisterna') cuartoBombas(l, zc);
-  if (tipo === 'rooftop') return rooftop(l, zc);
+  if (tipo === 'rooftop') return rooftop(l, zc, luces);
   if (tipo === 'amenidades' || tipo === 'parque') tablero(l, D.tablero, 1.05, 1.95, '+x');
 
   const o = tipo === 'lobby' ? [CUARTO_E.tsl[0] + 0.09, 12.40, 1.95] : tipo === 'estacionamiento' ? [D.sotano[0] + 0.05, D.sotano[3] - 0.06, 1.95] : tipo === 'cisterna' ? [10.30, 13.88, 2.05] : tab;
   if (tipo === 'parque') {                                                      // la luz del parque es baja: los tubos van bajo la duela
-    peine(l, LUZ, luces, [tab[0], tab[1], 1.05], -0.05, techo);
+    peine(l, LUZ, luces.bajas, [tab[0], tab[1], 1.05], -0.05, techo);
+    peine(l, LUZ, luces.altas.map(([x, y]) => [x, y, H - 0.03]), tab, H - 0.06, H - 0.03, { soloV: true });     // vestíbulo, aseo y escalera
+    const pts = CONTACTOS.parque.flatMap(([x, y, z, t, enX]) => [[x, y], [mx(x), y], [x, my(y)], [mx(x), my(y)]].map(([a, b]) => [a, b, z, t, enX]));
+    peine(l, CONT, pts, [tab[0], tab[1] + 0.05, 1.05], -0.05, techo, { d: 0.07 }); for (const p of pts) placa(l, p, techo);
     wifi(l, tipo, H + 0.02, H);
     return;
   }
   const zl = sot ? zc - 0.08 : zc - 0.025, alto = sot ? zc + 0.05 : techo;
   peine(l, LUZ, luces.map(([x, y]) => [x, y, alto]), o, zl, alto);
-  if (plafon) { const pts = contactos(cuartos, muros); peine(l, CONT, pts, [o[0], o[1] + 0.05, o[2]], zc, techo, { d: 0.07 }); for (const p of pts) placa(l, p, techo); }
+  if (CONTACTOS[tipo + 'Piso']) {                                               // mesas al centro: el tubo cruza bajo la losa, por el plafón de abajo, y sube en una caja de piso
+    const pts = CONTACTOS[tipo + 'Piso']; peine(l, CONT, pts, [tab[0], tab[1] + 0.10, 1.05], -E.losa - 0.04, techo, { d: 0.12 }); for (const p of pts) placa(l, p, techo);
+  }
+  if (sot && CONTACTOS[tipo]) { peine(l, CONT, CONTACTOS[tipo], [o[0], o[1] - 0.04, o[2]], zl - 0.05, alto, { d: 0.07 }); for (const p of CONTACTOS[tipo]) placa(l, p, alto); }
+  if (plafon) { const pts = [...contactos(cuartos, muros), ...(CONTACTOS[tipo] || [])]; peine(l, CONT, pts, [o[0], o[1] + 0.05, o[2]], zc, techo, { d: 0.07 }); for (const p of pts) placa(l, p, techo); }
   if (tipo !== 'cisterna') wifi(l, tipo, zl - (sot ? 0.03 : 0), alto);
 }

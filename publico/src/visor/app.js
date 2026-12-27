@@ -11,6 +11,7 @@ import { guardado, HERRAJE, ACABADOS } from '../datos/guardado.js';
 import { MIRADAS } from '../datos/miradas.js';
 import { crearMateriales } from '../motor/materiales.js';
 import { construir, cuartosDe, CUADRANTES } from '../motor/construir.js';
+import { PISO, despiece } from '../datos/acabados.js';
 import { construirEntorno } from '../motor/entorno.js';
 import { crearCielo, TONOS } from '../motor/cielo.js';
 
@@ -648,6 +649,11 @@ function ficha(nv, cuarto) {
     const a = cuarto.r[2] - cuarto.r[0], b = cuarto.r[3] - cuarto.r[1];
     h += `<p class="cuarto">${cuarto.nombre}</p><p class="med">${a.toFixed(2)} × ${b.toFixed(2)} m · <b>${(a * b).toFixed(1)} m²</b></p>`;
     if (cuarto.nota) h += `<p class="nota">${cuarto.nota}</p>`;
+    const piso = PISO[cuarto.piso];
+    if (piso) {                                                // de qué es el piso y, en un departamento o un pasillo, cuántas piezas van enteras
+      const d = piso.pieza && (cuarto.cenefa || (cuarto.unidad && nv.tipo === 'depto')) ? despiece(cuarto.r, piso.pieza) : null;
+      h += `<p class="nota"><b>Piso.</b> ${piso.nombre}${d ? `: ${d.enteras} piezas enteras${cuarto.cenefa ? ' y una cenefa al borde' : d.cortadas ? ` y ${d.cortadas} con corte` : ', sin un solo corte'}` : ''}.</p>`;
+    }
   } else if (nv.nota) h += `<p class="nota">${nv.nota}</p>`;
   if (nv.etiqueta && estado.nivel !== nv.id) h += `<button data-ver="${nv.id}">Ver este nivel</button>`;
   el.innerHTML = h; el.hidden = false;

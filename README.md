@@ -39,9 +39,10 @@ y lo repite en los 11 pisos. Cambiar una medida ahí cambia los 44 departamentos
 | El recorrido de cada tubo | `publico/src/motor/tuberias.js` |
 | Cargas, circuitos, pastillas, calibres, tableros, baterías, antenas y red | `publico/src/datos/electricidad.js` |
 | Reglas del guardado, herraje, acabados y la cuenta de metros cúbicos | `publico/src/datos/guardado.js` |
-| Los 20 mejores ángulos, cada uno con su link: `/#sala`, `/#alberca`, `/#corona`… | `publico/src/datos/miradas.js` |
+| Los 21 mejores ángulos, cada uno con su link: `/#sala`, `/#alberca`, `/#corona`… | `publico/src/datos/miradas.js` |
 | El recorrido de cada cable | `publico/src/motor/cables.js` |
 | La página de tableros (se genera sola desde los datos) | `publico/cuadros.html` |
+| Pisos: de qué es cada uno, tamaño de la pieza y la cuenta de piezas enteras y cortadas | `publico/src/datos/acabados.js` |
 | Colores y acabados | `publico/src/motor/materiales.js` |
 | El dibujo de un acabado (ladrillo, duela, cantera, terrazo…) | `publico/src/motor/texturas.js` |
 | El predio y el barrio: plaza, espejos de agua, barda, calles, parque de enfrente, casas, farolas | `publico/src/datos/entorno.js` |
@@ -65,13 +66,13 @@ parque, rooftop y estacionamiento sacados directamente de las líneas de los pla
 | Nivel | Cota | Qué es |
 |---|---|---|
 | Cubierta | +52.96 | Techumbre del rooftop |
-| RT | +50.46 | Rooftop: 4 terrazas con alberca |
+| RT | +50.46 | Rooftop: 3 terrazas con alberca y 1 terraza para el atardecer |
 | P | +45.93 | Parque elevado, doble altura |
 | 1 – 11 | +7.10 a +42.40 | 4 departamentos por piso, 3.53 m de piso a piso |
 | A | +3.55 | Amenidades: gym, work space, salas de juntas, cine |
 | L | 0.00 | Lobby: recepción, tienda, café, repartidores |
-| −1 a −6 | −3.53 a −21.18 | Estacionamiento: 8 cajones por nivel, 48 en total |
-| C | −24.88 | Cisterna y cuarto de bombas (media planta, al fondo) |
+| −1 a −6 | −3.53 a −19.53 | Estacionamiento: 8 cajones por nivel, 48 en total |
+| C | −23.23 | Cisterna y cuarto de bombas (media planta, al fondo) |
 
 ## La fachada: «Portales»
 
@@ -182,7 +183,8 @@ escurre a la de abajo por un tubito amarrado a un cable, y al final riega el jar
   Si el costado del sol la quema, la especie se cambia en una línea (hiedra o romero colgante dan la misma cortina).
 - Las albercas tienen que ser de cloro normal, no de sal, para poder regar con su agua.
 - El clima dibujado (una unidad exterior por departamento) es un supuesto; el número lo fija el proyecto de aire acondicionado.
-- No están modelados: el cuarto de filtros de las albercas ni el riego de los jardines.
+- La cámara seca bajo el rooftop: impermeabilización de los tres vasos, ventilación y salida de agua de la propia cámara.
+- No está modelado el riego de los jardines.
 
 ## Electricidad e internet
 
@@ -216,13 +218,13 @@ lo firman un ingeniero electricista y una unidad de verificación (NOM-001-SEDE)
 
 | | |
 |---|---|
-| Departamento | 30.5 kVA conectados · **23.3 kVA de demanda (61 A)** · tres fases equilibradas a 10 kVA |
+| Departamento | 31.0 kVA conectados · **23.5 kVA de demanda (62 A)** · tres fases equilibradas a 10 kVA |
 | Centro de carga | 3 fases, 30 espacios, interruptor principal de 3 × 70 A, **17 circuitos** |
 | Pastillas | Alumbrado 1 × 10 A (cable 14) · contactos 1 × 20 A (cable 12, con falla a tierra en baños, cocina y terraza) · horno, secadora y clima 2 × 30 A (cable 10) · parrilla de inducción 2 × 50 A (cable 8) |
 | Piso | Tablero de 225 A con cuatro pastillas de 3 × 70 A · 54.8 kVA |
-| Departamentos (T1) | 362 kVA de demanda · 72 % del transformador |
-| Servicios (T2) | 374 kVA: elevadores, montacoches, bombas, agua caliente, 48 cargadores de auto, albercas y luz común · 75 % |
-| Edificio | **736 kVA de 1,000** |
+| Departamentos (T1) | 369 kVA de demanda · 74 % del transformador |
+| Servicios (T2) | 370 kVA: elevadores, montacoches, bombas, agua caliente, 48 cargadores de auto, albercas y luz común · 74 % |
+| Edificio | **739 kVA de 1,000** |
 | Baterías | 2 gabinetes de 125 kW / 261 kWh: 4 horas de elevador, agua, luz común e internet |
 
 **Por dónde va el cable en el departamento.** Del tablero del piso llega un alimentador por el plafón del pasillo al
@@ -247,6 +249,56 @@ dan 1,800 Mb: unos 41 Mb por departamento con todos conectados a la vez.
   Conviene además una fibra terrestre como segundo enlace; el site ya tiene lugar para ella.
 - El zoclo técnico del muro entre vecinos (regla 5) es una pieza a diseñar con el carpintero o el proveedor.
 - Los cargadores de auto están calculados con administración de carga (no cargan los 48 al mismo tiempo).
+
+## Confort y economía: lo que se afinó de arriba abajo
+
+La regla: **quitar material donde nadie lo nota y ponerlo donde sí se siente.**
+
+**Todo en múltiplos de 40.** El piso, el lambrín, la alberca y el salpicadero usan piezas de 40 × 40 (o sus parientes: 40 × 80 y
+20 × 120). La primera pieza va entera en la esquina que se ve y el corte se esconde bajo un mueble. Al tocar un cuarto, su
+ficha dice cuántas piezas van enteras y cuántas con corte.
+
+| Dónde | Antes | Ahora |
+|---|---|---|
+| Baño | Pieza de 60: 6 enteras, 6 con corte | Pieza de 40: 15 enteras, 5 con corte |
+| Medio baño | 4 enteras, 2 con corte | 12 enteras, ninguna con corte |
+| Corredor de cada piso | 32 enteras, 13 con corte | 78 enteras y una cenefa oscura que absorbe lo que sobra |
+| Alberca | 2.90 × 5.65: 22 piezas cortadas | 2.80 × 5.60: 98 piezas en el fondo, ningún corte |
+| Regadera | Un muro con lambrín | Los tres muros, seis hiladas enteras, y el muro completo hasta 2.43 m |
+
+**Más delgado, porque ahí sobraba**
+
+- **Sótanos 2 a 6:** 3.20 m de piso a piso en vez de 3.53, con 2.95 m libres. Son 1.65 m menos de excavación.
+- **Losa de estacionamiento:** 25 cm sola. El firme y la manta contra ruido se quedan donde vive gente.
+- **Bajo el rooftop:** dos losas delgadas y una cámara de 85 cm en vez de un macizo de un metro. Se recorre a gatas, y ahí
+  están el filtro y la bomba de cada alberca, bajo su registro.
+- **Ventanales:** tres hojas en vez de cuatro. Un montante menos y más vista.
+- **Madera:** no se pone bajo clósets, cocina ni isla: esos muebles no se mueven.
+
+**Más grueso, porque ahí hacía falta**
+
+- **Muro entre vecinos:** 20 cm macizos en vez de 15. Es lo que calla la voz y la tele de al lado.
+- **Muros de contención:** 60 cm en vez de 20. Con seis sótanos y la tierra empujando, 20 no era realista.
+
+**Mismo gusto, menos costo y menos cuidado**
+
+- Pasillos y lobby: porcelanato con dibujo de terrazo, en lugar de piedra. No se sella ni se pule.
+- Café, juntas y work space: porcelanato con dibujo de duela. Aguanta sillas con ruedas y café.
+- Rooftop: porcelanato de exterior sobre pedestales, en lugar de madera. El agua se va por abajo y no se barniza.
+- Pérgolas: aluminio con acabado de nogal.
+
+**Contactos y luces que faltaban**
+
+- Departamento: un foco sobre cada regadera, apagador de escalera en los dos lados de la cama, un contacto en cada vestidor
+  y uno más en la cabecera de la segunda recámara, para que sirva con una cama, con dos o como cuarto de bebé.
+- Cuarto de bicis de cada piso: dos contactos para bicis eléctricas.
+- Gimnasio, uno por caminadora. Work space, caja de piso bajo cada mesa. Lobby, dos junto a los sofás.
+- Parque: ocho contactos de intemperie y luz en el vestíbulo y la escalera. Rooftop: luz en corredor, bodegas y escalera.
+- Sótanos: cuatro contactos de servicio por nivel.
+
+**Qué falta confirmar.** El ingeniero estructural tiene la última palabra en la losa de 25 cm del estacionamiento, los muros de
+60 cm, el muro entre vecinos y las dos losas del rooftop con las tres albercas llenas. El sistema del muro de contención sale del
+estudio de suelo.
 
 ## Guardado: todo mueble de piso a techo
 

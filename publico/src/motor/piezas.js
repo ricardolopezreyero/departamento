@@ -351,7 +351,7 @@ export const PIEZAS = {
   // ── Baño ──────────────────────────────────────────────────────────────────
   regadera(p, L, D, m) {
     p.c('piedra', 0, 0, L, D, 0.0, 0.03);
-    p.c('azulejo', 0, 0, L, 0.012, 0.03, 2.30);                        // lambrín al fondo
+    for (const r of [[0, 0, L, 0.012], [0, 0.012, 0.012, D], [L - 0.012, 0.012, L, D]]) p.c('azulejo', ...r, 0.03, 2.43, [0, 0, 0.03]);   // lambrín en los tres muros: seis hiladas enteras de 40 sobre el plato
     if (m && m.canal) { const u = m.canal === 'fin' ? L - 0.075 : 0.012; p.c('inox', u, 0.10, u + 0.063, D - 0.10, 0.03, 0.036); p.c('negro', u + 0.012, 0.12, u + 0.051, D - 0.12, 0.034, 0.038); }   // canal contra el muro técnico: el agua se va por el muro, no por la losa
     else p.c('negro', L / 2 - 0.30, D / 2 - 0.035, L / 2 + 0.30, D / 2 + 0.035, 0.03, 0.034);   // coladera lineal
     p.c('vidrio', 0, D - 0.015, L * 0.62, D - 0.005, 0.03, 2.05);
@@ -443,7 +443,7 @@ export const PIEZAS = {
       p.c('marco', (i + 0.5) * b / n - 0.10, D - 0.03, (i + 0.5) * b / n + 0.10, D - 0.014, 0.775, 0.79);
     }
     p.c('cuarzo', 0, 0, b, D, 0.86, 0.90);
-    p.c('azulejo', 0, 0, b, 0.012, 0.90, 1.50);                // salpicadero
+    p.c('azulejo', 0, 0, b, 0.012, 0.90, 1.50, [0, 0, 0.90]);  // salpicadero: pieza y media de 40, y la media sale de la misma pieza
     p.c('nogal', 0, 0, b, 0.34, 1.50, 2.30);                   // alacenas altas
     for (let i = 1; i < n; i++) p.c('negro', i * b / n - 0.003, 0.34, i * b / n + 0.003, 0.343, 1.50, 2.30);
     p.capa('luces').c('luz', 0.05, 0.05, b - 0.05, 0.10, 1.488, 1.50);   // luz bajo alacena
@@ -782,7 +782,7 @@ export const PIEZAS = {
     p.c('telaVerde', L * 0.2, D / 2 - 0.12, L * 0.8, D / 2 + 0.12, 0.77, 0.775);
     p.cil('cantera', L / 2, D / 2, 0.08, 0.775, 0.95, 12, 0.05); p.capa('vegetacion').esf('hoja2', L / 2, D / 2, 1.06, 0.16);
     for (const u of [L * 0.3, L * 0.7]) p.capa('luces').cil('luz', u, D / 2, 0.035, 0.775, 0.87, 8);                 // velas
-    p.charco('haloCalido', L / 2, D / 2, 0.778, L / 2 + 0.2, D / 2 + 0.25); p.charco('haloCalle', L / 2, D / 2, 0.03, L / 2 + 0.9, D / 2 + 1.0);
+    p.charco('haloCalido', L / 2, D / 2, 0.778, L / 2 + 0.2, D / 2 + 0.25); p.charco('haloCalido', L / 2, D / 2, 0.03, L / 2 + 0.7, D / 2 + 0.7);
   },
   asador(p, L, D) {
     p.c('ladrillo', 0, 0, L, D, 0, 0.86);

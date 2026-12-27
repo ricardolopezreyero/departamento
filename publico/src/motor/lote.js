@@ -6,13 +6,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const EJE_Y = new THREE.Vector3(0, 1, 0);
 
 // Coordenadas de textura en metros reales, proyectadas según hacia dónde mira cada cara
-function uvCaja(g) {
+// `o` = punto donde arranca la primera pieza [x, y, z] (planta y altura): así las juntas caen a escuadra con el cuarto
+function uvCaja(g, [ox, oy, oz] = [0, 0, 0]) {
   const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) {
     const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
-    if (ay >= ax && ay >= az) { uv[2 * i] = p.getX(i); uv[2 * i + 1] = p.getZ(i); }
-    else if (ax >= az) { uv[2 * i] = p.getZ(i); uv[2 * i + 1] = p.getY(i); }
-    else { uv[2 * i] = p.getX(i); uv[2 * i + 1] = p.getY(i); }
+    if (ay >= ax && ay >= az) { uv[2 * i] = p.getX(i) - ox; uv[2 * i + 1] = p.getZ(i) - oy; }
+    else if (ax >= az) { uv[2 * i] = p.getZ(i) - oy; uv[2 * i + 1] = p.getY(i) - oz; }
+    else { uv[2 * i] = p.getX(i) - ox; uv[2 * i + 1] = p.getY(i) - oz; }
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
@@ -44,13 +45,14 @@ export class Lote {
     this.partes.get(k).push(g);
   }
 
-  // Caja en coordenadas de planta: x,y en planta; z0–z1 en altura
-  caja(mat, x1, y1, x2, y2, z0, z1, capa = 'estructura', M = null) {
+  // Caja en coordenadas de planta: x,y en planta; z0–z1 en altura. Con `origen`, la textura arranca en ese punto.
+  caja(mat, x1, y1, x2, y2, z0, z1, capa = 'estructura', M = null, origen = null) {
     const w = Math.abs(x2 - x1), d = Math.abs(y2 - y1), h = Math.abs(z1 - z0);
     if (w < 1e-4 || d < 1e-4 || h < 1e-4) return;
     const g = new THREE.BoxGeometry(w, h, d);
     g.translate((x1 + x2) / 2, (z0 + z1) / 2, (y1 + y2) / 2);
-    this._agrega(mat, capa, g, M);
+    if (origen) uvCaja(g, origen);
+    this._agrega(mat, capa, g, M, !!origen);
   }
 
   cilindro(mat, cx, cy, r, z0, z1, capa = 'muebles', M = null, seg = 18, rTop = r) {
@@ -141,7 +143,7 @@ export class Lote {
 
   pluma(M, capa = 'muebles') {
     return {
-      c: (mat, u1, v1, u2, v2, z0, z1) => this.caja(mat, u1, v1, u2, v2, z0, z1, capa, M),
+      c: (mat, u1, v1, u2, v2, z0, z1, origen) => this.caja(mat, u1, v1, u2, v2, z0, z1, capa, M, origen),
       cil: (mat, u, v, r, z0, z1, seg, rTop) => this.cilindro(mat, u, v, r, z0, z1, capa, M, seg, rTop),
       esf: (mat, u, v, z, r, esc, detalle) => this.esfera(mat, u, v, z, r, capa, M, esc, detalle),
       disco: (mat, u, v, z, r, g, eje, seg) => this.disco(mat, u, v, z, r, g, eje, capa, M, seg),

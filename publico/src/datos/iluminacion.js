@@ -20,6 +20,7 @@ export const LUZ_DEPTO = [
   { t: 'cortinero', a: [0.80, 1.315], b: [4.25, 1.315] },
   // Vestidores y baños: un foco al centro; lo demás lo hacen las tiras del clóset y el espejo
   { t: 'foco', p: [[1.47, 5.23], [1.47, 6.90], [3.05, 4.95], [3.05, 7.20]], r: 0.9 },
+  { t: 'foco', p: [[3.95, 5.18], [3.95, 6.95]], r: 0.7 },                          // uno sellado (IP65) sobre cada regadera: el vidrio y el lavabo le hacían sombra
   // Habitación multiusos
   { t: 'foco', p: [[1.63, 10.38], [3.30, 9.36], [3.58, 8.22], [3.58, 10.55]] },
   // Cocina y comedor: focos sobre el paso; la isla tiene sus colgantes y la cocina su tira
@@ -60,6 +61,16 @@ export const LUZ_NIVEL = {
     ],
   },
 };
+
+// Parque y rooftop: afuera la luz es baja; bajo techo (vestíbulo, bodegas, escalera) hacen falta focos, con sensor de presencia
+export const LUZ_PARQUE = [
+  { t: 'foco', p: [[5.30, 12.34], [8.42, 12.34], [10.30, 12.34]], r: 1.1 },
+  { t: 'foco', p: [[2.20, 12.00], [12.40, 12.34], [14.90, 12.34]], k: 'neutro', r: 1.2 },
+];
+export const LUZ_ROOFTOP = [
+  { t: 'foco', p: [[2.30, 11.70], [4.60, 11.70], [6.90, 12.34], [9.90, 12.34]], r: 1.1 },
+  { t: 'foco', p: [[12.40, 12.34], [14.90, 12.34]], k: 'neutro', r: 1.2 },
+];
 
 // Cisterna y cuarto de bombas: luz de trabajo
 export const LUZ_CISTERNA = [

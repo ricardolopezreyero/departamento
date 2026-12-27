@@ -22,6 +22,7 @@ export const E = {
   hAmenidades: 3.55,    // 3.55 → 7.10
   hParque: 4.53,        // 45.93 → 50.46 (incluye el podio de albercas)
   hRooftop: 2.50,       // 50.46 → 52.96 (cubierta)
+  hSotano: 3.20,        // piso a piso de los sótanos 2 a 6: 2.95 m libres. El primero conserva 3.53 por lo que cuelga del lobby
   terreno: -0.45,       // banqueta respecto al lobby
 
   // Entrepiso acústico, de arriba hacia abajo. El piso a piso no cambia (3.53 m):
@@ -33,6 +34,11 @@ export const E = {
   //   plafón          → colgado con soportes elásticos, no toca los muros
   piso: { firme: 0.08, manta: 0.02, losa: 0.25, camara: 0.15, plafon: 0.03 },
   losa: 0.35,           // firme + manta + losa (lo que hay bajo el piso terminado)
+  losaSotano: 0.25,     // en los sótanos no hay vecino a quién aislar: losa sola, sin firme flotante ni manta
+  muroSotano: 0.60,     // muro de contención. Crece hacia la tierra: los cajones no pierden ni un centímetro
+  muroVecino: 0.20,     // muro macizo entre departamentos, de block relleno
+  // Podio del rooftop: dos losas delgadas y una cámara seca de 85 cm en medio, por donde pasan los tubos y los filtros
+  podio: { fondo: 0.20, tapa: 0.15, camara: 0.85, vaso: 0.20, murete: 0.15 },
 
   // Programa
   pisos: 11,            // 11 pisos × 4 departamentos = 44
@@ -45,8 +51,8 @@ export const E = {
   frente: 1.04,                           // y del paño de fachada (grosor 0.15)
   volado: 0.09,                           // y del borde de la terraza
   ventanasLaterales: [[3.49, 4.20], [10.09, 10.79]],  // y1,y2 de cada ventana
-  antepecho: 0.60,
-  dintel: 2.70,
+  antepecho: 0.63,      // 9 hiladas de ladrillo de 7 cm
+  dintel: 2.73,         // 39 hiladas: la ventana cae en junta y no se corta un solo ladrillo a lo alto
 
   // Costados: una repisa entre las dos ventanas de cada departamento. Al centro va el clima, detrás de una celosía
   // y con puerta de registro desde el vestidor; a los lados, dos jardineras de donde cuelgan las Julietas hasta
@@ -80,11 +86,11 @@ export const E = {
 
 // Niveles de abajo hacia arriba. `y0` es el piso terminado, `h` el piso a piso.
 export function niveles(e = E) {
-  const n = [];
-  n.push({ id: 'CT', etiqueta: 'C', tipo: 'cisterna', y0: -e.entrepiso * e.sotanos - e.hCisterna, h: e.hCisterna,
+  const n = [], fondo = k => e.entrepiso + (k - 1) * e.hSotano;      // profundidad del sótano k
+  n.push({ id: 'CT', etiqueta: 'C', tipo: 'cisterna', y0: -fondo(e.sotanos) - e.hCisterna, h: e.hCisterna,
     nombre: 'Cisterna y bombas', nota: '250 m³ en tres celdas · agua suavizada' });
   for (let k = e.sotanos; k >= 1; k--) {
-    n.push({ id: 'E' + k, etiqueta: '−' + k, tipo: 'estacionamiento', y0: -e.entrepiso * k, h: e.entrepiso,
+    n.push({ id: 'E' + k, etiqueta: '−' + k, tipo: 'estacionamiento', y0: -fondo(k), h: k === 1 ? e.entrepiso : e.hSotano,
       nombre: 'Estacionamiento ' + 'ABCDEFGH'[k - 1], nota: k === 1 ? '8 cajones · visitas y carga' : '8 cajones · cargador en cada uno' });
   }
   n.push({ id: 'L', etiqueta: 'L', tipo: 'lobby', y0: 0, h: e.hLobby, nombre: 'Lobby', nota: 'Recepción · Tienda · Café' });
@@ -96,7 +102,7 @@ export function niveles(e = E) {
   }
   const yParque = base + e.pisos * e.entrepiso;
   n.push({ id: 'PQ', etiqueta: 'P', tipo: 'parque', y0: yParque, h: e.hParque, nombre: 'Parque elevado', nota: 'Jardín privado · Pet-friendly' });
-  n.push({ id: 'RT', etiqueta: 'RT', tipo: 'rooftop', y0: yParque + e.hParque, h: e.hRooftop, nombre: 'Rooftop', nota: '4 terrazas con alberca · rotativo' });
+  n.push({ id: 'RT', etiqueta: 'RT', tipo: 'rooftop', y0: yParque + e.hParque, h: e.hRooftop, nombre: 'Rooftop', nota: '3 albercas y 1 terraza · rotativo' });
   n.push({ id: 'CU', etiqueta: '', tipo: 'cubierta', y0: yParque + e.hParque + e.hRooftop, h: 0.3, nombre: 'Cubierta', nota: '' });
   return n;
 }

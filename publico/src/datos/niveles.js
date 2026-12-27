@@ -9,7 +9,7 @@ const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 
 export const LOBBY = {
   muros: MUROS_LOBBY,
-  pisoGeneral: 'piedra',
+  pisoGeneral: 'porcelanato',
   cuartos: [
     { id: 'repartidores', nombre: 'Área de repartidores', r: [0.65, 1.19, 4.39, 4.42], nota: 'Nunca saben el piso ni el departamento' },
     { id: 'deposito',  nombre: 'Depósito',            r: [0.65, 4.52, 4.39, 7.61], piso: 'concreto' },
@@ -19,11 +19,11 @@ export const LOBBY = {
     { id: 'banos',     nombre: 'Baños',               r: [12.45, 4.52, 16.20, 7.61], piso: 'azulejo' },
     { id: 'farmacia',  nombre: 'Enfermería y farmacia', r: [12.45, 7.71, 16.20, 10.94] },
     { id: 'aseo',      nombre: 'Cuarto eléctrico general', r: [0.80, 11.09, 3.75, 13.59], piso: 'concreto', nota: 'Los dos tableros generales. A nivel de calle, a 5 m de los transformadores y al pie del ducto que sube' },
-    { id: 'vestibulo', nombre: 'Vestíbulo de elevadores', r: [4.20, 11.09, 11.05, 13.59] },
+    { id: 'vestibulo', nombre: 'Vestíbulo de elevadores', r: [4.20, 11.09, 11.05, 13.59], cenefa: true },
     { id: 'esc',       nombre: 'Escalera',            r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
     { id: 'banosPub',  nombre: 'Baños públicos',      r: [0.65, 13.74, 4.39, 18.81], piso: 'azulejo' },
     { id: 'personal',  nombre: 'Zona de personal',    r: [0.65, 18.91, 4.39, 23.49] },
-    { id: 'cafe',      nombre: 'Café Nespresso',      r: [4.49, 15.54, 12.35, 23.49], piso: 'madera' },
+    { id: 'cafe',      nombre: 'Café Nespresso',      r: [4.49, 15.54, 12.35, 23.49], piso: 'duelaCeramica' },
     { id: 'admin',     nombre: 'Administración',      r: [12.45, 13.74, 16.20, 17.00] },
     { id: 'mtto',      nombre: 'Depósito y mantenimiento', r: [12.45, 18.67, 16.20, 23.49], piso: 'concreto' },
   ],
@@ -80,14 +80,14 @@ export const AMENIDADES = {
     { id: 'banos',   nombre: 'Baños y vestidores', r: [12.45, 3.70, 16.20, 7.80], piso: 'azulejo' },
     { id: 'yoga2',   nombre: 'Zona de yoga',    r: [0.65, 8.00, 4.39, 10.94] },
     { id: 'spin',    nombre: 'Bicicletas',      r: [10.60, 8.00, 16.20, 10.94], piso: 'caucho' },
-    { id: 'vest',    nombre: 'Vestíbulo',       r: [4.20, 11.09, 11.05, 13.59], piso: 'piedra' },
+    { id: 'vest',    nombre: 'Vestíbulo',       r: [4.20, 11.09, 11.05, 13.59], piso: 'porcelanato', cenefa: true },
     { id: 'esc',     nombre: 'Escalera',        r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
     { id: 'aseo',    nombre: 'Cuarto de aseo',  r: [0.80, 11.09, 3.75, 13.59], piso: 'concreto', nota: 'Al fondo, el ducto eléctrico' },
-    { id: 'j1',      nombre: 'Sala de juntas 01', r: [0.65, 13.74, 4.39, 17.00] },
-    { id: 'j2',      nombre: 'Sala de juntas 02', r: [0.65, 20.34, 4.39, 23.49] },
-    { id: 'j3',      nombre: 'Sala de juntas 03', r: [12.45, 13.74, 16.20, 17.00] },
+    { id: 'j1',      nombre: 'Sala de juntas 01', r: [0.65, 13.74, 4.39, 17.00], piso: 'duelaCeramica' },
+    { id: 'j2',      nombre: 'Sala de juntas 02', r: [0.65, 20.34, 4.39, 23.49], piso: 'duelaCeramica' },
+    { id: 'j3',      nombre: 'Sala de juntas 03', r: [12.45, 13.74, 16.20, 17.00], piso: 'duelaCeramica' },
     { id: 'cine',    nombre: 'Sala de cine',    r: [12.45, 20.34, 16.20, 23.49] },
-    { id: 'cowork',  nombre: 'Work space',      r: [4.50, 15.54, 12.35, 23.49] },
+    { id: 'cowork',  nombre: 'Work space',      r: [4.50, 15.54, 12.35, 23.49], piso: 'duelaCeramica' },
     { id: 'serv1',   nombre: 'Baños',           r: [0.65, 17.10, 4.39, 20.24], piso: 'azulejo' },
     { id: 'serv2',   nombre: 'Baños',           r: [12.45, 17.10, 16.20, 20.24], piso: 'azulejo' },
   ],
@@ -125,7 +125,7 @@ export const PARQUE = {
     { id: 'jardin',    nombre: 'Jardín',                r: [0.65, 7.02, 16.20, 10.94], nota: 'Sombra, mesas y bebederos para mascotas' },
     { id: 'jardin2',   nombre: 'Jardín',                r: [0.65, 13.74, 16.20, 17.67], nota: 'Sombra, mesas y bebederos para mascotas' },
     { id: 'atardecer', nombre: 'Mirador del atardecer', r: [0.65, 17.67, 16.20, 24.50], nota: 'Bancas con respaldo, gradas y dos columpios para ver caer el sol' },
-    { id: 'vest',    nombre: 'Vestíbulo',      r: [4.20, 11.09, 11.05, 13.59], piso: 'piedra' },
+    { id: 'vest',    nombre: 'Vestíbulo',      r: [4.20, 11.09, 11.05, 13.59], piso: 'porcelanato', cenefa: true },
     { id: 'aseo',    nombre: 'Cuarto de aseo', r: [0.80, 11.09, 3.75, 13.59], piso: 'concreto', nota: 'Al fondo, el ducto eléctrico' },
     { id: 'esc',     nombre: 'Escalera',       r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
   ],
@@ -162,21 +162,24 @@ export const PARQUE = {
   ],
 };
 
+// Rooftop: cuatro espacios del mismo tamaño que rotan entre los 44 departamentos. Tres llevan alberca y uno es terraza.
 export const ROOFTOP = {
   muros: MUROS_ROOFTOP,
-  pisoGeneral: 'deck',
+  pisoGeneral: 'exterior',
+  conAlberca: ['A', 'B', 'C'],            // D, del lado del atardecer, es la terraza
   cuartos: [
-    { id: 'terraza', nombre: 'Terraza privada con alberca', r: [0.65, 0.19, 8.35, 10.94], nota: '18 horas solo para ti, cada 11 días' },
-    { id: 'corredor', nombre: 'Corredor y bodegas', r: [0.80, 11.09, 11.05, 13.59], piso: 'piedra' },
+    { id: 'terraza', nombre: 'Terraza privada con alberca', r: [0.65, 0.19, 8.35, 10.94], piso: 'exterior', nota: '18 horas solo para ti. Cada 11 días te toca una de las cuatro terrazas' },
+    { id: 'corredor', nombre: 'Corredor y bodegas', r: [0.80, 11.09, 11.05, 13.59], piso: 'porcelanato' },
     { id: 'esc',     nombre: 'Escalera',       r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
   ],
-  // Un cuadrante (una de las 4 terrazas); se espeja
-  alberca: [5.45, 1.20, 8.35, 6.85],
+  sinAlberca: { nombre: 'Terraza del atardecer', nota: 'La que no lleva alberca: mesa para diez, columpios y un árbol. También rota cada 11 días' },
+  // El vaso mide 2.80 × 5.60: 7 × 14 piezas de 40 cm, sin un solo corte. Con su corona de 20 cm, el hueco también cae en módulo.
+  alberca: [5.55, 1.10, 8.35, 6.70],
+  corona: 0.20,
+  registro: [7.10, 7.36, 7.90, 7.96],     // tapa para bajar a la cámara: filtro, bomba y válvulas de la alberca, a la mano
+  // Lo que llevan los cuatro espacios (un cuadrante; se espeja)
   cuadrante: [
     { t: 'jardinera', r: [0.67, 0.25, 4.14, 1.01], alto: 0.55 },
-    { t: 'mesaComedor', r: [1.46, 1.69, 4.14, 2.56] },
-    { t: 'tumbona',  r: [4.55, 2.20, 5.25, 4.10], cara: 'N' },
-    { t: 'tumbona',  r: [4.55, 4.45, 5.25, 6.35], cara: 'N' },
     { t: 'sofa',     r: [0.67, 4.50, 1.45, 6.90], cara: 'O' },
     { t: 'mesaCentro', r: [1.90, 5.20, 2.60, 6.20] },
     { t: 'sillon',   c: [3.20, 5.10], tam: [0.80, 0.78], rot: 110 },
@@ -184,9 +187,24 @@ export const ROOFTOP = {
     { t: 'asador',   r: [0.67, 7.69, 1.37, 8.39], cara: 'O' },
     { t: 'refri',    r: [0.67, 8.65, 1.25, 10.80], cara: 'O' },
     { t: 'barra',    r: [2.11, 8.60, 2.90, 10.85], cara: 'O', bancos: true },
-    { t: 'barra',    r: [5.60, 0.30, 7.90, 0.85], cara: 'N' },
-    { t: 'maceta',   c: [4.95, 1.50], tam: [0.5, 0.5] },
+    { t: 'barra',    r: [5.60, 0.28, 7.90, 0.83], cara: 'N' },
     { t: 'planta',   c: [0.95, 7.28], tam: [0.42, 0.42], alto: 1.5 },
+  ],
+  // Los tres que llevan alberca
+  alberquero: [
+    { t: 'mesaComedor', r: [1.46, 1.69, 4.14, 2.56] },
+    { t: 'tumbona',  r: [4.55, 2.20, 5.25, 4.10], cara: 'N' },
+    { t: 'tumbona',  r: [4.55, 4.45, 5.25, 6.35], cara: 'N' },
+    { t: 'maceta',   c: [4.95, 1.50], tam: [0.5, 0.5] },
+  ],
+  // El que es terraza: donde iría el agua hay una mesa larga y un árbol; bajo la pérgola, dos columpios de cara al sol
+  terraza: [
+    { t: 'columpio',  r: [1.05, 1.55, 2.55, 2.27], cara: 'S' },
+    { t: 'columpio',  r: [3.05, 1.55, 4.55, 2.27], cara: 'S' },
+    { t: 'mesaComedor', r: [6.35, 1.75, 7.45, 5.15], cara: 'O' },
+    { t: 'jardinera', r: [5.55, 6.05, 7.55, 6.90], alto: 0.45, arbol: 1 },
+    { t: 'maceta',    c: [4.95, 6.60], tam: [0.5, 0.5] },
+    { t: 'maceta',    c: [8.00, 6.45], tam: [0.5, 0.5] },
   ],
   bodegas: rep(4, i => [1.90 + i * 1.00, 12.30, 2.85 + i * 1.00, 13.55]),
 };

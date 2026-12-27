@@ -16,21 +16,22 @@ export const DEPARTAMENTO = {
   nombre: 'Departamento tipo',
   superficie: 88,
 
-  // Cuartos: sirven para el piso, las etiquetas y la ficha al hacer clic
+  // Cuartos: sirven para el piso, las etiquetas y la ficha al hacer clic.
+  // `desde` = en qué esquina va la primera pieza entera; el corte queda en la contraria, donde no se ve (acabados.js)
   cuartos: [
     { id: 'terraza',  nombre: 'Terraza',              r: [0.65, 0.19, 8.35, 1.04],  piso: 'deck' },
     { id: 'hab2',     nombre: 'Habitación principal', r: [0.65, 1.19, 4.39, 4.34],  piso: 'madera' },
     { id: 'vest2',    nombre: 'Vestidor',             r: [0.65, 4.45, 2.29, 6.02],  piso: 'madera' },
-    { id: 'bano2',    nombre: 'Baño',                 r: [2.40, 4.45, 4.39, 5.92],  piso: 'azulejo' },
+    { id: 'bano2',    nombre: 'Baño',                 r: [2.40, 4.45, 4.39, 5.92],  piso: 'azulejo', desde: ['ini', 'ini'] },
     { id: 'vest1',    nombre: 'Vestidor',             r: [0.65, 6.12, 2.29, 7.69],  piso: 'madera' },
-    { id: 'bano1',    nombre: 'Baño',                 r: [2.40, 6.22, 4.39, 7.69],  piso: 'azulejo' },
+    { id: 'bano1',    nombre: 'Baño',                 r: [2.40, 6.22, 4.39, 7.69],  piso: 'azulejo', desde: ['ini', 'fin'] },
     { id: 'hab1',     nombre: 'Habitación multiusos', r: [0.65, 7.79, 4.39, 10.94], piso: 'madera' },
     { id: 'cocina',   nombre: 'Cocina y comedor',     r: [4.50, 1.19, 8.35, 4.40],  piso: 'madera' },
     { id: 'sala',     nombre: 'Sala de estar',        r: [4.50, 4.40, 8.35, 8.09],  piso: 'madera' },
     { id: 'paso',     nombre: 'Vestíbulo',            r: [4.50, 8.09, 6.82, 9.24],  piso: 'madera' },
     { id: 'lavado',   nombre: 'Lavandería',           r: [6.82, 8.14, 8.35, 9.14],  piso: 'azulejo', nota: 'Aquí está el colector: una llave por cada mueble del departamento' },
     { id: 'wc',       nombre: 'Medio baño',           r: [4.50, 9.34, 5.69, 10.94], piso: 'azulejo' },
-    { id: 'lobby',    nombre: 'Lobby privado',        r: [5.80, 9.34, 7.37, 10.94], piso: 'piedra', nota: 'El elevador abre directo aquí' },
+    { id: 'lobby',    nombre: 'Lobby privado',        r: [5.80, 9.34, 7.37, 10.94], piso: 'porcelanato', nota: 'El elevador abre directo aquí' },
   ],
 
   // Muros interiores (los de fachada y núcleo viven en edificio.js / construir.js)
@@ -176,7 +177,7 @@ export const DEPARTAMENTO = {
 // Núcleo del piso tipo (no se espeja: bicis al oeste, escalera al este)
 export const NUCLEO = {
   cuartos: [
-    { id: 'corredor', nombre: 'Corredor',         r: [5.80, 11.09, 11.05, 13.59], piso: 'piedra' },
+    { id: 'corredor', nombre: 'Corredor',         r: [5.80, 11.09, 11.05, 13.59], piso: 'porcelanato', cenefa: true },
     { id: 'bicis',    nombre: 'Biciparqueaderos', r: [0.80, 11.09, 4.15, 13.59],  piso: 'concreto', nota: 'Al fondo, el ducto eléctrico y el de red: tablero del piso, un medidor por departamento y la fibra' },
     { id: 'aseo',     nombre: 'Medidores y aseo', r: [4.20, 11.94, 5.69, 13.59],  piso: 'azulejo', nota: 'Una reductora y cuatro medidores por piso: cada departamento se cierra desde aquí, sin entrar' },
     { id: 'esc',      nombre: 'Escalera',         r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },

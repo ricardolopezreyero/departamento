@@ -39,7 +39,11 @@ export const PALETA = {
   // ── Pisos ──
   madera:    ['#D2AE82', 0.62, 0, { tex: 'duela' }],
   piedra:    ['#EFE8DC', 0.48, 0, { tex: 'terrazo' }],
-  azulejo:   ['#ECEBE7', 0.30, 0, { tex: 'loseta', bump: 0.4 }],
+  azulejo:   ['#ECEBE7', 0.30, 0, { tex: 'loseta', bump: 0.4 }],                      // porcelanato 40 × 40: baños y lavandería
+  porcelanato: ['#EFE8DC', 0.36, 0, { tex: 'terrazo40', bump: 0.3 }],                 // tipo terrazo, 40 × 40: lobby, vestíbulos y corredores
+  cenefa:    ['#8F806C', 0.40, 0, { tex: 'terrazo40' }],                              // el borde oscuro que absorbe lo que no da pieza entera
+  duelaCeramica: ['#CFAA7E', 0.50, 0, { tex: 'duela20' }],                            // tipo madera, 20 × 120: café, work space y salas de juntas
+  exterior:  ['#DCD2C1', 0.86, 0, { tex: 'placa', bump: 0.6 }],                       // 2 cm, 40 × 80, sobre soportes: terrazas del rooftop
   mosaico:   ['#FFFFFF', 0.25, 0, { tex: 'mosaico' }],
   deck:      ['#B38D66', 0.80, 0, { tex: 'deck', bump: 0.8 }],
   caucho:    ['#55585B', 0.95, 0, { tex: 'asfalto' }],
@@ -49,6 +53,8 @@ export const PALETA = {
   linea:     ['#F2D36B', 0.80, 0],
   pintura:   ['#F4F2EC', 0.80, 0],                                                   // rayas de cajones y cruces peatonales
   pinturaVerde: ['#6FA58A', 0.85, 0],                                                // andador peatonal del estacionamiento
+
+  pergola:   ['#8A6748', 0.70, 0, { tex: 'fibra' }],                                  // pino termotratado: aguanta el sol sin barniz
 
   // ── Mobiliario ──
   nogal:     ['#7E5C40', 0.62, 0, { tex: 'fibra' }],
