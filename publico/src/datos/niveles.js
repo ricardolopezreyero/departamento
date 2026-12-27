@@ -3,6 +3,7 @@
 //  Los muros salen de muros-planos.js. Aquí van los cuartos (nombre + piso)
 //  y lo que hay dentro. Mismo marco y mismas reglas que departamento.js.
 // ─────────────────────────────────────────────────────────────────────────────
+import { ALBERCA } from './alberca.js';
 import { MUROS_LOBBY, MUROS_AMENIDADES, MUROS_PARQUE, MUROS_ROOFTOP, MUROS_ESTACIONAMIENTO } from './muros-planos.js';
 
 const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i));
@@ -141,18 +142,18 @@ export const PARQUE = {
     { t: 'banca',     r: [5.30, 3.20, 6.75, 3.92], cara: 'S', z: 0.38 },
     { t: 'banca',     r: [6.95, 3.20, 8.30, 3.92], cara: 'S', z: 0.38 },
     // Árboles atrás de las gradas y junto a los muros: fondo verde para las fotos, cielo libre al frente
-    { t: 'jardinera', r: [5.00, 6.05, 6.60, 6.92], alto: 0.45, arbol: 1 },
-    { t: 'jardinera', r: [6.75, 6.05, 8.35, 6.92], alto: 0.45, arbol: 1 },
-    { t: 'jardinera', r: [3.55, 1.95, 4.38, 3.10], alto: 0.45, arbol: 1 },
-    { t: 'jardinera', r: [3.40, 5.60, 4.38, 6.90], alto: 0.45, arbol: 1 },
+    { t: 'jardinera', r: [5.00, 6.05, 6.60, 6.92], alto: 0.45, arbol: 0.86 },
+    { t: 'jardinera', r: [6.75, 6.05, 8.35, 6.92], alto: 0.45, arbol: 0.86 },
+    { t: 'jardinera', r: [3.55, 1.95, 4.38, 3.10], alto: 0.45, arbol: 0.86 },
+    { t: 'jardinera', r: [3.40, 5.60, 4.38, 6.90], alto: 0.45, arbol: 0.86 },
     // Costado: cuatro bancas viendo la ciudad, una por arco. El paso entre el mirador y el jardín queda libre.
     { t: 'banca',     r: [1.08, 3.42, 1.80, 4.72], cara: 'E' },
     { t: 'banca',     r: [1.08, 5.47, 1.80, 6.77], cara: 'E' },
     { t: 'banca',     r: [1.08, 7.52, 1.80, 8.82], cara: 'E' },
     { t: 'banca',     r: [1.08, 9.57, 1.80, 10.87], cara: 'E' },
     // Jardín: sombra, una mesa y agua para las mascotas
-    { t: 'jardinera', r: [5.05, 7.15, 7.30, 7.95], alto: 0.45, arbol: 1 },
-    { t: 'jardinera', r: [3.20, 7.20, 4.36, 8.00], alto: 0.45, arbol: 1 },
+    { t: 'jardinera', r: [5.05, 7.15, 7.30, 7.95], alto: 0.45, arbol: 0.86 },
+    { t: 'jardinera', r: [3.20, 7.20, 4.36, 8.00], alto: 0.45, arbol: 0.86 },
     { t: 'mesaCafe',  c: [3.70, 9.95], tam: [0.8, 0.8] },
     { t: 'bebedero',  r: [5.00, 10.50, 5.40, 10.80], cara: 'N' },
     // Luz baja, que no encandila ni le compite al cielo
@@ -168,15 +169,15 @@ export const ROOFTOP = {
   pisoGeneral: 'exterior',
   conAlberca: ['A', 'B', 'C'],            // D, del lado del atardecer, es la terraza
   cuartos: [
-    { id: 'terraza', nombre: 'Terraza privada con alberca', r: [0.65, 0.19, 8.35, 10.94], piso: 'exterior', nota: '18 horas solo para ti. Cada 11 días te toca una de las cuatro terrazas' },
+    { id: 'terraza', nombre: 'Terraza privada con alberca', r: [0.65, 0.19, 8.35, 10.94], piso: 'exterior', nota: '18 horas solo para ti. La orilla del agua es una barra: quien está dentro y quien está afuera se ven a los ojos. Cada alberca tiene su propia temperatura' },
     { id: 'corredor', nombre: 'Corredor y bodegas', r: [0.80, 11.09, 11.05, 13.59], piso: 'porcelanato' },
     { id: 'esc',     nombre: 'Escalera',       r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
   ],
   sinAlberca: { nombre: 'Terraza del atardecer', nota: 'La que no lleva alberca: mesa para diez, columpios y un árbol. También rota cada 11 días' },
-  // El vaso mide 2.80 × 5.60: 7 × 14 piezas de 40 cm, sin un solo corte. Con su corona de 20 cm, el hueco también cae en módulo.
-  alberca: [5.55, 1.10, 8.35, 6.70],
+  // La alberca (medidas, alturas y calor) vive en datos/alberca.js. Con su corona de 20 cm, el hueco del piso también cae en módulo.
+  alberca: ALBERCA.vaso,
   corona: 0.20,
-  registro: [7.10, 7.36, 7.90, 7.96],     // tapa para bajar a la cámara: filtro, bomba y válvulas de la alberca, a la mano
+  registro: ALBERCA.registro,
   // Lo que llevan los cuatro espacios (un cuadrante; se espeja)
   cuadrante: [
     { t: 'jardinera', r: [0.67, 0.25, 4.14, 1.01], alto: 0.55 },
@@ -187,18 +188,16 @@ export const ROOFTOP = {
     { t: 'asador',   r: [0.67, 7.69, 1.37, 8.39], cara: 'O' },
     { t: 'refri',    r: [0.67, 8.65, 1.25, 10.80], cara: 'O' },
     { t: 'barra',    r: [2.11, 8.60, 2.90, 10.85], cara: 'O', bancos: true },
-    { t: 'barra',    r: [5.60, 0.28, 7.90, 0.83], cara: 'N' },
     { t: 'planta',   c: [0.95, 7.28], tam: [0.42, 0.42], alto: 1.5 },
   ],
   // Los tres que llevan alberca
   alberquero: [
-    { t: 'mesaComedor', r: [1.46, 1.69, 4.14, 2.56] },
-    { t: 'tumbona',  r: [4.55, 2.20, 5.25, 4.10], cara: 'N' },
-    { t: 'tumbona',  r: [4.55, 4.45, 5.25, 6.35], cara: 'N' },
-    { t: 'maceta',   c: [4.95, 1.50], tam: [0.5, 0.5] },
+    { t: 'mesaComedor', r: [1.10, 1.69, 3.78, 2.56] },
+    { t: 'maceta',   c: [4.85, 0.62], tam: [0.5, 0.5] },
   ],
   // El que es terraza: donde iría el agua hay una mesa larga y un árbol; bajo la pérgola, dos columpios de cara al sol
   terraza: [
+    { t: 'barra',     r: [5.60, 0.28, 7.90, 0.83], cara: 'N' },
     { t: 'columpio',  r: [1.05, 1.55, 2.55, 2.27], cara: 'S' },
     { t: 'columpio',  r: [3.05, 1.55, 4.55, 2.27], cara: 'S' },
     { t: 'mesaComedor', r: [6.35, 1.75, 7.45, 5.15], cara: 'O' },

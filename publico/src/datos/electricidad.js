@@ -122,7 +122,7 @@ export const SERVICIOS = [
   ['EL-2', 'Rooftop · cabeza del cubo', 'Elevador 2 (regenerativo)', 11.0, 0.50, 70, '4', 60, ''],
   ['TS-PQ', 'Parque elevado · ducto', 'Alumbrado y contactos del parque', 6.0, 0.80, 50, '8', 52, ''],
   ['TS-RT', 'Rooftop · site', 'Tres albercas, cocinas de terraza y alumbrado', 21.0, 0.70, 100, '2', 57, ''],
-  ['TS-AZ', 'Azotea técnica', 'Bombas de calor, resistencias de respaldo y site de red', 54.0, 0.55, 200, '3/0', 62, 'Las resistencias solo entran si falla una bomba de calor'],
+  ['TS-AZ', 'Azotea técnica', 'Agua caliente, calor de las tres albercas, resistencias de respaldo y site de red', 73.5, 0.56, 225, '4/0', 62, 'Las resistencias solo entran si falla una bomba de calor. Cada alberca pide 6.5 kW'],
 ];
 
 export function calculo(e = E) {

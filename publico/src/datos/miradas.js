@@ -28,7 +28,9 @@ export const MIRADAS = {
   // Lo que comparten
   atardecer:    { titulo: 'El mirador del atardecer',        adentro: 'PQ', de: ['PQ', 8.4, 19.3, 1.9], a: ['PQ', 7.4, 24.5, 1.45], fov: 64, hora: 18.4 },
   amanecer:     { titulo: 'El mirador del amanecer',         adentro: 'PQ', de: ['PQ', 2.9, 5.3, 1.65], a: ['PQ', 1.7, 0, 1.45], fov: 62, hora: 6.7 },
-  alberca:      { titulo: 'La alberca del rooftop',          de: ['RT', 9.0, 6.75, 1.6], a: ['RT', 12.4, 1.2, 0.6], fov: 66, hora: 18.4 },
+  alberca:      { titulo: 'La alberca del rooftop',          de: ['RT', 15.7, 4.5, 1.7], a: ['RT', 9.6, 2.1, 0.95], fov: 62, hora: 18.4 },
+  'alberca-dentro': { titulo: 'Desde el agua, a la altura de los ojos', de: ['RT', 9.0, 1.7, 1.36], a: ['RT', 14.2, 4.6, 1.05], fov: 66, hora: 18.4 },
+  'alberca-alturas': { titulo: 'La alberca a la altura de los ojos', personas: true, cortes: { z: [1.90, true] }, de: ['RT', 4.6, -7.4, 1.35], a: ['RT', 4.6, 4.0, 0.80], fov: 36, hora: 10.5 },
   'rooftop-aereo': { titulo: 'Las terrazas del rooftop',     nivel: 'RT', de: ['RT', 21, -9, 10], a: ['RT', 10.6, 5.0, 0], fov: 44, hora: 18.7 },
   'terraza-atardecer': { titulo: 'La terraza del atardecer', de: ['RT', 12.9, 17.2, 1.65], a: ['RT', 10.7, 24.3, 0.5], fov: 68, hora: 18.4 },
   cafe:         { titulo: 'El café, con vista al jardín',    adentro: 'L', de: ['L', 8.4, 15.9, 1.65], a: ['L', 8.0, 23.4, 1.05], fov: 66, hora: 10 },

@@ -16,6 +16,7 @@
 //      tubos tapados ni calentadores quemados.
 // ─────────────────────────────────────────────────────────────────────────────
 import { E, niveles } from './edificio.js';
+import { CALOR } from './alberca.js';
 
 // Criterios de diseño (cámbialos y la ficha se recalcula sola)
 export const AGUA = {
@@ -137,6 +138,7 @@ export const AZOTEA = {
   muebles: [
     ...[0, 1, 2].map(i => ({ t: 'tanqueACS', r: [2.10 + i * 1.60, 14.65, 3.40 + i * 1.60, 15.95] })),
     ...[0, 1, 2, 3].map(i => ({ t: 'bombaCalor', r: [2.00 + i * 1.60, 8.90, 3.20 + i * 1.60, 9.45], cara: 'N' })),
+    ...Array.from({ length: CALOR.equipos }, (_, i) => ({ t: 'bombaCalor', r: [2.00 + i * 1.60, 11.75, 3.20 + i * 1.60, 12.30], cara: 'N' })),   // una por alberca
     { t: 'tanqueRiego', r: [7.10, 12.20, 8.20, 13.30] },
     { t: 'filtro', r: [7.35, 13.60, 7.95, 14.20] },                                  // carbón activado: le quita el cloro al agua de alberca
   ],

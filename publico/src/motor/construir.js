@@ -11,6 +11,7 @@ import { DEPARTAMENTO, NUCLEO } from '../datos/departamento.js';
 import { LOBBY, AMENIDADES, PARQUE, ROOFTOP, ESTACIONAMIENTO } from '../datos/niveles.js';
 import { PISO as ACABADO, arranque, campo } from '../datos/acabados.js';
 import { LUZ_DEPTO, LUZ_NUCLEO, LUZ_NIVEL, LUZ_ESTACIONAMIENTO, LUZ_CISTERNA, LUZ_PARQUE, LUZ_ROOFTOP } from '../datos/iluminacion.js';
+import { ALBERCA, PERSONA, alturas } from '../datos/alberca.js';
 import { CISTERNA, CELDAS, AGUA, AZOTEA, FRENTE } from '../datos/instalaciones.js';
 import { tubosCuadrante, tubosCentro, colectores, ventilas, riegoCabezal } from './tuberias.js';
 import { cablesCuadrante, cablesCentro, cablesMontacoches } from './cables.js';
@@ -134,14 +135,16 @@ function arqueria(l, mat, eje, t0, t1, vanos, z0, zTop, clave, d0, d1, capa = 'e
 // ── Envolvente de un cuadrante: fachada "Portales" ───────────────────────────
 //  Base de dos niveles con arcos, cuerpo de logias entre pilastras de ladrillo,
 //  remate con la arquería del parque y cornisa de cantera en cada entrepiso.
-function envolvente(l, tipo, H) {
+function envolvente(l, tipo, H, agua) {
   if (tipo === 'estacionamiento' || tipo === 'cisterna') return;
   const zb = -E.losa, f = E.frente, vo = E.volado, t = E.terreno;
   const [ax1, ay1, ax2, ay2] = E.aleta;
 
   if (tipo === 'cubierta') {                      // pérgola de madera sobre la zona de estar del rooftop
-    for (let y = 1.50; y < 6.90; y += 0.42) l.caja('pergola', 0.55, y, 5.25, y + 0.07, -0.20, -0.02);
-    for (const x of [0.62, 5.08]) l.caja('pergola', x, 1.40, x + 0.10, 6.95, -0.34, -0.20);
+    const { x: xp, y: yp } = ALBERCA.pergola;       // con alberca se recorta sobre la escalera: arriba de la orilla no cabe alguien de pie bajo la pérgola
+    for (let y = 1.50; y < 6.90; y += 0.42) l.caja('pergola', 0.55, y, agua && y > yp ? xp + 0.05 : 5.25, y + 0.07, -0.20, -0.02);
+    for (const [x, a, b] of agua ? [[0.62, 1.40, 6.95], [5.08, 1.40, yp + 0.12], [xp - 0.05, yp, 6.95]] : [[0.62, 1.40, 6.95], [5.08, 1.40, 6.95]]) l.caja('pergola', x, a, x + 0.10, b, -0.34, -0.20);
+    if (agua) l.caja('pergola', 0.72, yp + 0.02, 5.08, yp + 0.12, -0.34, -0.20);          // travesaño: carga la viga corta sin poner un poste frente a la escalera
     return;
   }
 
@@ -191,7 +194,7 @@ function envolvente(l, tipo, H) {
     l.caja('cantera', MX1 - 0.08, ay2, MX1 + 0.02, P.cy, -1.26, 0.06);
     l.caja('cantera', ax1 - 0.07, ay1 - 0.09, ax2 + 0.02, ay2 + 0.07, -0.20, 0.12);     // tapa del torreón
     l.caja('cantera', MX1, vo, P.cx, vo + 0.16, 0.06, 0.34); l.caja('cantera', MX1, vo + 0.16, MX1 + 0.16, P.cy, 0.06, 0.34);
-    barandal(l, MX1 + 0.16, vo + 0.06, P.cx, vo + 0.06, 0.32, 1.15);
+    barandal(l, MX1 + 0.16, vo + 0.06, agua ? ALBERCA.vidrio.desde : P.cx, vo + 0.06, 0.32, 1.15);
     barandal(l, MX1 + 0.06, vo + 0.16, MX1 + 0.06, P.cy, 0.32, 1.15);
     return;
   }
@@ -369,20 +372,83 @@ function cubos(l, tipo, H) {
   });
 }
 
-// Alberca: vaso de mosaico, agua, escalones y corona de cantera
-function alberca(l, [x1, y1, x2, y2]) {
-  const V = E.podio.vaso, O = [x1, y1, -1.00], medio = 0.075;                    // del lado del vecino el vaso y su muro son el mismo
-  const muro = x1 < P.cx ? [x1 - V, x2 + medio] : [x1 - medio, x2 + V];
-  for (const r of [[muro[0], y1 - V, muro[1], y1], [muro[0], y2, muro[1], y2 + V], [muro[0], y1, x1, y2], [x2, y1, muro[1], y2]]) l.caja('losa', ...r, -1.00, 0);
-  l.caja('mosaico', x1, y1, x2, y2, -1.00, -0.97, 'pisos', null, O);
-  for (const [a, b, c, d] of [[x1, y1, x1 + 0.03, y2], [x2 - 0.03, y1, x2, y2], [x1, y1, x2, y1 + 0.03], [x1, y2 - 0.03, x2, y2]]) l.caja('mosaico', a, b, c, d, -0.97, 0, 'pisos', null, O);
-  for (let i = 0; i < 3; i++) l.caja('mosaico', x1 + 0.03, y2 - 0.03 - (i + 1) * 0.30, x1 + 1.10, y2 - 0.03 - i * 0.30, -0.97, -0.28 - i * 0.22, 'pisos', null, O);
-  l.caja('agua', x1 + 0.03, y1 + 0.03, x2 - 0.03, y2 - 0.03, -0.97, -0.09, 'agua');
-  for (let x = x1 + 0.7; x < x2 - 0.3; x += 1.4) for (const y of [y1 + 0.032, y2 - 0.045]) l.caja('luz', x - 0.09, y, x + 0.09, y + 0.012, -0.62, -0.50, 'luces');   // luminarias sumergidas
-  l.charco('haloAgua', (x1 + x2) / 2, (y1 + y2) / 2, -0.085, (x2 - x1) / 2 + 0.9, (y2 - y1) / 2 + 0.9);
-  l.charco('haloAgua', (x1 + x2) / 2, (y1 + y2) / 2, -0.96, (x2 - x1) / 2 + 0.2, (y2 - y1) / 2 + 0.2);
-  const k = ROOFTOP.corona, ka = x1 < P.cx ? x1 - k : x1, kb = x1 < P.cx ? x2 : x2 + k;                       // corona de media pieza en tres lados; el cuarto es el muro
-  for (const [a, b, c, d] of [[ka, y1 - k, kb, y1], [ka, y2, kb, y2 + k], x1 < P.cx ? [ka, y1, x1, y2] : [x2, y1, kb, y2]]) l.caja('cantera', a, b, c, d, 0, 0.035, 'pisos');
+// Alberca de orilla alta (medidas y alturas en datos/alberca.js). Se dibuja en el cuadrante A y se espeja.
+// El vaso no toca la losa de abajo: queda colgado de sus muros y por debajo se pasa a revisar.
+function alberca(l) {
+  const A = ALBERCA, Z = alturas, [x1, y1, x2, y2] = A.vaso, V = A.muro, m = A.mosaico, k = ROOFTOP.corona, O = [x1, y1, A.fondo];
+  const zb = -E.podio.tapa - E.podio.camara, zl = A.fondo - m - A.losa, zc = Z.bajoCorona, xe = P.cx, tope = 6.96;    // del lado del vecino el vaso y su muro son el mismo
+  const [rx1, ry1, rx2] = A.repisa, [bx1, by1, bx2, by2] = A.barra, D = 'duelaCeramica';
+  // Vaso
+  l.caja('losa', x1, y1, xe, y2, zl, zl + A.losa);
+  for (const r of [[x1 - V, y1 - V, xe, y1], [x1 - V, y1, x1, y2], [x2, y1, xe, y2]]) l.caja('losa', ...r, zb, zc);
+  for (const [a, b] of [[x1 - V, 7.10], [7.90, xe]]) l.caja('losa', a, y2, b, y2 + V, zb, zl);                         // paso de 80 cm para entrar debajo del vaso
+  l.caja('losa', x1 - V, y2, xe, y2 + V, zl, zc); l.caja('losa', x1 - V, y2 + V, x2, tope, 0, zc);
+  l.caja('mosaico', x1, y1, x2, y2, A.fondo - m, A.fondo, 'pisos', null, O);
+  for (const r of [[x1, y1, x1 + m, y2], [x2 - m, y1, x2, y2], [x1 + m, y1, x2 - m, y1 + m], [x1 + m, y2 - m, x2 - m, y2]]) l.caja('mosaico', ...r, A.fondo, zc, 'pisos', null, O);
+  // Banca y escalones, bajo el agua
+  const b = A.banca, e = A.escalera, g = 0.004;
+  l.caja('mosaico', x2 - m - b.ancho, y1 + m, x2 - m, b.hasta, A.fondo, Z.banca, 'pisos', null, O);
+  for (let i = 0; i < e.dentro; i++) l.caja('mosaico', x1 + m + i * e.huellaDentro, b.hasta, x1 + m + (i + 1) * e.huellaDentro, y2 - m, A.fondo, Z.orilla - (i + 1) * Z.peralteDentro, 'pisos', null, O);
+  l.caja('agua', x1 + m + g, y1 + m + g, x2 - m - g, y2 - m - g, A.fondo + g, Z.agua, 'agua');
+  for (let y = y1 + 0.75; y < b.hasta - 0.4; y += 1.40) l.caja('luz', x1 + m, y - 0.09, x1 + m + 0.012, y + 0.09, 0.28, 0.40, 'luces');   // sumergidas, de espaldas a la terraza: no deslumbran
+  for (const z of [Z.agua + 0.006, A.fondo + 0.012]) l.charco('haloAgua', (x1 + x2) / 2, (y1 + y2) / 2, z, (x2 - x1) / 2 - m, (y2 - y1) / 2 - m);
+  // Orilla: corona, barra para los bancos y repisa ancha hacia la ciudad
+  for (const r of [[x1 - k, A.repisa[3], x1, tope], [x1, y2, x2, tope], A.repisa, [bx1, by1, bx2, by2]]) l.caja('cantera', ...r, zc, Z.orilla, 'pisos');
+  l.caja(D, rx1 + 0.03, ry1 + 0.05, rx2, y1 - V, 0.10, zc, 'pisos'); l.caja('negro', rx1 + 0.06, ry1 + 0.08, rx2, y1 - V, 0, 0.10, 'pisos');
+  const xc = x1 - V, ye = e.r[1], yf = ye + (e.peraltes - 1) * e.huella;
+  l.caja(D, xc - 0.015, y1 - V, xc, yf, 0.10, zc, 'pisos'); l.caja('negro', xc - 0.004, y1 - V, xc, ye, 0, 0.10, 'pisos');
+  for (let i = 0; i <= A.bancos; i++) { const y = by1 + 0.04 + i * (by2 - by1 - 0.12) / A.bancos; l.caja('marco', bx1 + 0.03, y, bx2, y + 0.04, zc - 0.06, zc, 'muebles'); }
+  l.caja('luz', xc - 0.027, by1, xc - 0.015, by2, zc - 0.03, zc - 0.015, 'luces'); l.charco('haloCalido', bx1 - 0.10, (by1 + by2) / 2, 0.012, 0.55, 1.7);
+  l.tubo('inox', [xc - 0.13, by1 + 0.05, 0.20], [xc - 0.13, by2 - 0.05, 0.20], 0.018, 'muebles');                      // descansapiés
+  for (let i = 0; i <= A.bancos; i++) { const y = by1 + 0.10 + i * (by2 - by1 - 0.20) / A.bancos; l.tubo('inox', [xc - 0.13, y, 0.20], [xc, y, 0.20], 0.010, 'muebles'); }
+  for (let i = 0; i < A.bancos; i++) PIEZAS.bancoBarra(l.pluma(new THREE.Matrix4().makeTranslation(bx1 - 0.22, 0, by1 + (i + 0.5) * (by2 - by1) / A.bancos)));
+  // Escalera de afuera, con puerta: la orilla alta es la reja de la alberca y solo se entra por aquí
+  const [ex1, ey1, ex2, ey2] = e.r, n = e.peraltes - 1, yd = ey1 + n * e.huella;
+  for (let i = 0; i <= n; i++) {
+    const ya = ey1 + i * e.huella, yb = i < n ? ya + e.huella : ey2, z = (i + 1) * Z.peralte;
+    l.caja('losa', ex1 + 0.012, ya, ex2, yb, z - 0.10, z - 0.02); l.caja('losa', ex1 + 0.012, ya, ex2, ya + 0.08, 0, z - 0.10);      // hueca: pesa menos y debajo se guarda lo de la alberca
+    l.caja('exterior', ex1, ya - 0.012, ex2, yb, z - 0.02, z, 'pisos');
+    l.caja(D, ex1, ya, ex1 + 0.012, yb, 0, z - 0.02, 'pisos');
+    l.caja('luz', ex1 + 0.10, ya - 0.006, ex2 - 0.10, ya, z - 0.045, z - 0.032, 'luces');
+  }
+  const xb = ex1 + 0.03, sube = (y0, z0, y1b, z1b) => l.tubo('marco', [xb, y0, z0], [xb, y1b, z1b], 0.021, 'fachada');
+  sube(ey1, Z.peralte + 0.90, yd, Z.orilla + 0.90);
+  for (let i = 0; i < n; i++) for (const t of [0.07, 0.21]) l.caja('marco', xb - 0.008, ey1 + i * e.huella + t - 0.008, xb + 0.008, ey1 + i * e.huella + t + 0.008, (i + 1) * Z.peralte, Z.peralte + 0.90 + (i * e.huella + t) / e.huella * Z.peralte, 'fachada');
+  barandal(l, ex1 + 0.01, yd, ex1 + 0.01, 6.87, Z.orilla, Z.orilla + 1.05); barandal(l, ex1 + 0.04, ey1 - 0.07, ex2 - 0.02, ey1 - 0.07, 0.06, 1.15);
+  l.ruta('inox', [[x1 - 0.10, b.hasta, Z.orilla], [x1 - 0.10, b.hasta, Z.orilla + 0.88], [x1 + 0.25, b.hasta, Z.orilla + 0.88], [x1 + 1.45, b.hasta, Z.orilla], [x1 + 1.45, b.hasta, A.fondo]], 0.020, 'muebles');   // pasamanos de adentro
+  // Cubierta térmica en su rodillo, al fondo: guarda el calor de la noche
+  const yr = y2 + 0.12, zr = Z.orilla + 0.16;
+  l.disco('blanco', (x1 + x2) / 2 + 0.06, yr, zr, 0.10, x2 - x1 - 0.34, 'u', 'muebles', null, 20);
+  for (const x of [x1 + 0.16, x2 - 0.09]) l.caja('inox', x, yr - 0.03, x + 0.05, yr + 0.03, Z.orilla, zr + 0.03, 'muebles');
+  // Vidrio hacia la ciudad: se mide desde la orilla, no desde el piso. Además corta el viento, que es lo que más enfría el agua
+  const v = A.vidrio, yv = E.volado + 0.075, tr = Math.round((x2 - v.desde) / 1.35);
+  for (let i = 0; i < tr; i++) { const w = (x2 - v.desde) / tr, a = v.desde + i * w; l.caja('barandal', a + 0.006, yv, a + w - 0.006, yv + 0.018, 0.36, v.alto, 'muebles'); }
+  l.caja('marco', v.desde, yv - 0.02, x2, yv + 0.038, 0.33, 0.42, 'fachada'); l.caja('marco', v.desde, yv - 0.008, x2, yv + 0.026, v.alto, v.alto + 0.025, 'fachada');
+  l.caja('muroInt', A.subida[0] - 0.07, A.subida[2] - 0.08, 8.35, 8.23, 0, E.hRooftop - 0.34);                          // en el baño: caja de los tubos que suben al calentador
+}
+
+// Gente de la estatura de diseño, para comprobar alturas a simple vista (capa «personas», apagada de inicio)
+function gente(l) {
+  const T = PERSONA.talla / 1.70, Z = alturas, [x1, , x2] = ALBERCA.vaso;
+  const persona = (x, y, z0, rumbo, pose, mat) => {                 // rumbo: hacia dónde mira, en grados (0 = +x, 90 = +y)
+    const M = new THREE.Matrix4().makeTranslation(x, z0, y).multiply(new THREE.Matrix4().makeRotationY(-rumbo * Math.PI / 180)).multiply(new THREE.Matrix4().makeScale(T, T, T));
+    const t = (a, b, r) => { l.tubo(mat, a, b, r, 'personas', M, 10); l.esfera(mat, ...b, r * 1.02, 'personas', M); }, s = pose === 'pie' || pose === 'codos', c = s ? 0.90 : 0.08;
+    l.esfera(mat, 0, 0, c + 0.68, 0.098, 'personas', M, [1.05, 1.22, 0.86], 2); t([0, 0, c + 0.62], [0, 0, c + 0.48], 0.050);
+    l.cilindro(mat, 0, 0, 0.125, c - 0.04, c + 0.46, 'personas', M, 14, 0.150); l.esfera(mat, 0, 0, c + 0.45, 0.150, 'personas', M, [1, 0.45, 1.25], 1);
+    for (const d of [-1, 1]) {
+      const h = [0, d * 0.185, c + 0.44];
+      if (pose === 'pie') { const q = [0.02, d * 0.22, c + 0.16]; t(h, q, 0.042); t(q, [0.12, d * 0.20, c - 0.08], 0.036); }
+      else { const q = [0.16, d * 0.24, c + 0.24]; t(h, q, 0.042); t(q, [0.38, d * 0.12, c + (pose === 'sofa' ? 0.10 : 0.26)], 0.036); }
+      if (s) { t([0, d * 0.09, 0.88], [0.01, d * 0.10, 0.46], 0.068); t([0.01, d * 0.10, 0.46], [0, d * 0.10, 0.05], 0.050); t([-0.03, d * 0.10, 0.045], [0.16, d * 0.11, 0.04], 0.038); }
+      else { t([0, d * 0.09, 0.07], [0.44, d * 0.11, 0.05], 0.070); t([0.44, d * 0.11, 0.05], [0.46, d * 0.11, -0.38], 0.050); }
+    }
+  };
+  const fuera = 'blanco', dentro = 'telaTerra';
+  persona(x1 + 0.55, 3.55, Z.fondo, 180, 'codos', dentro); persona(x1 + 1.30, 2.35, Z.fondo, 165, 'pie', dentro);
+  persona(x2 - 0.25, 3.10, Z.banca, 180, 'sentado', dentro); persona(x2 - 0.25, 4.40, Z.banca, 195, 'sentado', dentro);
+  persona(ALBERCA.barra[0] - 0.22, 2.65, 0.70, 0, 'sentado', fuera);
+  persona(3.95, 3.45, 0, 8, 'pie', fuera); persona(2.95, 4.05, 0, 0, 'pie', fuera);
+  persona(1.10, 5.10, 0.45, 0, 'sofa', fuera);
 }
 
 // ── Iluminación ──────────────────────────────────────────────────────────────
@@ -436,7 +502,7 @@ const balizas = () => CUADRANTES.flatMap(q => PARQUE.cuadrante.filter(m => m.t =
 const focosLogia = () => VANOS.flatMap(([a, b]) => [1, 3, 5].map(i => [a + (b - a) * i / 6, 0.56]));
 
 // Fachada de noche: la luz sube rasante por el ladrillo desde el zócalo, y el núcleo se vuelve linterna
-function fachadaLuz(l, tipo, H) {
+function fachadaLuz(l, tipo, H, agua) {
   if (tipo === 'estacionamiento' || tipo === 'cisterna' || tipo === 'cubierta') return;
   const vo = E.volado, [ax1, ay1, ax2, ay2] = E.aleta, zb = -E.losa;
   if (tipo !== 'rooftop') l.lamina('haloFachada', [0.515, 11.0, zb], [0, P.cy - 11.0, 0], [0, 0, H - zb], HALO.charco, 'halos');   // celosía del núcleo, encendida por dentro
@@ -471,8 +537,8 @@ function fachadaLuz(l, tipo, H) {
   }
   if (tipo === 'rooftop') {                                               // pérgola con líneas de LED y luz de piso
     l.charco('haloCalido', 2.85, 4.2, 0.036, 3.4, 3.8);                  // el piso es claro: con la mitad de luz se ve igual
-    for (const x of [0.67, 5.13]) l.caja('luz', x - 0.012, 1.45, x + 0.012, 6.90, H - 0.345, H - 0.335, 'luces');
-    for (const x of [1.75, 2.85, 3.95]) for (let y = 1.7; y < 6.8; y += 0.62) l.caja('luz', x - 0.03, y - 0.03, x + 0.03, y + 0.03, H - 0.46, H - 0.39, 'luces');   // guirnalda de focos bajo la pérgola
+    for (const [x, b] of [[0.67, 6.90], [5.13, agua ? ALBERCA.pergola.y : 6.90]]) l.caja('luz', x - 0.012, 1.45, x + 0.012, b, H - 0.012, H - 0.002, 'luces');
+    for (const x of [1.75, 2.85, 3.95]) for (let y = 1.7; y < 6.8; y += 0.62) l.caja('luz', x - 0.03, y - 0.03, x + 0.03, y + 0.03, H - 0.09, H - 0.02, 'luces');   // guirnalda de focos bajo la pérgola
     l.caja('luz', MX1 + 0.17, vo + 0.17, P.cx, vo + 0.185, 0.07, 0.085, 'luces'); l.caja('luz', MX1 + 0.17, vo + 0.17, MX1 + 0.185, P.cy, 0.07, 0.085, 'luces');   // tira al pie del pretil
   }
 }
@@ -528,8 +594,8 @@ function centro(l, tipo, ctx) {
   if (tipo === 'rooftop') {                        // podio de albercas, con plafón de madera hacia el parque
     // Dos losas delgadas y una cámara seca de 85 cm entre ellas: antes era un macizo de un metro. Los muretes caen sobre los muros
     // del parque y dejan pasos de 80 cm: se recorre completa, y cada tubo, filtro y bomba se ve y se cambia sin romper nada.
-    const Q = E.podio, V = Q.vaso, suyas = CUADRANTES.filter(q => ROOFTOP.conAlberca.includes(q.id)), albercas = suyas.map(q => q.f(ROOFTOP.alberca));
-    const [ax, ay, bx, by] = ROOFTOP.alberca, vasos = suyas.map(q => q.f([ax - V, ay - V, bx + 0.075, by + V])), tapas = suyas.map(q => q.f(ROOFTOP.registro));
+    const Q = E.podio, V = Q.vaso, suyas = CUADRANTES.filter(q => ROOFTOP.conAlberca.includes(q.id));
+    const [ax, ay, bx, by] = ROOFTOP.alberca, yp = ALBERCA.pergola.y, vasos = suyas.map(q => q.f([ax - V, ay - V, bx + 0.075, by + V])), tapas = suyas.map(q => q.f(ROOFTOP.registro));
     losa(l, planta, huecos, -Q.tapa - Q.camara - Q.fondo, -Q.tapa - Q.camara);
     losa(l, planta, [...huecos, ...vasos, ...tapas], -Q.tapa, 0);
     const m = Q.murete, z0 = -Q.tapa - Q.camara, z1 = -Q.tapa, xb = ax - V;
@@ -543,9 +609,9 @@ function centro(l, tipo, ctx) {
       const [ex, ey] = q.f([7.95, 7.62, 7.95, 7.62]), [px, py] = q.f([7.35, 7.62, 7.35, 7.62]);           // equipo de la alberca: filtro de vidrio y bomba, bajo su registro
       l.cilindro('equipoAzul', ex, ey, 0.24, z0 + 0.04, z0 + 0.70, 'equipos'); l.caja('equipo', px - 0.22, py - 0.12, px + 0.22, py + 0.12, z0 + 0.04, z0 + 0.32, 'equipos');
       l.caja('marco', ...q.f(ROOFTOP.registro), 0, 0.022, 'pisos');
+      for (const x of [0.62, 5.06]) l.caja('marco', ...q.f([x, yp, x + 0.14, yp + 0.14]), 0, H);           // postes de la pérgola recortada
     }
     losa(l, [MX2, vo, 2 * P.cx - MX2, 2 * P.cy - vo], huecos, -1.23, -1.20, 'plafonMadera');
-    for (const a of albercas) alberca(l, a);
     for (const r of ROOFTOP.bodegas) { l.caja('muroInt', r[0], r[1], r[0] + 0.05, r[3], 0, H); l.caja('roble', r[0] + 0.05, r[1], r[2], r[1] + 0.04, 0, PUERTA, 'muebles'); }
     for (const [x, y] of [[0.52, 6.97], [16.08, 6.97], [0.52, 2 * P.cy - 7.22], [16.08, 2 * P.cy - 7.22], [0.62, 1.42], [5.06, 1.42], [11.67, 1.42], [16.11, 1.42], [0.62, 2 * P.cy - 1.56], [5.06, 2 * P.cy - 1.56], [11.67, 2 * P.cy - 1.56], [16.11, 2 * P.cy - 1.56]])
       l.caja('marco', x, y, x + 0.14, y + 0.14, 0, H);
@@ -627,8 +693,9 @@ function centro(l, tipo, ctx) {
 
 // ── Un cuadrante de un nivel ─────────────────────────────────────────────────
 function cuadrante(l, tipo, ctx, id) {
-  envolvente(l, tipo, ctx.H);
-  fachadaLuz(l, tipo, ctx.H);
+  const conAgua = ROOFTOP.conAlberca.includes(id);
+  envolvente(l, tipo, ctx.H, conAgua);
+  fachadaLuz(l, tipo, ctx.H, conAgua);
   tubosCuadrante(l, tipo, ctx);
   cablesCuadrante(l, tipo, ctx);
   if (tipo === 'depto') {
@@ -638,9 +705,10 @@ function cuadrante(l, tipo, ctx, id) {
     caida(l, LUZ_DEPTO, ctx.techo);
   } else if (tipo === 'parque') muebles(l, PARQUE.cuadrante, ctx);
   else if (tipo === 'rooftop') {
-    const agua = ROOFTOP.conAlberca.includes(id), [ax, ay, bx, by] = ROOFTOP.alberca, k = ROOFTOP.corona;
+    const agua = conAgua, [ax, ay, bx, by] = ROOFTOP.alberca, k = ROOFTOP.corona;
     pisos(l, [{ ...ROOFTOP.cuartos[0], origen: [ax - k, ay - k], huecos: agua ? [[ax - k, ay - k, bx, by + k], ROOFTOP.registro] : [] }]);   // la retícula arranca en la corona: alrededor del agua todo es pieza entera
     muebles(l, [...ROOFTOP.cuadrante, ...(agua ? ROOFTOP.alberquero : ROOFTOP.terraza)], ctx);
+    if (agua) { alberca(l); gente(l); }
   }
 }
 
@@ -699,7 +767,7 @@ export function construir(mats) {
       const l = new Lote();
       centro(l, nv.tipo, ctx);
       for (const q of CUADRANTES) {
-        const variante = nv.tipo === 'depto' ? q.id : nv.tipo === 'rooftop' ? String(ROOFTOP.conAlberca.includes(q.id)) : '';
+        const variante = nv.tipo === 'depto' ? q.id : nv.tipo === 'rooftop' || nv.tipo === 'cubierta' ? String(ROOFTOP.conAlberca.includes(q.id)) : '';
         const lq = memo(lotes, `${nv.tipo}:${nv.h}:${H}:${variante}`, () => { const x = new Lote(); cuadrante(x, nv.tipo, ctx, q.id); return x; });
         l.absorbe(lq, q.sx, q.sz, 2 * P.cx, 2 * P.cy);
       }

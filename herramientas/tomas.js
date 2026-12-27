@@ -31,13 +31,13 @@ export const TOMAS = {
   amanecer: {}, atardecer: {}, jardin: en('PQ', [1.2, 9.8, 1.4], [8.0, 7.6, 1.3], 58, 17.6),
   columpio: en('PQ', [3.7, 4.6, 1.5], [1.7, 0.8, 1.1], 54, 6.9),
   alberca: {}, 'rooftop-aereo': {}, 'terraza-atardecer': {},
-  'alberca-noche': { de: ['RT', 9.0, 6.75, 1.6], a: ['RT', 12.4, 1.2, 0.6], fov: 66, hora: 20.2 },
+  'alberca-noche': { de: ['RT', 13.9, 4.2, 1.65], a: ['RT', 9.3, 1.5, 0.95], fov: 66, hora: 20.2 }, 'alberca-dentro': {},
   estacionamiento: en('E1', [8.4, 23.8, 1.7], [8.4, 6.0, 1.0], 66),
 };
 
 // Verticales (1080 × 1920) para anuncios y celular: mismo punto, lente más abierto
 export const VERTICALES = {
   edificio: { de: [null, 43, -54, 10], a: [null, 9, 8, 38], fov: 72 }, entrada: { de: [null, 1, -22, 1.7], a: [null, 9, 4, 12], fov: 74 },
-  parque: { a: [null, 8.4, 0, 34], fov: 84 }, sala: { fov: 80 }, recamara: { fov: 84 }, alberca: { fov: 84 }, maquinas: { fov: 84 }, gym: { fov: 84 },
+  parque: { a: [null, 8.4, 0, 34], fov: 84 }, sala: { fov: 80 }, recamara: { fov: 84 }, alberca: { de: ['RT', 12.9, 4.3, 1.8], a: ['RT', 10.2, 1.0, 0.75], fov: 80 }, maquinas: { fov: 84 }, gym: { fov: 84 },
   workspace: { fov: 82 }, amanecer: { fov: 80 }, atardecer: { fov: 82 }, 'recamara-tele': { fov: 84, hora: 19.6 }, closet: { fov: 58 }, jardin: { fov: 80 }, noche: { fov: 56 }, multiusos: { fov: 84 },
 };

@@ -7,7 +7,7 @@ export const INCLUYE = ['Luz', 'Agua', 'Internet', 'Mantenimiento', 'Muebles', '
 
 export const AMENIDADES = [
   { piso: 'Rooftop', lista: [
-    { foto: 'alberca', nombre: 'Tu terraza con alberca', texto: 'Tres terrazas con alberca propia. Cuando te toca, es solo tuya: invitas a quien quieras.', datos: ['18 horas para ti', 'Cada 11 días', 'Alberca de 5.60 × 2.80 m', 'Comedor, camastros y pérgola'] },
+    { foto: 'alberca', nombre: 'Tu terraza con alberca', texto: 'Tres terrazas con alberca propia y agua templada. La orilla es una barra: quien está dentro y quien está afuera platican a la misma altura.', datos: ['18 horas para ti', 'Cada 11 días', 'Alberca de 5.60 × 2.80 m, 1.20 de hondo', 'Tú eliges la temperatura', 'Barra, comedor y pérgola'] },
     { foto: 'terraza-atardecer', nombre: 'Terraza del atardecer', texto: 'La cuarta terraza cambia la alberca por columpios y una mesa larga, de frente a la puesta de sol.', datos: ['También entra en tu turno', 'Mesa larga', 'Columpios'] },
   ] },
   { piso: 'Parque elevado', lista: [
@@ -43,6 +43,6 @@ export const DEPARTAMENTO = [
 ];
 export const EDIFICIO = [
   { foto: 'edificio', nombre: 'El edificio al atardecer' }, { foto: 'entrada', nombre: 'La entrada' }, { foto: 'parque', nombre: 'Desde la fuente' }, { foto: 'dia', nombre: 'De día' },
-  { foto: 'noche', nombre: 'De noche' }, { foto: 'terrazas', nombre: 'Las terrazas' }, { foto: 'corona', nombre: 'El rooftop y el parque' }, { foto: 'julietas', nombre: 'Las cortinas de plantas' }, { foto: 'rooftop-aereo', nombre: 'El rooftop desde arriba' }, { foto: 'alberca-noche', nombre: 'La alberca de noche' },
+  { foto: 'noche', nombre: 'De noche' }, { foto: 'terrazas', nombre: 'Las terrazas' }, { foto: 'corona', nombre: 'El rooftop y el parque' }, { foto: 'julietas', nombre: 'Las cortinas de plantas' }, { foto: 'rooftop-aereo', nombre: 'El rooftop desde arriba' }, { foto: 'alberca-dentro', nombre: 'Desde el agua' }, { foto: 'alberca-noche', nombre: 'La alberca de noche' },
 ];
 export const LEYENDA = 'Imágenes ilustrativas de un proyecto en diseño. Medidas, acabados, servicios y precio pueden cambiar.';

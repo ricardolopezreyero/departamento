@@ -8,6 +8,7 @@
 import { E } from '../datos/edificio.js';
 import { COLUMNAS as C, NUCLEO_TUBOS as N, FRENTE, RIEGO } from '../datos/instalaciones.js';
 import { ROOFTOP } from '../datos/niveles.js';
+import { ALBERCA, alturas } from '../datos/alberca.js';
 
 const P = E.planta;
 const mx = x => 2 * P.cx - x, my = y => 2 * P.cy - y, igual = v => v;
@@ -164,9 +165,33 @@ function cisternaTubos(l0) {
   l.ruta(D, [[1.85, 13.06, 0.30], [1.85, 13.06, 2.90], [1.85, 12.75, 2.90], [N.impulsion[0], 12.75, 2.90], [...N.impulsion, 2.90]], R.imp);
 }
 
+// ── Calor de las albercas: cada una tiene su circuito. Del filtro sube por el baño a su propio equipo en la azotea y regresa caliente
+const ESPEJOS = [['A', igual, igual], ['B', mx, igual], ['C', igual, my], ['D', mx, my]];
+const CIRCUITOS_ALBERCA = ESPEJOS.filter(([id]) => ROOFTOP.conAlberca.includes(id));
+function circuitoAlberca(l, h) {
+  const [xi, xr, y] = ALBERCA.subida, zi = -0.32, zr = -0.40;
+  for (const [, fx, fy] of CIRCUITOS_ALBERCA) {
+    const T = pts => pts.map(([a, b, z]) => [fx(a), fy(b), z]);
+    l.ruta(F, T([[6.95, 5.40, alturas.fondo - 0.22], [6.95, 5.40, -0.80], [6.95, 7.62, -0.80], [7.13, 7.62, -0.80]]), R.ret);      // del fondo de la alberca a la bomba
+    l.ruta(F, T([[7.95, 7.62, zi], [xi, 7.62, zi], [xi, y, zi], [xi, y, h]]), R.ret);                                               // del filtro al calentador
+    l.ruta(Q, T([[xr, y, h], [xr, y, zr], [xr, 6.80, zr], [xr, 6.80, 0.10], [xr, 6.68, 0.10]]), R.ret);                              // y de regreso al agua
+  }
+}
+function azoteaAlbercas(l) {
+  const [xi, xr, y] = ALBERCA.subida, z = 0.16;
+  CIRCUITOS_ALBERCA.forEach(([, fx, fy], i) => {
+    const bx = 2.00 + i * 1.60;
+    [[F, xi, 0, 0.35, 0.30], [Q, xr, 0.05, 0.75, 0.55]].forEach(([mat, x0, d, zf, du]) => {
+      const xl = 8.24 + i * 0.10 + d, yw = 11.78 + i * 0.10 + d, xw = 6.95 - i * 0.10 - d, yb = 12.42 + i * 0.09 + d * 0.9;
+      l.ruta(mat, [[fx(x0), fy(y), 0], [fx(x0), fy(y), z], [xl, fy(y), z], [xl, yw, z], [xw, yw, z], [xw, yb, z], [bx + du, yb, z], [bx + du, yb, zf], [bx + du, 12.28, zf]], R.ret);
+    });
+  });
+}
+
 // ── Azotea técnica: bombas de calor, tanques y sus cabezales ─────────────────
 function azoteaTubos(l0) {
   const l = visto(l0);
+  azoteaAlbercas(l);
   const tanques = [2.75, 4.35, 5.95], bombas = [2.60, 4.20, 5.80, 7.40];
   // Agua fría: del ducto a los tanques, y de los tanques a las bombas de calor
   l.ruta(F, [[...N.fria, 0], [...N.fria, 0.35], [4.10, N.fria[1], 0.35], [4.10, 14.40, 0.35]], R.cal);
@@ -208,6 +233,7 @@ export function tubosCentro(l, tipo, ctx) {
     for (const x of [RIEGO.bajada[0], mx(RIEGO.bajada[0])]) sube(l, RG, [x, RIEGO.bajada[1]], 0, h, R.rie);
   if (tipo === 'rooftop') {                                              // retrolavado de las albercas: corre por la cámara del podio y sube al tanque
     const z = -0.60;
+    circuitoAlberca(l, h);
     for (const [id, fx, fy] of [['A', igual, igual], ['B', mx, igual], ['C', igual, my], ['D', mx, my]]) if (ROOFTOP.conAlberca.includes(id)) l.tubo(RG, [fx(7.95), fy(7.86), z], [fx(7.95), 12.10, z], R.rie);
     l.ruta(RG, [[mx(7.95), 12.10, z], [N.retro[0], 12.10, z], [...N.retro, z], [...N.retro, h]], R.rie);
   }

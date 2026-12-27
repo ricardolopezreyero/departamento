@@ -52,7 +52,8 @@ y lo repite en los 11 pisos. Cambiar una medida ahí cambia los 44 departamentos
 | El recorrido de cada tubo | `publico/src/motor/tuberias.js` |
 | Cargas, circuitos, pastillas, calibres, tableros, baterías, antenas y red | `publico/src/datos/electricidad.js` |
 | Reglas del guardado, herraje, acabados y la cuenta de metros cúbicos | `publico/src/datos/guardado.js` |
-| Los 21 mejores ángulos, cada uno con su link: `/molde#sala`, `/molde#alberca`, `/molde#corona`… | `publico/src/datos/miradas.js` |
+| Alturas y temperatura de la alberca, y su cálculo | `publico/src/datos/alberca.js` |
+| Los 23 mejores ángulos, cada uno con su link: `/molde#sala`, `/molde#alberca`, `/molde#corona`… | `publico/src/datos/miradas.js` |
 | El recorrido de cada cable | `publico/src/motor/cables.js` |
 | La página de tableros (se genera sola desde los datos) | `publico/cuadros.html` |
 | Pisos: de qué es cada uno, tamaño de la pieza y la cuenta de piezas enteras y cortadas | `publico/src/datos/acabados.js` |
@@ -79,7 +80,7 @@ parque, rooftop y estacionamiento sacados directamente de las líneas de los pla
 | Nivel | Cota | Qué es |
 |---|---|---|
 | Cubierta | +52.96 | Techumbre del rooftop |
-| RT | +50.46 | Rooftop: 3 terrazas con alberca y 1 terraza para el atardecer |
+| RT | +50.46 | Rooftop: 3 terrazas con alberca templada y 1 terraza para el atardecer |
 | P | +45.93 | Parque elevado, doble altura |
 | 1 – 11 | +7.10 a +42.40 | 4 departamentos por piso, 3.53 m de piso a piso |
 | A | +3.55 | Amenidades: gym, work space, salas de juntas, cine |
@@ -236,8 +237,8 @@ lo firman un ingeniero electricista y una unidad de verificación (NOM-001-SEDE)
 | Pastillas | Alumbrado 1 × 10 A (cable 14) · contactos 1 × 20 A (cable 12, con falla a tierra en baños, cocina y terraza) · horno, secadora y clima 2 × 30 A (cable 10) · parrilla de inducción 2 × 50 A (cable 8) |
 | Piso | Tablero de 225 A con cuatro pastillas de 3 × 70 A · 54.8 kVA |
 | Departamentos (T1) | 369 kVA de demanda · 74 % del transformador |
-| Servicios (T2) | 370 kVA: elevadores, montacoches, bombas, agua caliente, 48 cargadores de auto, albercas y luz común · 74 % |
-| Edificio | **739 kVA de 1,000** |
+| Servicios (T2) | 383 kVA: elevadores, montacoches, bombas, agua caliente, 48 cargadores de auto, albercas y su calefacción, y luz común · 77 % |
+| Edificio | **752 kVA de 1,000** |
 | Baterías | 2 gabinetes de 125 kW / 261 kWh: 4 horas de elevador, agua, luz común e internet |
 
 **Por dónde va el cable en el departamento.** Del tablero del piso llega un alimentador por el plafón del pasillo al
@@ -276,7 +277,7 @@ ficha dice cuántas piezas van enteras y cuántas con corte.
 | Baño | Pieza de 60: 6 enteras, 6 con corte | Pieza de 40: 15 enteras, 5 con corte |
 | Medio baño | 4 enteras, 2 con corte | 12 enteras, ninguna con corte |
 | Corredor de cada piso | 32 enteras, 13 con corte | 78 enteras y una cenefa oscura que absorbe lo que sobra |
-| Alberca | 2.90 × 5.65: 22 piezas cortadas | 2.80 × 5.60: 98 piezas en el fondo, ningún corte |
+| Alberca | 2.90 × 5.65: 22 piezas cortadas | 2.80 × 5.60: 98 piezas en el fondo y 3 hiladas enteras en los muros |
 | Regadera | Un muro con lambrín | Los tres muros, seis hiladas enteras, y el muro completo hasta 2.43 m |
 
 **Más delgado, porque ahí sobraba**
@@ -310,8 +311,49 @@ ficha dice cuántas piezas van enteras y cuántas con corte.
 - Sótanos: cuatro contactos de servicio por nivel.
 
 **Qué falta confirmar.** El ingeniero estructural tiene la última palabra en la losa de 25 cm del estacionamiento, los muros de
-60 cm, el muro entre vecinos y las dos losas del rooftop con las tres albercas llenas. El sistema del muro de contención sale del
+60 cm, el muro entre vecinos y las dos losas del rooftop con las tres albercas llenas (ver «La alberca»: cada una pesa unas 23 t más que antes). El sistema del muro de contención sale del
 estudio de suelo.
+
+## La alberca: dentro y fuera, a la altura de los ojos
+
+Antes el agua quedaba al ras del piso: quien estaba dentro tenía los ojos a 62 cm y quien caminaba junto, a 1.59 m. Hacerla más
+honda lo empeoraba. Por eso **la profundidad se ganó hacia arriba**: el piso de la terraza no se mueve y la orilla sube a 1.09 m,
+la misma altura que las barras de la terraza.
+
+| Medida | Antes | Ahora |
+|---|---|---|
+| Fondo, bajo el piso de la terraza | 0.97 m | **0.23 m** |
+| Agua | 0.88 m | **1.20 m** |
+| Orilla sobre el piso | 0.03 m | **1.09 m** |
+| Capacidad | 12.9 m³ | 15.8 m³ |
+
+| Altura de los ojos, persona de 1.70 m | Sobre el piso | Contra la alberca |
+|---|---|---|
+| Sentada en la sala | 1.21 m | −15 cm |
+| Sentada en la banca, bajo el agua | 1.28 m | −8 cm |
+| **De pie en la alberca** | **1.36 m** | |
+| Sentada en un banco de la barra | 1.46 m | +10 cm |
+| De pie o caminando | 1.59 m | +23 cm |
+
+El agua llega al pecho: cabeza y hombros quedan fuera. A quien mide 1.80 le pasa lo mismo, porque la diferencia entre dentro y
+fuera siempre son los 23 cm del fondo. `node herramientas/corte-alberca.mjs` dibuja el corte a escala, y en `/molde` la casilla
+«Gente de 1.70 m» pone a las personas en su lugar (`/molde#alberca-alturas`).
+
+- **Por fuera** la orilla es una barra con cuatro bancos y descansapiés. Hacia la ciudad es una repisa de 80 cm.
+- **Por dentro** hay una banca a todo lo largo del muro, de frente a la terraza, y escalones con pasamanos.
+- **Se entra solo por la escalera**, de seis peraltes de 18 cm y con puerta: la orilla alta es la reja de la alberca.
+- **Vidrio de 2.20 m hacia la ciudad.** Donde alguien se puede parar en la orilla, el barandal se mide desde la orilla. También corta el viento, que es lo que más enfría el agua.
+- **La pérgola se recorta** sobre la escalera: arriba de la orilla no cabía una persona de pie. La guirnalda subió de 1.70 a 2.07 m.
+- Los dos camastros de cada terraza dejaron su lugar a la barra.
+- **Debajo del vaso** se puede entrar a revisar: ya no descansa sobre la losa de abajo.
+
+**Caldera.** Cada alberca tiene la suya, con su termostato: de 26 a 32 °C, y descansa a 29. El edificio no tiene gas, así que es
+una bomba de calor eléctrica de 34 kW que también enfría en verano. Las tres van en la azotea técnica, detrás de la mampara. Con
+clima templado y sin cubierta suben 1.5 °C por hora; en una madrugada de 10 °C, tapadas, 1 °C por hora. Con el aire a 10 °C y la
+alberca destapada todavía sobra calor para sostener los 29 °C. La cubierta térmica, en su rodillo, baja la pérdida a la cuarta parte.
+
+**Falta confirmar:** la estructura con el peso nuevo (unas 23 t más por alberca, entre muros, vaso, banca y agua), el vidrio contra viento a 50 m de altura,
+la selección del calentador con aire a 0 °C, y con Protección Civil el barandal y la puerta. Con la orilla alta, quien use silla de ruedas necesita una grúa de alberca: hay que elegirla y prever su base.
 
 ## Guardado: todo mueble de piso a techo
 

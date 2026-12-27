@@ -330,6 +330,7 @@ function azotea(l) {
   const z = 0.12, [fx, fy] = D.fibra;
   pieza(l, { t: 'tablero', r: [2.30, 13.30, 3.30, 13.62], cara: 'S' });
   [7.40, 5.80, 4.20, 2.60].forEach((bx, i) => { const y0 = 13.56 - i * 0.05, xi = 1.76 + i * 0.03, yi = 8.53 + i * 0.03; rt(l, FZA, [[2.30, y0, z], [xi, y0, z], [xi, yi, z], [bx, yi, z], [bx, 8.90, z], [bx, 8.90, 0.40]], R.f); });   // bombas de calor
+  [2.00, 3.60, 5.20].forEach((bx, i) => { const x0 = 3.05 + i * 0.05, y0 = 12.86 + i * 0.05; rt(l, FZA, [[x0, 13.32, 0.08], [x0, y0, 0.08], [bx + 0.85, y0, 0.08], [bx + 0.85, 12.28, 0.08], [bx + 0.85, 12.28, 0.40]], R.f); });   // calentadores de las albercas
   [2.75, 4.35, 5.95].forEach((tx, k) => { const sx = 2.36 + k * 0.04, yk = 14.00 - k * 0.04; rt(l, FZA, [[sx, 13.62, z], [sx, yk, z], [tx, yk, z], [tx, 14.66, z], [tx, 14.66, 0.45]], R.f); });        // resistencias de respaldo en los tanques
   // Antenas: mástil lastrado, sin perforar la losa
   for (const [x, y] of ANTENAS) {

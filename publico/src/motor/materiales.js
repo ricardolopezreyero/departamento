@@ -19,7 +19,7 @@ export const PALETA = {
   celosiaLadrillo: ['#FFFFFF', 0.92, 0, { tex: 'celosia', alphaTest: 0.4, side: THREE.DoubleSide }],
   plafonMadera: ['#B98E62', 0.68, 0, { tex: 'listones' }],                            // plafón de las logias
   vidrio:    ['#A9C4C2', 0.04, 0.55, { transparent: true, opacity: 0.30, depthWrite: false }],
-  barandal:  ['#D6E6EA', 0.05, 0.10, { transparent: true, opacity: 0.20, depthWrite: false }],
+  barandal:  ['#D6E6EA', 0.05, 0.10, { transparent: true, opacity: 0.14, depthWrite: false }],
   oro:       ['#B8973A', 0.32, 0.85],
 
   // ── Estructura y entrepiso acústico ──

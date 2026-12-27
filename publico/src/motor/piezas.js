@@ -220,6 +220,7 @@ const COLORES_PRODUCTO = ['telaTerra', 'hoja2', 'telaAzul', 'oro', 'blanco', 'te
 const LOMOS = ['telaTerra', 'telaAzul', 'tela', 'telaVerde', 'nogal', 'blanco', 'telaGris', 'oro'];
 
 export const PIEZAS = {
+  bancoBarra(p) { banco(p, 0, 0); },
   // ── Recámara ──────────────────────────────────────────────────────────────
   cama(p, L, D, m) {
     p.c('nogal', -0.10, 0, L + 0.10, 0.05, 0, 1.18);                 // cabecera de madera
@@ -690,7 +691,7 @@ export const PIEZAS = {
       mata(q, u, v, h - 0.04, r, i);
     }
     if (m.arbol) {
-      arbol(p, L / 2, D / 2, h - 0.02, 2.2, 0.85, Math.round(L * 7 + D * 3));
+      arbol(p, L / 2, D / 2, h - 0.02, 2.2 * m.arbol, 0.85, Math.round(L * 7 + D * 3));
       p.capa('luces').cil('luz', L / 2 + 0.22, D / 2, 0.05, h - 0.03, h + 0.02, 8);          // proyector al pie: enciende la copa desde abajo
       p.charco('haloFachada', L / 2, D / 2, h + 1.45, 1.25); p.charco('haloCalido', L / 2, D / 2, h + 0.01, 0.7);
     }

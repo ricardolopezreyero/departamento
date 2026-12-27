@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { E } from '../datos/edificio.js';
+import { CALOR, agua as aguaAlberca } from '../datos/alberca.js';
 import { AGUA, CELDAS, calculo, riego } from '../datos/instalaciones.js';
 import { calculo as calculoLuz, MARCAS, BATERIAS, INTERNET, CIRCUITOS, DATOS_DEPTO, internet, autonomia } from '../datos/electricidad.js';
 import { guardado, HERRAJE, ACABADOS } from '../datos/guardado.js';
@@ -26,7 +27,7 @@ const estado = {
   adentro: null,          // id del nivel donde estás parado: prende su luz sin quitarle el techo (lo usan las miradas)
   separar: 0,             // metros de separación entre pisos
   cortes: { alto: { on: false, v: 30 }, x: { on: false, v: 0 }, z: { on: false, v: 0 } },
-  capas: { fachada: true, muebles: true, instalaciones: false, cables: false, vegetacion: true, entorno: true, etiquetas: true, cotas: false },
+  capas: { fachada: true, muebles: true, instalaciones: false, cables: false, vegetacion: true, entorno: true, etiquetas: true, cotas: false, personas: false },
   rayos: false,           // rayos X: false · 'agua' · 'luz'. El edificio se vuelve cristal y queda a la vista un solo tema: las tuberías o los cables
   hora: 10.5,
   abrir: false,           // muebles abiertos: se ven las bisagras, los cajones y lo que cabe adentro
@@ -454,6 +455,7 @@ function verMaquinas(k) {
       ['Tanques', `${AGUA.tanques} × ${AGUA.tanque.toLocaleString('es-MX')} L`, `Guardan a ${AGUA.guarda} °C: ahí no vive ninguna bacteria`],
       ['Mezcladora', AGUA.entrega + ' °C', 'A esa temperatura llega a la llave: caliente, sin quemar'],
       ['Recirculación', '2 bombas', `El agua caliente da vueltas: sale en ${Math.round(a.espera)} segundos`],
+      ['Calor de las albercas', `× ${CALOR.equipos}`, `Una por alberca, con su termostato: de ${CALOR.min} a ${CALOR.max} °C. Sin gas; sube ${aguaAlberca().templado.toFixed(1)} °C por hora`],
       ['Antenas', `× ${INTERNET.antenas}`, 'Sobre bases lastradas: la losa no se perfora'],
       ['Pararrayos', '6 puntas', 'Anillo en el borde y dos bajadas a tierra'],
     ]],
@@ -493,7 +495,7 @@ function verMirada(k) {
   const m = MIRADAS[k]; if (!m) return false;
   salirRayos(); salirGuardado(); ficha(null);
   miradaEn = m; reloj = null; vuelo = null;
-  Object.assign(estado, { nivel: m.nivel || null, adentro: m.adentro || null, solo: false, separar: 0, abrir: !!m.abrir, hora: m.hora });
+  Object.assign(estado, { nivel: m.nivel || null, adentro: m.adentro || null, solo: false, separar: 0, abrir: !!m.abrir, hora: m.hora }); estado.capas.personas = !!m.personas;
   for (const [e, c] of Object.entries(estado.cortes)) { const v = m.cortes && m.cortes[e]; c.on = !!v; c.inv = !!(v && v[1]); if (v) c.v = v[0] - (e === 'x' ? P.cx : e === 'z' ? P.cy : 0); }
   document.body.classList.add('mirada');
   ponerSol(); aplicar();
@@ -506,7 +508,7 @@ function verMirada(k) {
 // Al elegir cualquier otra vista se regresa al lente normal, sin cortes, y el link deja de apuntar a la mirada
 function salirMirada() {
   if (!miradaEn) return;
-  miradaEn = null; estado.adentro = null; estado.abrir = false;
+  miradaEn = null; estado.adentro = null; estado.abrir = false; estado.capas.personas = false;
   for (const c of Object.values(estado.cortes)) c.on = c.inv = false;
   document.body.classList.remove('mirada');
   camara.fov = LENTE; camara.updateProjectionMatrix(); control.maxPolarAngle = TOPE_POLAR;
@@ -867,7 +869,7 @@ function pintarPanel() {
   }
   $('#solo').checked = estado.solo;
   $('#abrir-muebles').checked = estado.abrir; $('#luz-mueble').checked = estado.luzMueble; $('#luz-mueble').disabled = !estado.abrir;
-  $('[data-capa="muebles"]').checked = estado.capas.muebles;
+  $('[data-capa="muebles"]').checked = estado.capas.muebles; $('[data-capa="personas"]').checked = estado.capas.personas;
   $('#separar').value = estado.separar; $('#separar-t').textContent = estado.separar ? estado.separar.toFixed(1) + ' m' : '—';
   const hh = Math.floor(estado.hora), mm = Math.round((estado.hora - hh) * 60);
   $('#hora-t').textContent = (hh % 24) + ':' + String(mm).padStart(2, '0');
