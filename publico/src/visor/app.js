@@ -6,8 +6,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { E } from '../datos/edificio.js';
 import { crearMateriales } from '../motor/materiales.js';
-import { construir, cuartosDe } from '../motor/construir.js';
+import { construir, cuartosDe, CUADRANTES } from '../motor/construir.js';
 import { construirEntorno } from '../motor/entorno.js';
+import { crearCielo, TONOS } from '../motor/cielo.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const P = E.planta;
@@ -40,10 +41,10 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 escena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 escena.environmentIntensity = 0.42;
 
-const camara = new THREE.PerspectiveCamera(32, 1, 0.3, 900);
+const camara = new THREE.PerspectiveCamera(32, 1, 0.4, 2400);
 const control = new OrbitControls(camara, renderer.domElement);
 control.enableDamping = true; control.dampingFactor = 0.08;
-control.minDistance = 2.5; control.maxDistance = 260;
+control.minDistance = 2.5; control.maxDistance = 330;
 control.maxPolarAngle = Math.PI * 0.497;
 control.screenSpacePanning = true;
 
@@ -51,34 +52,36 @@ control.screenSpacePanning = true;
 const cielo = new THREE.HemisphereLight('#FFFFFF', '#B9AE9E', 0.75);
 const sol = new THREE.DirectionalLight('#FFF4E2', 3.0);
 sol.castShadow = true;
-sol.shadow.mapSize.setScalar(matchMedia('(max-width: 800px)').matches ? 2048 : 4096);   // en teléfono, sombras más ligeras
-Object.assign(sol.shadow.camera, { left: -46, right: 46, top: 52, bottom: -52, near: 10, far: 320 });
+const telefono = matchMedia('(max-width: 800px)').matches;
+sol.shadow.mapSize.setScalar(telefono ? 2048 : 4096);                                   // en teléfono, sombras más ligeras…
+const alcance = telefono ? 62 : 96;                                                     // …y solo hasta la calle; en escritorio llegan al parque y a las casas
+Object.assign(sol.shadow.camera, { left: -alcance, right: alcance, top: alcance + 4, bottom: -alcance - 4, near: 10, far: 420 });
 sol.shadow.bias = -0.0005; sol.shadow.normalBias = 0.06;
 escena.add(cielo, sol, sol.target);
 
 // Planos de corte (siempre tres; los apagados se mandan lejos)
 const LEJOS = 1e5;
 const planos = [new THREE.Plane(new THREE.Vector3(0, -1, 0), LEJOS), new THREE.Plane(new THREE.Vector3(-1, 0, 0), LEJOS), new THREE.Plane(new THREE.Vector3(0, 0, -1), LEJOS)];
-const mats = crearMateriales(planos);
+const mats = crearMateriales(planos, () => pedir());
 
-// Terreno: una base de maqueta con el hueco del edificio (los cortes dejan ver los sótanos)
-const BASE = { x: 30, z: 36, radio: 5 };
+// Cielo y bruma: el horizonte se funde con el suelo
+const boveda = crearCielo();
+escena.add(boveda.malla);
+escena.fog = new THREE.Fog('#C9D8EA', 150, 1250);
+
+// Terreno: el llano de la ciudad, con el hueco del edificio (los cortes dejan ver los sótanos)
 const terreno = new THREE.Group();
 function ponerTerreno(fondo) {
-  const { x: X, z: Z, radio: R } = BASE;
-  const f = new THREE.Shape();
-  f.moveTo(-X + R, -Z); f.lineTo(X - R, -Z); f.absarc(X - R, -Z + R, R, -Math.PI / 2, 0);
-  f.lineTo(X, Z - R); f.absarc(X - R, Z - R, R, 0, Math.PI / 2);
-  f.lineTo(-X + R, Z); f.absarc(-X + R, Z - R, R, Math.PI / 2, Math.PI);
-  f.lineTo(-X, -Z + R); f.absarc(-X + R, -Z + R, R, Math.PI, Math.PI * 1.5);
+  const X = 1400, f = new THREE.Shape();
+  f.moveTo(-X, -X); f.lineTo(X, -X); f.lineTo(X, X); f.lineTo(-X, X); f.closePath();
   const h = new THREE.Path(); const x1 = 0.5 - P.cx, x2 = 16.35 - P.cx, z1 = 0.09 - P.cy, z2 = 24.6 - P.cy;
   h.moveTo(x1, -z1); h.lineTo(x1, -z2); h.lineTo(x2, -z2); h.lineTo(x2, -z1); h.closePath();
   f.holes.push(h);
-  const g = new THREE.ExtrudeGeometry(f, { depth: E.terreno - fondo, bevelEnabled: false, curveSegments: 10 });
+  const g = new THREE.ExtrudeGeometry(f, { depth: E.terreno - fondo, bevelEnabled: false });
   g.rotateX(-Math.PI / 2); g.translate(0, fondo, 0);
-  const suelo = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#E6E1D8', roughness: 1, clippingPlanes: planos }));
+  const suelo = new THREE.Mesh(g, mats.llano);
   suelo.receiveShadow = true;
-  const tapa = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#B9AE9C', side: THREE.BackSide, clippingPlanes: planos }));
+  const tapa = new THREE.Mesh(g, mats.llano.userData.tapa);
   terreno.add(suelo, tapa); escena.add(terreno);
 }
 
@@ -96,6 +99,28 @@ terreno.add(entorno);
 const marca = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
   new THREE.MeshBasicMaterial({ color: '#B8973A', transparent: true, opacity: 0.38, depthWrite: false }));
 marca.visible = false; marca.renderOrder = 3; escena.add(marca);
+
+// Luz de relleno: al abrir un piso de noche, nueve lámparas de verdad (sin sombra) alumbran sus muebles.
+// Solo existen en el piso abierto; el resto del edificio sigue encendido con brillo propio y halos.
+const RELLENO = 9, focos = Array.from({ length: RELLENO }, () => { const f = new THREE.PointLight('#FFC98F', 0, 12, 1.6); f.visible = false; escena.add(f); return f; });
+const reticula = [3.2, 8.425, 13.65].flatMap(x => [4.2, 12.3, 20.4].map(y => [x, y]));
+const enCuadrantes = pts => CUADRANTES.flatMap(q => pts.map(([x, y]) => { const r = q.f([x, y, x, y]); return [r[0], r[1]]; }));
+const PUNTOS = {
+  depto: [...enCuadrantes([[6.4, 4.7], [2.5, 6.1]]), [8.425, 12.3]],
+  parque: [...enCuadrantes([[4.3, 3.6], [4.3, 8.6]]), [8.425, 12.3]], rooftop: [...enCuadrantes([[2.9, 4.2], [6.6, 4.2]]), [8.425, 12.3]],
+  lobby: reticula, amenidades: reticula, estacionamiento: reticula,
+};
+let encendido = 0;
+function ponerRelleno() {
+  const act = estado.nivel ? porId[estado.nivel] : null, pts = act && PUNTOS[act.tipo], on = !!pts && encendido > 0.03;
+  focos.forEach((f, i) => {
+    f.visible = on; if (!on) return;
+    const [x, y] = pts[i];
+    f.position.set(x - P.cx, yNivel(act) + Math.min(2.35, act.h - 0.9), y - P.cy);
+    f.color.set(act.tipo === 'estacionamiento' ? '#E8EEFF' : act.tipo === 'amenidades' ? '#FFE4C4' : '#FFC98F');
+    f.intensity = encendido * (act.tipo === 'depto' ? 7 : 11);
+  });
+}
 
 // ── Aplicar estado ───────────────────────────────────────────────────────────
 let sucio = true, sombras = true;
@@ -123,32 +148,63 @@ function aplicar() {
   terreno.visible = !(estado.separar > 0 || (act && act.y0 < 0));
   for (const o of entorno.children) o.visible = estado.capas.entorno && (o.userData.capa !== 'vegetacion' || estado.capas.vegetacion);
   marca.visible = false;
+  ponerRelleno();
   armarEtiquetas();
   pintarPanel();
   pedir(true);
 }
 
-// Al caer el sol se encienden las luminarias y los interiores toman un tono cálido.
-// No hay una sola lámpara de verdad: es brillo propio de los materiales, así que no cuesta nada.
-const BRILLO = { luz: ['#FFC878', 5.2], vidrio: ['#FFB66A', 1.0], muroInt: ['#FFD3A0', 0.40], plafon: ['#FFD9B0', 0.46], muro: ['#FFD3A0', 0.14], madera: ['#D89A5E', 0.14], piedra: ['#F3D2A8', 0.12], plafonMadera: ['#E0A060', 0.26] };
+// Al caer el sol se encienden las luminarias. Son de dos clases, y ninguna es una lámpara "de verdad":
+//  · brillo propio de los materiales (focos, tiras de LED, pantallas, ventanas)
+//  · halos: la luz que cada lámpara deja sobre el piso y los muros (ver datos/iluminacion.js)
+// Así el edificio completo, con miles de puntos de luz, se dibuja igual de rápido de noche que de día.
+const BRILLO = {
+  luz: ['#FFC878', 5.4], luzNeutra: ['#E6EEFF', 4.4], luzVerde: ['#54E08A', 3.2], ventanaLuz: ['#FFC27A', 1.7],
+  vidrio: ['#FFB66A', 0.85], muroInt: ['#FFD3A0', 0.22], plafon: ['#FFD9B0', 0.34], muro: ['#FFD3A0', 0.10],
+  madera: ['#D89A5E', 0.11], piedra: ['#F3D2A8', 0.10], plafonMadera: ['#E0A060', 0.24], agua: ['#35C9E0', 0.75], espejoAgua: ['#1F8FA6', 0.45],
+};
 for (const [k, [c]] of Object.entries(BRILLO)) mats[k].emissive.set(c);
-const CIELO = [['#FBFAF7', '#F8DDBE'], ['#EFEBE4', '#DDB9A6'], ['#DDD7CC', '#8C8799']].map(([dia, tarde]) => [new THREE.Color(dia), new THREE.Color(tarde)]);
-const tinta = new THREE.Color();
+const HALO = { haloCalido: 0.20, haloNeutro: 0.22, haloAgua: 0.50, haloTele: 0.20, haloFachada: 0.52, haloCalle: 0.46 };
+const tinta = new THREE.Color(), tinta2 = new THREE.Color();
+const SOL_BAJO = new THREE.Color('#FF8A3D'), SOL_ALTO = new THREE.Color('#FFF6EA'), LUNA = new THREE.Color('#9DB4E8');
+const paso = THREE.MathUtils.smoothstep;
 
 function ponerSol() {
-  const a = THREE.MathUtils.clamp((estado.hora - 6) / 13.5, 0.02, 0.985) * Math.PI;
-  const dir = new THREE.Vector3(0.42, Math.sin(a) * 1.0 + 0.06, -Math.cos(a)).normalize();
-  sol.position.copy(dir).multiplyScalar(170).add(new THREE.Vector3(0, 20, 0));
+  // El sol sale a las 6:00 por AMANECER (−Z) y se mete a las 19:00 por ATARDECER (+Z); después sigue bajo el horizonte
+  const a = (estado.hora - 6) / 13 * Math.PI, k = Math.sin(a);
+  const dir = new THREE.Vector3(0.42, k + 0.04, -Math.cos(a)).normalize();
+  const dia = paso(k, -0.06, 0.22), tarde = 1 - paso(k, 0.10, 0.58), noche = 1 - paso(k, -0.24, 0.05), luces = 1 - paso(k, 0.02, 0.40);
+  const luna = boveda.u.uLuna.value;
+
+  // Una sola luz con sombra: de día es el sol; de noche, la luna
+  const deNoche = k < -0.10;
+  sol.position.copy(deNoche ? luna : dir).multiplyScalar(210).add(new THREE.Vector3(0, 20, 0));
   sol.target.position.set(0, 20, 0);
-  const k = Math.sin(a), tarde = 1 - THREE.MathUtils.smoothstep(k, 0.10, 0.58);
-  sol.intensity = 0.35 + 3.0 * k;
-  sol.color.set('#FF9A55').lerp(tinta.set('#FFF6EA'), Math.min(1, k * 1.25));
-  cielo.intensity = 0.30 + 0.52 * k;
-  cielo.color.set('#9AA6CC').lerp(tinta.set('#FFFFFF'), 1 - tarde);
-  escena.environmentIntensity = 0.27 + 0.17 * k;
-  for (const [k2, [, v]] of Object.entries(BRILLO)) mats[k2].emissiveIntensity = v * tarde + (k2 === 'luz' ? 0.18 : 0);
+  sol.intensity = deNoche ? 0.42 * (1 - paso(k, -0.30, -0.10)) : (0.25 + 3.0 * Math.max(k, 0)) * paso(k, -0.10, 0.03);
+  if (deNoche) sol.color.copy(LUNA); else sol.color.copy(SOL_BAJO).lerp(SOL_ALTO, Math.min(1, Math.max(k, 0) * 1.25));
+  cielo.intensity = 0.15 + 0.24 * dia + 0.46 * Math.max(k, 0);
+  cielo.color.set('#3E4E86').lerp(tinta.set('#9AA6CC'), dia).lerp(tinta.set('#FFFFFF'), 1 - tarde);
+  cielo.groundColor.set('#24211F').lerp(tinta.set('#B9AE9E'), dia);
+  escena.environmentIntensity = 0.09 + 0.22 * dia + 0.14 * Math.max(k, 0);
+
+  // Luminarias, pantallas y halos
+  for (const [k2, [, v]] of Object.entries(BRILLO)) mats[k2].emissiveIntensity = v * (k2 === 'vidrio' || k2.startsWith('luz') || k2 === 'ventanaLuz' ? tarde : tarde * (1 - 0.25 * noche)) + (k2 === 'luz' ? 0.18 : 0);
   mats.vidrio.opacity = 0.30 + 0.22 * tarde;
-  CIELO.forEach(([dia, noche], i) => lienzo.style.setProperty('--cielo-' + (i + 1), '#' + tinta.copy(dia).lerp(noche, tarde).getHexString()));
+  mats.arte.emissiveIntensity = 0.10 + 0.16 * luces; mats.tele.emissiveIntensity = 0.85 + 0.45 * luces;
+  for (const [k2, v] of Object.entries(HALO)) { mats[k2].opacity = v * luces; mats[k2].visible = luces > 0.02; }
+  encendido = luces; ponerRelleno();
+
+  // Cielo y bruma
+  const u = boveda.u, cen = u.uCenit.value, hor = u.uHorizonte.value;
+  const mezcla = (c, i) => c.copy(TONOS.dia[i]).lerp(TONOS.tarde[i], tarde * (1 - noche)).lerp(TONOS.noche[i], noche);
+  mezcla(cen, 0); mezcla(hor, 1);
+  u.uSuelo.value.copy(hor).lerp(tinta2.set('#B9AF9A').multiplyScalar(0.5 * dia + 0.04), 0.30);
+  u.uSol.value.copy(dir); u.uColorSol.value.copy(SOL_BAJO).lerp(SOL_ALTO, Math.min(1, Math.max(k, 0) * 1.6));
+  u.uDia.value = dia; u.uTarde.value = tarde; u.uNoche.value = noche; u.uDeriva.value = estado.hora * 0.035;
+  escena.fog.color.copy(u.uSuelo.value);
+  mats.llano.userData.tapa.color.set('#8C8272').multiplyScalar(1 - 0.72 * noche);          // el corte del terreno también anochece
+  lienzo.classList.toggle('noche', noche > 0.5);
+  lienzo.style.setProperty('--cielo-1', '#' + tinta.copy(hor).getHexString()); lienzo.style.setProperty('--cielo-2', '#' + tinta.copy(hor).getHexString()); lienzo.style.setProperty('--cielo-3', '#' + tinta.copy(cen).getHexString());
   pedir(true);
 }
 
@@ -178,9 +234,9 @@ function encuadrar(dir, caja, margen = 1.07, ms) {
   }
   volar(obj.clone().addScaledVector(f, -d).toArray(), obj.toArray(), ms);
 }
-const DIR = { edificio: [0.62, 0.2, -0.76], amanecer: [0, 0.03, -1], atardecer: [0, 0.03, 1], lateral: [1, 0.03, 0], planta: [0, 1, 0.0012] };   // planta: AMANECER arriba, como en los planos
+const DIR = { edificio: [0.62, 0.025, -0.76], amanecer: [0, 0.03, -1], atardecer: [0, 0.03, 1], lateral: [1, 0.03, 0], planta: [0, 1, 0.0012] };   // planta: AMANECER arriba, como en los planos
 const VISTAS = {
-  edificio: () => encuadrar(DIR.edificio, cajaEdificio()),
+  edificio: () => encuadrar(DIR.edificio, cajaEdificio(), estado.separar > 0 ? 1.07 : 1.22),
   amanecer: () => encuadrar(DIR.amanecer, cajaEdificio()),
   atardecer: () => encuadrar(DIR.atardecer, cajaEdificio()),
   lateral: () => encuadrar(DIR.lateral, cajaEdificio()),
@@ -378,6 +434,9 @@ $('#solo').addEventListener('change', e => { estado.solo = e.target.checked; apl
 $('#separar').addEventListener('input', e => { estado.separar = +e.target.value; aplicar(); });
 $('#separar').addEventListener('change', () => { if (!estado.nivel) { const d = camara.position.clone().sub(control.target).normalize(); if (estado.separar > 0) d.y = Math.max(d.y, 0.42); encuadrar(d.toArray(), cajaEdificio()); } });
 $('#hora').addEventListener('input', e => { estado.hora = +e.target.value; ponerSol(); pintarPanel(); });
+// Momentos del día: la hora cambia suave, para ver cómo se van encendiendo las luces
+let reloj = null;
+document.querySelectorAll('[data-hora]').forEach(b => b.addEventListener('click', () => { reloj = { h0: estado.hora, h1: +b.dataset.hora, t0: performance.now(), ms: 1600 }; pedir(); }));
 $('#abrir').addEventListener('click', () => document.body.classList.toggle('panel-abierto'));
 // En teléfono el panel es un cajón: se cierra al elegir vista o nivel, o al tocar el modelo
 const cerrarCajon = () => document.body.classList.remove('panel-abierto');
@@ -398,7 +457,9 @@ function pintarPanel() {
   $('#solo').checked = estado.solo;
   $('#separar').value = estado.separar; $('#separar-t').textContent = estado.separar ? estado.separar.toFixed(1) + ' m' : '—';
   const hh = Math.floor(estado.hora), mm = Math.round((estado.hora - hh) * 60);
-  $('#hora-t').textContent = hh + ':' + String(mm).padStart(2, '0');
+  $('#hora-t').textContent = (hh % 24) + ':' + String(mm).padStart(2, '0');
+  $('#hora').value = estado.hora;
+  document.querySelectorAll('[data-hora]').forEach(b => b.classList.toggle('activo', Math.abs(+b.dataset.hora - estado.hora) < 0.3));
 }
 $('[data-corte-v="alto"]').min = FONDO - 0.5; $('[data-corte-v="alto"]').max = ALTO + 1;
 
@@ -422,10 +483,17 @@ function ciclo(t) {
     if (k >= 1) vuelo = null;
     sucio = true;
   }
+  if (reloj) {
+    const k = Math.min(1, (t - reloj.t0) / reloj.ms);
+    estado.hora = reloj.h0 + (reloj.h1 - reloj.h0) * k * k * (3 - 2 * k);
+    if (k >= 1) reloj = null;
+    ponerSol(); pintarPanel();
+  }
   control.update();
   if (!sucio) return;
   sucio = false;
   if (sombras) { renderer.shadowMap.needsUpdate = true; sombras = false; }
+  boveda.malla.position.copy(camara.position);
   renderer.render(escena, camara);
   moverEtiquetas();
 }
@@ -436,4 +504,4 @@ requestAnimationFrame(ciclo);
 document.body.classList.add('listo');
 
 // Para inspeccionar y modificar en vivo desde la consola
-window.SL01 = { E, estado, niveles, aplicar, ponerSol, VISTAS, verNivel, escena, camara, control, renderer, mats, entorno };
+window.SL01 = { E, estado, niveles, aplicar, ponerSol, VISTAS, verNivel, escena, camara, control, renderer, mats, entorno, boveda };

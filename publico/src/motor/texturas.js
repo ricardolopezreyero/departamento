@@ -160,6 +160,13 @@ const RECETAS = {
     for (let i = 0; i < 8000; i++) { g.fillStyle = R() < 0.6 ? `rgba(0,20,0,${0.05 + R() * 0.16})` : `rgba(255,255,170,${0.05 + R() * 0.14})`; rect(g, W, W, R() * W, R() * W, 1, 2 + R() * 4); }
     return { c, m: [2.0, 2.0] };
   },
+  // Llano: tierra clara con manchones de pasto seco (el suelo del barrio, visto de lejos)
+  llano() {
+    const W = 512, [c, g] = lienzo(W), R = azar(53);
+    g.fillStyle = '#F1EEE7'; g.fillRect(0, 0, W, W);
+    for (let i = 0; i < 9000; i++) { g.fillStyle = R() < 0.5 ? `rgba(70,90,40,${0.03 + R() * 0.05})` : `rgba(120,95,60,${0.03 + R() * 0.05})`; rect(g, W, W, R() * W, R() * W, 1 + R() * 3, 1 + R() * 3); }
+    return { c, m: [9, 9] };
+  },
   // Veta de mármol para cubiertas de cuarzo
   veta() {
     const W = 512, [c, g] = lienzo(W), R = azar(43);
@@ -185,7 +192,128 @@ const RECETAS = {
 };
 
 // Devuelve { nombre: { map, bump } } con texturas de three listas para repetirse en metros
-export function crearTexturas() {
+// ── Imágenes especiales (no se repiten como mosaico) ─────────────────────────
+
+// Halos de luz: a la izquierda un charco redondo, a la derecha el cono que deja una lámpara sobre un muro
+function halos() {
+  const W = 256, [c, g] = lienzo(2 * W, W);
+  g.fillStyle = '#000'; g.fillRect(0, 0, 2 * W, W);
+  let gr = g.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2);
+  for (const [t, v] of [[0, 255], [0.18, 190], [0.42, 92], [0.7, 26], [1, 0]]) gr.addColorStop(t, `rgb(${v},${v},${v})`);
+  g.fillStyle = gr; g.fillRect(0, 0, W, W);
+  const d = g.getImageData(W, 0, W, W);
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const v = y / (W - 1), u = (x / (W - 1) - 0.5) * 2;               // v = 0 junto a la lámpara
+    const ancho = 0.16 + 0.84 * Math.min(1, v * 1.5), lado = Math.max(0, 1 - Math.pow(Math.abs(u) / ancho, 2.2));
+    const k = Math.round(255 * lado * Math.pow(1 - v, 1.5) * Math.min(1, v * 22)), i = ((W - 1 - y) * W + x) * 4;
+    d.data[i] = d.data[i + 1] = d.data[i + 2] = k; d.data[i + 3] = 255;
+  }
+  g.putImageData(d, W, 0);
+  return c;
+}
+
+// Las tres teles encendidas: un tigre, un elefante y un oso polar, como en un documental
+function teles() {
+  const W = 768, H = 432, [c, g] = lienzo(W, 3 * H), R = azar(77);
+  const cielo = (y, tonos) => { const gr = g.createLinearGradient(0, y, 0, y + H); tonos.forEach(([t, col]) => gr.addColorStop(t, col)); g.fillStyle = gr; g.fillRect(0, y, W, H); };
+  const elipse = (x, y, rx, ry, rot = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill(); };
+  const vineta = y => { const gr = g.createRadialGradient(W / 2, y + H / 2, H * 0.35, W / 2, y + H / 2, H * 1.05); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.55)'); g.fillStyle = gr; g.fillRect(0, y, W, H); };
+
+  // 1 · Tigre de perfil, caminando entre el pasto con la última luz del día
+  let y = 0;
+  cielo(y, [[0, '#13241A'], [0.45, '#2C4526'], [0.78, '#5B672B'], [1, '#7F7430']]);
+  for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(${170 + R() * 60},${190 + R() * 40},${90 + R() * 40},${0.03 + R() * 0.06})`; elipse(R() * W, y + R() * H * 0.75, 26 + R() * 80, 18 + R() * 55); }
+  g.fillStyle = '#3A4320'; g.fillRect(0, y + 356, W, 76);
+  const NAR = '#DB7B22', NAR2 = '#B5601B', CREMA = '#F6EBD6', TINTA = '#17120E';
+  const pata = (x1, y1, a1, x2, y2, a2) => { const q = new Path2D(); q.moveTo(x1 - a1 / 2, y + y1); q.quadraticCurveTo((x1 + x2) / 2 - a1 * 0.62, y + (y1 + y2) / 2, x2 - a2 / 2, y + y2);
+    q.quadraticCurveTo(x2 + a2 * 0.25, y + y2 + 12, x2 + a2 * 0.95, y + y2 + 2); q.quadraticCurveTo((x1 + x2) / 2 + a1 * 0.52, y + (y1 + y2) / 2, x1 + a1 / 2, y + y1); q.closePath(); return q; };
+  const bandas = (q, x, y0, y1, n) => { g.save(); g.clip(q); g.strokeStyle = TINTA; g.lineWidth = 6; g.lineCap = 'round';
+    for (let i = 0; i < n; i++) { const yy = y + y0 + (y1 - y0) * i / (n - 1); g.beginPath(); g.moveTo(x - 40, yy - 6); g.quadraticCurveTo(x, yy + 7, x + 40, yy - 5); g.stroke(); } g.restore(); };
+  // cola
+  g.lineCap = 'round'; g.strokeStyle = NAR; g.lineWidth = 19;
+  g.beginPath(); g.moveTo(190, y + 238); g.bezierCurveTo(132, y + 246, 98, y + 300, 122, y + 344); g.stroke();
+  g.strokeStyle = TINTA; g.lineWidth = 20; g.beginPath(); g.moveTo(113, y + 322); g.quadraticCurveTo(114, y + 336, 122, y + 345); g.stroke();
+  g.lineWidth = 6; for (const [x1, y1, x2, y2] of [[150, 244, 160, 262], [128, 262, 144, 276], [112, 288, 131, 294], [108, 306, 128, 306]]) { g.beginPath(); g.moveTo(x1, y + y1); g.lineTo(x2, y + y2); g.stroke(); }
+  // patas del lado lejano (más oscuras)
+  g.fillStyle = NAR2; for (const q of [pata(498, 286, 40, 512, 388, 30), pata(268, 290, 46, 300, 388, 30)]) g.fill(q);
+  // cuerpo
+  const cuerpo = new Path2D();
+  cuerpo.moveTo(182, y + 234); cuerpo.bezierCurveTo(214, y + 190, 330, y + 190, 430, y + 197); cuerpo.bezierCurveTo(470, y + 199, 500, y + 187, 528, y + 187);
+  cuerpo.bezierCurveTo(552, y + 171, 590, y + 165, 612, y + 177); cuerpo.bezierCurveTo(640, y + 187, 662, y + 206, 668, y + 226);
+  cuerpo.bezierCurveTo(671, y + 244, 652, y + 256, 630, y + 258); cuerpo.bezierCurveTo(604, y + 264, 582, y + 272, 568, y + 292);
+  cuerpo.bezierCurveTo(540, y + 320, 470, y + 324, 400, y + 318); cuerpo.bezierCurveTo(330, y + 313, 282, y + 320, 232, y + 308); cuerpo.bezierCurveTo(190, y + 297, 172, y + 268, 182, y + 234); cuerpo.closePath();
+  const piel = g.createLinearGradient(0, y + 170, 0, y + 330); piel.addColorStop(0, '#C96C1C'); piel.addColorStop(0.55, NAR); piel.addColorStop(1, '#E9A24C');
+  g.fillStyle = '#B5601B'; elipse(578, y + 171, 12, 16, -0.3);                                // oreja lejana
+  g.fillStyle = piel; g.fill(cuerpo);
+  g.save(); g.clip(cuerpo);
+  g.fillStyle = CREMA; elipse(400, y + 334, 200, 30); elipse(580, y + 292, 34, 30); elipse(640, y + 246, 34, 17); elipse(602, y + 256, 26, 16);
+  g.fillStyle = TINTA;
+  for (let i = 0; i < 14; i++) {                                                             // rayas: cuñas que bajan del lomo
+    const x = 208 + i * 23.5, largo = 62 + ((i * 37) % 5) * 9, c = 8 + (i % 3) * 5;
+    g.beginPath(); g.moveTo(x - 6, y + 178); g.quadraticCurveTo(x + c + 5, y + 190 + largo * 0.5, x - 3, y + 190 + largo); g.quadraticCurveTo(x + c - 3, y + 190 + largo * 0.5, x + 5, y + 178); g.fill();
+    if (i % 2) { g.beginPath(); g.moveTo(x + 8, y + 326); g.quadraticCurveTo(x + 16, y + 300, x + 11, y + 276); g.quadraticCurveTo(x + 21, y + 300, x + 17, y + 326); g.fill(); }
+  }
+  for (const [x1, y1, x2, y2] of [[556, 180, 566, 200], [574, 174, 580, 190], [606, 180, 612, 196], [590, 222, 604, 236], [578, 236, 596, 246]]) { g.beginPath(); g.moveTo(x1, y + y1); g.quadraticCurveTo(x2 + 6, y + (y1 + y2) / 2, x2, y + y2); g.quadraticCurveTo(x1 + 8, y + (y1 + y2) / 2 + 2, x1, y + y1); g.fill(); }
+  g.restore();
+  // patas del lado cercano, con sus bandas
+  const muslo = new Path2D(); muslo.ellipse(246, y + 262, 60, 66, 0.25, 0, 7);
+  const trasera = pata(232, 290, 54, 212, 388, 32), delantera = pata(538, 280, 48, 574, 388, 34);
+  g.fillStyle = piel; g.fill(muslo); g.fillStyle = NAR; g.fill(trasera); g.fill(delantera);
+  bandas(muslo, 246, 226, 300, 4); bandas(trasera, 222, 318, 372, 3); bandas(delantera, 556, 304, 368, 3);
+  g.fillStyle = CREMA; elipse(228, y + 392, 20, 8); elipse(592, y + 392, 21, 8);
+  // cabeza: oreja, ojo, nariz, bigotes
+  g.fillStyle = TINTA; elipse(597, y + 170, 13, 17, 0.15); g.fillStyle = CREMA; elipse(598, y + 172, 5, 7, 0.15);
+  g.fillStyle = CREMA; elipse(630, y + 207, 11, 5, -0.25);
+  g.fillStyle = '#F2C84B'; elipse(630, y + 213, 8, 5, -0.2); g.fillStyle = TINTA; elipse(631, y + 213, 2.8, 3.6);
+  g.strokeStyle = TINTA; g.lineWidth = 2.5; g.beginPath(); g.moveTo(618, y + 212); g.quadraticCurveTo(630, y + 205, 641, y + 213); g.stroke();
+  g.fillStyle = '#8A4636'; elipse(665, y + 229, 6, 5); g.lineWidth = 2; g.beginPath(); g.moveTo(664, y + 234); g.quadraticCurveTo(654, y + 246, 636, y + 249); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.2; for (const dy of [-6, 0, 7]) { g.beginPath(); g.moveTo(650, y + 241); g.lineTo(700, y + 241 + dy * 1.6); g.stroke(); }
+  g.strokeStyle = 'rgba(255,222,140,0.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(200, y + 214); g.bezierCurveTo(240, y + 190, 340, y + 191, 430, y + 197); g.bezierCurveTo(470, y + 199, 500, y + 188, 528, y + 188); g.stroke();   // luz de contorno
+  for (let i = 0; i < 150; i++) {                                                            // pasto en primer plano
+    const x = R() * W, h = 40 + R() * 120, osc = R() < 0.6; g.strokeStyle = osc ? `rgba(${30 + R() * 30},${50 + R() * 30},${18 + R() * 14},0.95)` : `rgba(${130 + R() * 60},${140 + R() * 50},${50 + R() * 30},0.85)`; g.lineWidth = 2 + R() * 5;
+    g.beginPath(); g.moveTo(x, y + H); g.quadraticCurveTo(x + (R() - 0.5) * 40, y + H - h * 0.6, x + (R() - 0.5) * 80, y + H - h); g.stroke();
+  }
+  vineta(y);
+
+  // 2 · Elefante al atardecer en la sabana
+  y = H;
+  cielo(y, [[0, '#3B2450'], [0.35, '#C24A3E'], [0.62, '#F29A3F'], [0.8, '#FBD27A'], [1, '#F2B25A']]);
+  g.fillStyle = '#FFF1C2'; elipse(520, y + 255, 70, 70);
+  g.fillStyle = 'rgba(255,220,150,0.25)'; elipse(520, y + 255, 130, 130);
+  g.fillStyle = '#1A1210'; g.fillRect(0, y + 340, W, 92);
+  elipse(300, y + 235, 130, 82); elipse(190, y + 215, 70, 66);                               // cuerpo y cabeza
+  elipse(232, y + 215, 52, 70, 0.2);                                                         // oreja
+  for (const x of [225, 270, 345, 395]) g.fillRect(x, y + 270, 34, 82);
+  g.lineWidth = 26; g.strokeStyle = '#1A1210'; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(140, y + 225); g.bezierCurveTo(108, y + 270, 120, y + 320, 96, y + 346); g.stroke();   // trompa
+  g.lineWidth = 6; g.beginPath(); g.moveTo(425, y + 215); g.quadraticCurveTo(452, y + 250, 442, y + 290); g.stroke();
+  g.strokeStyle = '#F6E8CC'; g.lineWidth = 8; g.beginPath(); g.moveTo(150, y + 252); g.quadraticCurveTo(120, y + 275, 104, y + 262); g.stroke();   // colmillo
+  g.strokeStyle = '#1A1210'; g.lineWidth = 12; g.beginPath(); g.moveTo(640, y + 345); g.quadraticCurveTo(646, y + 270, 628, y + 215); g.stroke();   // acacia
+  g.fillStyle = '#1A1210'; elipse(626, y + 200, 110, 20); elipse(668, y + 184, 70, 16); elipse(580, y + 186, 60, 14);
+  for (let i = 0; i < 60; i++) { const x = R() * W; g.fillRect(x, y + 340 - R() * 16, 2, 18); }
+  vineta(y);
+
+  // 3 · Oso polar sobre el hielo
+  y = 2 * H;
+  cielo(y, [[0, '#0E2A47'], [0.45, '#3D7FA6'], [0.7, '#A9D6E5'], [1, '#EAF6FA']]);
+  for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(${90 + i * 20},255,${190 - i * 10},0.10)`; g.beginPath(); g.ellipse(180 + i * 110, y + 80 + (i % 2) * 30, 200, 26, -0.25, 0, 7); g.fill(); }   // aurora
+  g.fillStyle = '#8FB8CE'; g.beginPath(); g.moveTo(0, y + 300); for (const [x, h] of [[90, 215], [180, 262], [300, 190], [420, 255], [560, 205], [690, 250], [768, 225]]) g.lineTo(x, y + h); g.lineTo(W, y + 300); g.fill();
+  g.fillStyle = '#F4FAFC'; g.fillRect(0, y + 296, W, 136);
+  g.fillStyle = '#17486B'; g.beginPath(); g.moveTo(0, y + H); g.lineTo(0, y + 388); g.bezierCurveTo(200, y + 372, 330, y + 420, 520, y + 404); g.lineTo(W, y + 414); g.lineTo(W, y + H); g.fill();   // mar
+  g.fillStyle = 'rgba(120,160,185,0.35)'; elipse(390, y + 362, 230, 16);                       // sombra
+  g.fillStyle = '#FBF8EE'; elipse(380, y + 268, 170, 74); elipse(250, y + 276, 70, 66); elipse(520, y + 262, 66, 60);
+  for (const x of [235, 290, 470, 525]) g.fillRect(x - 24, y + 290, 48, 74);
+  elipse(596, y + 236, 56, 40, 0.25); elipse(648, y + 256, 30, 18, 0.2);                       // cabeza y hocico
+  elipse(566, y + 204, 12, 11); elipse(604, y + 198, 12, 11);
+  g.fillStyle = 'rgba(190,200,205,0.35)'; elipse(380, y + 318, 150, 22);
+  g.fillStyle = '#15181B'; elipse(672, y + 258, 8, 6); elipse(618, y + 232, 5, 5);
+  for (let i = 0; i < 90; i++) { g.fillStyle = 'rgba(255,255,255,0.8)'; elipse(R() * W, y + R() * H, 1.2 + R() * 1.6, 1.2 + R() * 1.6); }   // nieve
+  vineta(y);
+  return c;
+}
+
+export function crearTexturas(alCargar) {
+
   const out = {};
   if (typeof document === 'undefined') return out;          // sin navegador (pruebas): materiales lisos
   const tex = (lienzo, m, color) => {
@@ -198,5 +326,11 @@ export function crearTexturas() {
     const r = receta();
     out[k] = { map: tex(r.c, r.m, true), bump: r.b ? tex(r.b, r.m, false) : null };
   }
+  const suelta = (lienzo, color) => { const t = new THREE.CanvasTexture(lienzo); t.anisotropy = 8; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  out._halos = suelta(halos(), false);
+  out._teles = suelta(teles(), true);
+  // La galería de cuadros es la única imagen del modelo: las portadas de los escritos, en una sola hoja
+  out._arte = new THREE.TextureLoader().load('/arte/portadas.jpg', () => alCargar && alCargar());
+  out._arte.colorSpace = THREE.SRGBColorSpace; out._arte.anisotropy = 8;
   return out;
 }

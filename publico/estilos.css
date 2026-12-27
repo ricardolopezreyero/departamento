@@ -100,3 +100,14 @@ input[type=checkbox] { accent-color: var(--oro); width: 14px; height: 14px; curs
   #ayuda { display: none; }
   #ficha { right: 10px; top: auto; bottom: 14px; left: 10px; width: auto; }
 }
+
+/* Momentos del día */
+.botones.tres { grid-template-columns: 1fr 1fr 1fr; margin-bottom: 10px; }
+.botones.tres button:first-child { grid-column: auto; background: none; border-color: var(--linea); color: rgba(255,255,255,.82); font-weight: 400; }
+.botones.tres button.activo, .botones.tres button.activo:hover { background: var(--oro); border-color: var(--oro); color: #fff; font-weight: 600; }
+
+/* De noche las etiquetas se leen en claro */
+#lienzo.noche .etq.nivel { color: rgba(255,255,255,.72); }
+#lienzo.noche .etq.nivel:hover { color: #111; }
+#lienzo.noche .etq.rumbo { color: #d9c690; }
+#lienzo.noche .etq.unidad { color: #f0d98a; text-shadow: 0 0 6px #000, 0 0 2px #000; }

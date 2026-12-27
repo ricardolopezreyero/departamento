@@ -24,14 +24,19 @@ function voltear(g) {
   }
 }
 
+// Casillas de las imágenes compartidas
+export const HALO = { charco: [0.004, 0.004, 0.496, 0.996], cono: [0.504, 0.004, 0.996, 0.996] };   // la textura de halos trae dos dibujos
+export const galeria = i => { const c = ((i % 48) + 48) % 48, x = c % 8, y = Math.floor(c / 8); return [(x + 0.02) / 8, 1 - (y + 0.97) / 6, (x + 0.98) / 8, 1 - (y + 0.03) / 6]; };   // 8 × 6 portadas
+export const escena = i => [0.004, 1 - (i + 0.995) / 3, 0.996, 1 - (i + 0.005) / 3];                    // 3 escenas de tele, una sobre otra
+
 export class Lote {
   constructor() { this.partes = new Map(); }
 
-  _agrega(mat, capa, g, M) {
+  _agrega(mat, capa, g, M, uvPropia = false) {
     if (g.index) { const n = g.toNonIndexed(); g.dispose(); g = n; }
-    for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a);
+    for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal' && !(uvPropia && a === 'uv')) g.deleteAttribute(a);
     if (M) g.applyMatrix4(M);
-    uvCaja(g);
+    if (!uvPropia) uvCaja(g);
     const k = mat + '|' + capa;
     if (!this.partes.has(k)) this.partes.set(k, []);
     this.partes.get(k).push(g);
@@ -83,6 +88,22 @@ export class Lote {
     this._agrega(mat, capa, g, M);
   }
 
+  // Lámina: un rectángulo plano con su propia imagen (cuadros, pantallas, halos de luz).
+  //   o = esquina [x, y, z]; a y b = sus dos lados [dx, dy, dz]; uv = [u0, v0, u1, v1] de la imagen
+  lamina(mat, o, a, b, uv = [0, 0, 1, 1], capa = 'muebles', M = null) {
+    const P = (i, j) => [o[0] + a[0] * i + b[0] * j, o[2] + a[2] * i + b[2] * j, o[1] + a[1] * i + b[1] * j];
+    const T = (i, j) => [uv[0] + (uv[2] - uv[0]) * i, uv[1] + (uv[3] - uv[1]) * j];
+    const g = new THREE.BufferGeometry(), q = [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]];
+    g.setAttribute('position', new THREE.Float32BufferAttribute(q.flatMap(([i, j]) => P(i, j)), 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(q.flatMap(([i, j]) => T(i, j)), 2));
+    g.computeVertexNormals();
+    this._agrega(mat, capa, g, M, true);
+  }
+  // Charco de luz en el piso (o en una cubierta): disco difuso de radio r a la altura z
+  charco(mat, x, y, z, r, ry = r, capa = 'halos', M = null) { this.lamina(mat, [x - r, y - ry, z], [2 * r, 0, 0], [0, 2 * ry, 0], HALO.charco, capa, M); }
+  // Baño de luz sobre un muro: del punto a al punto b (en planta), de z0 (donde está la lámpara) a z1 (donde se apaga)
+  banio(mat, a, b, z0, z1, capa = 'halos', M = null) { this.lamina(mat, [a[0], a[1], z0], [b[0] - a[0], b[1] - a[1], 0], [0, 0, z1 - z0], HALO.cono, capa, M); }
+
   // Pluma: dibuja en coordenadas locales (u a lo largo, v al fondo) de un mueble ya colocado
   pluma(M, capa = 'muebles') {
     return {
@@ -90,6 +111,9 @@ export class Lote {
       cil: (mat, u, v, r, z0, z1, seg, rTop) => this.cilindro(mat, u, v, r, z0, z1, capa, M, seg, rTop),
       esf: (mat, u, v, z, r, esc, detalle) => this.esfera(mat, u, v, z, r, capa, M, esc, detalle),
       disco: (mat, u, v, z, r, g, eje, seg) => this.disco(mat, u, v, z, r, g, eje, capa, M, seg),
+      lam: (mat, o, a, b, uv) => this.lamina(mat, o, a, b, uv, capa, M),
+      charco: (mat, u, v, z, r, rv = r) => this.charco(mat, u, v, z, r, rv, 'halos', M),
+      banio: (mat, a, b, z0, z1) => this.banio(mat, a, b, z0, z1, 'halos', M),
       capa: (otra) => this.pluma(M, otra),
     };
   }

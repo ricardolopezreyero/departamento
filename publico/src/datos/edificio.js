@@ -36,7 +36,7 @@ export const E = {
 
   // Programa
   pisos: 11,            // 11 pisos × 4 departamentos = 44
-  sotanos: 3,
+  sotanos: 6,           // 6 niveles × 8 cajones = 48 (uno por departamento y 4 de visitas)
 
   // Envolvente (un cuadrante; los otros tres son espejo)
   aleta: [0.00, 0.09, 0.50, 3.19],        // torreón de esquina (ladrillo, toda la altura)
@@ -68,7 +68,7 @@ export function niveles(e = E) {
   const n = [];
   for (let k = e.sotanos; k >= 1; k--) {
     n.push({ id: 'E' + k, etiqueta: '−' + k, tipo: 'estacionamiento', y0: -e.entrepiso * k, h: e.entrepiso,
-      nombre: 'Estacionamiento ' + 'ABC'[k - 1], nota: k === 3 ? 'Visitas' : k === 1 ? 'Pisos 1–5' : 'Pisos 6–11' });
+      nombre: 'Estacionamiento ' + 'ABCDEFGH'[k - 1], nota: k === 1 ? '8 cajones · visitas y carga' : '8 cajones · cargador en cada uno' });
   }
   n.push({ id: 'L', etiqueta: 'L', tipo: 'lobby', y0: 0, h: e.hLobby, nombre: 'Lobby', nota: 'Recepción · Tienda · Café' });
   n.push({ id: 'A', etiqueta: 'A', tipo: 'amenidades', y0: e.hLobby, h: e.hAmenidades, nombre: 'Amenidades', nota: 'Gym · Work space · Cine' });

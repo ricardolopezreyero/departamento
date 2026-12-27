@@ -11,8 +11,9 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 - Entrar a cualquier nivel (se quitan los de arriba) o verlo solo.
 - Cortarlo en horizontal, a lo largo o a lo ancho, con regla en metros.
 - Separar los pisos como maqueta desarmable.
-- Prender y apagar vidrio y celosías, muebles, vegetación, entorno, etiquetas y cotas.
-- Mover el sol del amanecer al anochecer: al caer la tarde se encienden las luces.
+- Prender y apagar vidrio y celosías, muebles, vegetación, entorno y barrio, etiquetas y cotas.
+- Mover la hora de las 5:30 a la medianoche, o saltar a **Día**, **Atardecer** o **Noche**: el cielo cambia,
+  salen las estrellas y el edificio se enciende lámpara por lámpara.
 - Ver el entrepiso acústico cortado, capa por capa (vista **Acústica**).
 - Tocar un cuarto para ver su nombre, medidas y metros cuadrados.
 
@@ -28,7 +29,11 @@ y lo repite en los 11 pisos. Cambiar una medida ahí cambia los 44 departamentos
 | Lobby, amenidades, parque elevado, rooftop y estacionamiento | `publico/src/datos/niveles.js` |
 | Colores y acabados | `publico/src/motor/materiales.js` |
 | El dibujo de un acabado (ladrillo, duela, cantera, terrazo…) | `publico/src/motor/texturas.js` |
-| Lo que rodea al edificio: plaza, espejos de agua, barda, jardines, calle | `publico/src/datos/entorno.js` |
+| El predio y el barrio: plaza, espejos de agua, barda, calles, parque de enfrente, casas, farolas | `publico/src/datos/entorno.js` |
+| Qué lámpara va en cada cuarto (focos, tiras de LED, bañadores, luz de cortesía) | `publico/src/datos/iluminacion.js` |
+| El cielo: colores del día, nubes, sol, luna, estrellas y sierra | `publico/src/motor/cielo.js` |
+| Las tres escenas de las teles (tigre, elefante, oso polar), dibujadas con código | `publico/src/motor/texturas.js` |
+| La galería de cuadros (las portadas de los escritos) | `publico/arte/portadas.jpg`, con `herramientas/arte.py` |
 | La forma de un mueble (cama, sofá, cocina, auto, árbol…) | `publico/src/motor/piezas.js` |
 | Fachada, entrepisos, barandales, celosías, escaleras, cubos de elevador | `publico/src/motor/construir.js` |
 | Cámara, cortes, panel y etiquetas | `publico/src/visor/app.js` |
@@ -50,7 +55,7 @@ parque, rooftop y estacionamiento sacados directamente de las líneas de los pla
 | 1 – 11 | +7.10 a +42.40 | 4 departamentos por piso, 3.53 m de piso a piso |
 | A | +3.55 | Amenidades: gym, work space, salas de juntas, cine |
 | L | 0.00 | Lobby: recepción, tienda, café, repartidores |
-| −1, −2, −3 | −3.53, −7.06, −10.59 | Estacionamiento |
+| −1 a −6 | −3.53 a −21.18 | Estacionamiento: 8 cajones por nivel, 48 en total |
 
 ## La fachada: «Portales»
 
@@ -80,15 +85,38 @@ Piso a piso sigue siendo 3.53 m. Lo que cambió es lo que hay entre un vecino y 
 Quedan **3.00 m** libres de piso a plafón (antes 3.33 m). Los espesores están en `piso` dentro de `edificio.js`.
 Es un criterio de diseño: los valores finales los fija el ingeniero acústico y el estructural.
 
-## Dónde el molde se aparta de los planos (V1.1)
+## Luz, arte y barrio
+
+- **Iluminación.** Cada lámpara está puesta a mano en `iluminacion.js` o va pegada a su mueble en `piezas.js`:
+  cálida (2700 K) donde se descansa, neutra (4000 K) en gimnasio, work space y estacionamiento.
+  Empotrados en plafón, cortineros que bañan muros, tiras de LED bajo cabeceras, alacenas, clósets,
+  pasamanos y bancas, espejos retroiluminados, luz de cortesía a 30 cm del piso, colgantes sobre islas y
+  mesas, albercas iluminadas, guirnalda en la pérgola y proyectores al pie de los árboles.
+  Por fuera, cada cornisa esconde una línea que sube rasante por el ladrillo de los torreones,
+  y la celosía del núcleo se enciende como linterna.
+- **Cómo se dibuja sin costar nada.** No hay miles de lámparas calculándose: los aparatos brillan con luz
+  propia y lo que cada uno alumbra es un «halo» pintado sobre el piso o el muro. Solo el piso que abres
+  de noche recibe nueve lámparas de verdad, para que sus muebles se vean.
+- **Cuadros digitales.** Cada departamento tiene cinco cuadros, los cinco con obra distinta, y el mismo
+  muro nunca repite obra entre los 44 departamentos. Las obras son las portadas de los escritos de
+  Ricardo, juntas en una sola imagen. La idea: al mudarte, tus cuadros se mudan contigo.
+- **Teles encendidas.** Sala: un tigre. Recámara principal: un elefante. Habitación multiusos: un oso polar.
+- **Barrio.** Calle al frente con cruce peatonal al parque de enfrente (fuente, andadores, bancas, juegos),
+  casas bajas alrededor, un lote vacío al poniente, farolas, autos y sierra al fondo.
+
+## Dónde el molde se aparta de los planos (V1.2)
 
 - **44 departamentos, no 40.** Los planos marcan amenidades a +7.10 y diez pisos de departamentos.
   La página del proyecto, que es posterior, habla de 44 departamentos en 11 pisos. Caben en la misma
   altura total: lobby y amenidades de 3.55 m cada uno y el primer piso de departamentos en +7.10.
-- **Tres sótanos.** Los planos dibujan uno; la página pide tres (A, B y C). Los tres son iguales.
-- **Elevadores de autos.** Las dos bahías rayadas del plano de estacionamiento se modelaron como montacoches.
+- **Seis sótanos, 48 cajones.** Los planos dibujan uno. Aquí son seis iguales (A a F): uno por departamento y cuatro de visitas.
+- **Estacionamiento redibujado.** Mismo contorno y mismo núcleo, otro acomodo: cajones de 2.50 × 5.00 m
+  (seis al poniente, dos al oriente), pasillo central de 5.50 m, cargador y tope en cada cajón, andador
+  peatonal pintado hasta los elevadores, una bodega por departamento y bicis junto al paso.
+- **Elevadores de autos.** Dos montacoches de 2.60 × 5.40 m en la esquina nororiente: uno sube mientras el otro baja.
+  **Pendiente:** en planta baja esa esquina es hoy la Recepción; falta decidir por dónde entra el auto desde la calle.
 - **Fachada y entrepiso.** Son propuesta de esta versión (ver arriba). La planta de los departamentos no se tocó.
-- **Entorno.** Plaza, espejos de agua, barda y jardines son propuesta; el terreno real mandará.
+- **Entorno.** Plaza, espejos de agua, barda, jardines y todo el barrio (calles, parque, casas) son propuesta; el terreno real mandará.
 
 Todo esto es una línea en `edificio.js`.
 
@@ -112,4 +140,5 @@ three.js va copiado en `publico/vendor` para que la página no dependa de nadie;
 
 - `herramientas/1-segmentos.mjs` y `herramientas/2-muros.mjs`: leen un plano en PDF convertido a SVG
   (`pdftocairo -svg`) y devuelven los muros como rectángulos en metros. Con eso se generó `muros-planos.js`.
+- `herramientas/arte.py`: junta las portadas de los escritos en `publico/arte/portadas.jpg` (8 × 6 casillas).
 - `herramientas/humo.mjs`: arma el edificio sin navegador y cuenta mallas y triángulos. `node herramientas/humo.mjs "$PWD"`.

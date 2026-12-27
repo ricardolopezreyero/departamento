@@ -171,30 +171,42 @@ export const ROOFTOP = {
   bodegas: rep(4, i => [1.90 + i * 1.00, 12.30, 2.85 + i * 1.00, 13.55]),
 };
 
+// Estacionamiento: 8 cajones por nivel, de 2.50 × 5.00 m, con pasillo central de 5.50 m.
+// Los autos bajan por dos montacoches; cada cajón tiene cargador y tope, y cada depto su bodega.
+const CAJ_PONIENTE = [0.45, 2.95, 5.45, 16.65, 19.15, 21.65].map(y => [0.70, y, 5.70, y + 2.50]);
+const CAJ_ORIENTE = [[11.20, 6.10, 16.15, 8.60], [11.20, 15.75, 16.15, 18.25]];
+const COLOR_AUTO = ['autoA', 'autoB', 'autoC', 'autoD', 'autoB', 'autoA'];
+
 export const ESTACIONAMIENTO = {
-  muros: MUROS_ESTACIONAMIENTO,
+  muros: [...MUROS_ESTACIONAMIENTO, [10.75, 5.85, 16.15, 6.00], [11.00, 3.05, 16.15, 3.25]],   // + el cubo de los montacoches
   pisoGeneral: 'asfalto',
   cuartos: [
-    { id: 'autos',   nombre: 'Estacionamiento',  r: [0.65, 0.35, 16.20, 24.50] },
+    { id: 'autos',   nombre: 'Estacionamiento',  r: [0.65, 0.35, 16.20, 24.50], nota: '8 cajones de 2.50 × 5.00 m · pasillo de 5.50 m' },
     { id: 'tanque',  nombre: 'Tanque de agua',   r: [12.57, 18.57, 16.20, 24.50], piso: false },
-    { id: 'monta',   nombre: 'Elevador de autos', r: [12.60, 0.35, 16.20, 4.60], piso: false },
+    { id: 'monta',   nombre: 'Montacoches',      r: [10.75, 0.35, 16.20, 5.85], piso: false, nota: 'Dos plataformas: una sube mientras la otra baja' },
     { id: 'basura',  nombre: 'Cuarto de basuras', r: [13.00, 9.30, 16.20, 10.94], piso: false },
     { id: 'esc',     nombre: 'Escalera',          r: [11.15, 11.09, 16.08, 13.59], piso: false },
   ],
   muebles: [
-    ...[1.70, 4.38, 6.78].map((x, i) => ({ t: 'auto', c: [x, 3.50], tam: [1.86, 4.50], rot: 0, color: ['autoA', 'autoB', 'autoC'][i] })),
-    ...[1.70, 4.38, 6.78, 9.66].map((x, i) => ({ t: 'auto', c: [x, 21.55], tam: [1.86, 4.50], rot: 180, color: ['autoB', 'autoC', 'autoA', 'autoB'][i] })),
-    ...rep(3, i => ({ t: 'bodega', r: [0.70 + i * 2.60, 0.35, 3.20 + i * 2.60, 0.95], cara: 'N' })),
-    ...rep(4, i => ({ t: 'bodega', r: [0.70 + i * 2.75, 23.90, 3.35 + i * 2.75, 24.50], cara: 'S' })),
-    { t: 'cargador', r: [0.70, 3.35, 0.82, 3.65], cara: 'O' }, { t: 'cargador', r: [0.70, 21.40, 0.82, 21.70], cara: 'O' },
-    { t: 'montacoches', r: [12.70, 0.45, 14.35, 4.55] },
-    { t: 'montacoches', r: [14.45, 0.45, 16.15, 4.55] },
-    { t: 'columna', r: [4.36, 7.20, 4.76, 7.80] }, { t: 'columna', r: [11.93, 7.20, 12.33, 7.80] },
-    { t: 'columna', r: [4.36, 17.20, 4.76, 17.80] }, { t: 'columna', r: [11.93, 17.20, 12.33, 17.80] },
+    // Autos: seis de ocho cajones ocupados, para que se vean las rayas
+    ...[0, 1, 3, 4, 5].map((i, k) => ({ t: 'auto', c: [3.15, CAJ_PONIENTE[i][1] + 1.25], tam: [1.86, 4.50], rot: k % 2 ? 90 : -90, color: COLOR_AUTO[k] })),
+    { t: 'auto', c: [13.70, 17.00], tam: [1.86, 4.50], rot: 90, color: 'autoC' },
+    { t: 'auto', c: [13.45, 4.55], tam: [1.86, 4.50], rot: -90, color: 'autoA', faros: true },              // uno llegando en el montacoches
+    // Cargador y tope en cada cajón
+    ...CAJ_PONIENTE.flatMap(([x1, y1]) => [{ t: 'cargador', r: [0.70, y1 + 1.10, 0.82, y1 + 1.40], cara: 'O' }, { t: 'tope', r: [1.50, y1 + 0.35, 1.65, y1 + 2.15] }]),
+    ...CAJ_ORIENTE.flatMap(([, y1, x2]) => [{ t: 'cargador', r: [x2 - 0.12, y1 + 1.10, x2, y1 + 1.40], cara: 'E' }, { t: 'tope', r: [x2 - 0.90, y1 + 0.35, x2 - 0.75, y1 + 2.15] }]),
+    // Bodegas: una por departamento (8 por nivel)
+    ...rep(4, i => ({ t: 'bodega', r: [5.90 + i * 1.27, 23.75, 7.13 + i * 1.27, 24.40], cara: 'S' })),
+    ...[18.55, 19.53, 22.40, 23.38].map(y => ({ t: 'bodega', r: [11.90, y, 12.55, y + 0.96], cara: 'E' })),
+    // Bicis y motos junto al paso peatonal
+    { t: 'bicis', r: [0.70, 8.25, 1.55, 10.90], cara: 'O' }, { t: 'bicis', r: [0.70, 13.75, 1.55, 16.40], cara: 'O' },
+    { t: 'montacoches', r: [10.75, 0.45, 16.15, 3.05] },
+    { t: 'montacoches', r: [10.75, 3.25, 16.15, 5.85] },
+    { t: 'columna', r: [4.40, 2.75, 5.00, 3.15] }, { t: 'columna', r: [4.40, 5.25, 5.00, 5.65] },
+    { t: 'columna', r: [4.40, 18.95, 5.00, 19.35] }, { t: 'columna', r: [4.40, 21.45, 5.00, 21.85] },
+    { t: 'extintor', r: [5.02, 5.30, 5.40, 5.45], cara: 'O' }, { t: 'extintor', r: [5.02, 19.00, 5.40, 19.15], cara: 'O' },
   ],
-  // Cajones pintados en el piso
-  cajones: [
-    ...[0.70, 3.18, 5.58].map(x => [x, 1.10, x + 2.40, 6.00]),
-    ...[0.70, 3.18, 5.58, 8.40].map(x => [x, 19.10, x + 2.40, 23.85]),
-  ],
+  // Cajones y andador peatonal pintados en el piso
+  cajones: [...CAJ_PONIENTE, ...CAJ_ORIENTE],
+  andador: [[5.72, 0.45, 6.62, 9.20], [1.90, 11.70, 6.62, 13.00], [5.72, 9.20, 6.62, 11.70], [5.72, 13.00, 6.62, 24.10]],
 };

@@ -9,6 +9,8 @@
 //  Para agregar un mueble nuevo: una función aquí y un renglón en los datos.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { HALO, galeria, escena } from './lote.js';
+
 const patas = (p, mat, L, D, h, g = 0.04, m = 0.04) => {
   for (const [u, v] of [[m, m], [L - m - g, m], [m, D - m - g], [L - m - g, D - m - g]]) p.c(mat, u, v, u + g, v + g, 0, h);
 };
@@ -33,7 +35,8 @@ function banco(p, u, v) {
 }
 
 // Lámpara colgante: cable desde el plafón, pantalla y foco
-function colgante(p, u, v, zTecho, zLuz, r = 0.13, mat = 'marco') {
+function colgante(p, u, v, zTecho, zLuz, r = 0.13, mat = 'marco', zSup = 0.03, halo = 'haloCalido') {
+  p.charco(halo, u, v, zSup, 0.42 + (zLuz - zSup) * 0.55);
   p.c('negro', u - 0.004, v - 0.004, u + 0.004, v + 0.004, zLuz + 0.16, zTecho);
   p.cil(mat, u, v, r, zLuz, zLuz + 0.17, 10, r * 0.35);
   p.capa('luces').cil('luz', u, v, r * 0.72, zLuz - 0.012, zLuz + 0.004, 8);
@@ -72,6 +75,9 @@ export const PIEZAS = {
       p.c('blanco', 0.09 + i * w, 0.14, 0.05 + (i + 1) * w, 0.50, 0.50, 0.63);                 // almohada
       p.c(i % 2 ? 'telaAzul' : 'telaVerde', 0.16 + i * w, 0.40, (i + 1) * w - 0.02, 0.56, 0.555, 0.80);   // cojín
     }
+    p.capa('luces').c('luz', 0.0, 0.05, L, 0.065, 1.165, 1.18);        // tira de LED detrás de la cabecera
+    p.banio('haloCalido', [-0.25, 0.004], [L + 0.25, 0.004], 1.18, 2.55);
+    p.charco('haloCalido', L / 2, D / 2 + 0.1, 0.025, L / 2 + 0.45, D / 2 + 0.4);           // y bajo la cama
     for (const u of [0.02, L - 0.10]) {                                // lámparas de lectura en la cabecera
       p.c('marco', u, 0.05, u + 0.08, 0.09, 1.02, 1.10);
       p.capa('luces').c('luz', u + 0.01, 0.09, u + 0.07, 0.15, 1.035, 1.085);
@@ -85,6 +91,7 @@ export const PIEZAS = {
     p.cil('marco', L / 2, D * 0.42, 0.07, 0.525, 0.545, 8);
     p.c('marco', L / 2 - 0.008, D * 0.42 - 0.008, L / 2 + 0.008, D * 0.42 + 0.008, 0.545, 0.80);
     p.capa('luces').cil('luz', L / 2, D * 0.42, 0.125, 0.78, 0.98, 10, 0.085);    // pantalla
+    p.charco('haloCalido', L / 2, D * 0.42, 0.53, 0.42); p.charco('haloCalido', L / 2, D + 0.25, 0.03, 0.85);
     p.c('telaAzul', 0.05, D * 0.70, 0.26, D - 0.05, 0.525, 0.555);                // un libro
   },
   escritorio(p, L, D) {
@@ -99,10 +106,12 @@ export const PIEZAS = {
     p.cil('marco', L - 0.20, 0.16, 0.06, 0.76, 0.775, 12);                        // lámpara de escritorio
     p.cil('marco', L - 0.20, 0.16, 0.010, 0.775, 1.12, 6);
     p.capa('luces').cil('luz', L - 0.20, 0.16, 0.09, 1.08, 1.17, 12, 0.05);
+    p.charco('haloCalido', L - 0.25, 0.28, 0.765, 0.55);
     for (let i = 0; i < 3; i++) p.c(LOMOS[i * 2], 0.52 + i * 0.035, 0.05, 0.55 + i * 0.035, 0.22, 0.76, 0.96 - i * 0.02);   // libros
     silla(p, L / 2, D + 0.30, 'telaGris', 0);
   },
-  librero(p, L, D) {
+  librero(p, L, D, m) {
+    const tele = m.tele !== undefined, t0 = L / 2 - 0.50, t1 = L / 2 + 0.50;      // con `tele`, el centro del librero es una pantalla
     p.c('nogal', 0, 0, L, 0.02, 0, 2.0);
     p.c('nogal', 0, 0, 0.03, D, 0, 2.0); p.c('nogal', L - 0.03, 0, L, D, 0, 2.0);
     for (let i = 0; i < 6; i++) p.c('nogal', 0.03, 0, L - 0.03, D, i * 0.394, i * 0.394 + 0.03);
@@ -111,18 +120,28 @@ export const PIEZAS = {
       let u = 0.06;
       for (let j = 0; u < L - 0.16; j++) {                      // los libros van en bloques de dos o tres lomos
         const k = (i * 7 + j * 3) % 11, w = 0.07 + (k % 4) * 0.022;
+        if (tele && (i === 2 || i === 3) && u + w > t0 - 0.03 && u < t1 + 0.03) { u = t1 + 0.04; continue; }
         if (k === 9) { p.cil('cantera', u + 0.08, D / 2, 0.055, z, z + 0.16, 8, 0.035); u += 0.20; continue; }       // un florero
         if (k === 5) { u += 0.12; continue; }
         p.c(LOMOS[k % 8], u, 0.05, u + w, D - 0.03, z, z + 0.20 + (k % 3) * 0.045);
         u += w + 0.005;
       }
     }
+    if (tele) {
+      p.c('negro', t0, D - 0.03, t1, D + 0.014, 0.86, 1.50);
+      p.lam('tele', [t0 + 0.02, D + 0.018, 0.88], [t1 - t0 - 0.04, 0, 0], [0, 0, 0.60], escena(m.tele));
+      p.charco('haloTele', L / 2, D + 0.9, 0.03, 1.3, 1.0);
+    }
+    p.capa('luces').c('luz', 0.04, D - 0.03, L - 0.04, D - 0.015, 1.955, 1.97);           // tira de LED bajo la repisa alta
+    p.banio('haloCalido', [0.04, D - 0.01], [L - 0.04, D - 0.01], 1.95, 1.25);
   },
   closet(p, L, D) {
     p.c('blanco', 0, 0, L, 0.02, 0, 2.4);
     for (const u of [0, L / 2 - 0.01, L - 0.02]) p.c('blanco', u, 0, u + 0.02, D, 0, 2.4);
     for (const z of [0.0, 0.42, 1.95, 2.38]) p.c('blanco', 0, 0, L, D, z, z + 0.02);
     p.c('inox', 0.02, D / 2 - 0.01, L - 0.02, D / 2 + 0.01, 1.82, 1.84);
+    p.capa('luces').c('luz', 0.03, D - 0.03, L - 0.03, D - 0.015, 1.935, 1.95);              // tira de LED sobre la ropa
+    p.banio('haloCalido', [0.03, 0.022], [L - 0.03, 0.022], 1.94, 0.6);
     const n = Math.floor((L - 0.1) / 0.15);
     for (let i = 0; i < n; i++) {
       if (i % 7 === 6) continue;
@@ -147,6 +166,7 @@ export const PIEZAS = {
     patas(p, 'negro', L, D, 0.08, 0.04, 0.04);
     for (let i = 0; i < 3; i++) { p.c('negro', 0.02, D, L - 0.02, D + 0.004, 0.10 + i * 0.25, 0.105 + i * 0.25); p.c('marco', L / 2 - 0.12, D, L / 2 + 0.12, D + 0.014, 0.22 + i * 0.25, 0.235 + i * 0.25); }
     p.capa('luces').cil('luz', L - 0.22, D / 2, 0.11, 1.05, 1.23, 12, 0.07); p.cil('marco', L - 0.22, D / 2, 0.012, 0.89, 1.06, 6);
+    p.charco('haloCalido', L - 0.22, D / 2, 0.895, 0.5);
   },
 
   // ── Baño ──────────────────────────────────────────────────────────────────
@@ -161,6 +181,8 @@ export const PIEZAS = {
     p.cil('marco', L / 2, 0.30, 0.11, 2.13, 2.16, 16);                 // regadera de lluvia
     p.c('marco', L / 2 - 0.05, 0.012, L / 2 + 0.05, 0.03, 1.02, 1.12);
     p.c('cantera', 0.06, 0.012, 0.36, 0.09, 1.15, 1.19);               // repisa
+    p.capa('luces').c('luz', 0.06, 0.012, 0.36, 0.022, 1.40, 1.412); p.banio('haloCalido', [0.0, 0.014], [0.42, 0.014], 1.40, 1.05);   // nicho iluminado
+    p.charco('haloCalido', L / 2, D / 2, 0.035, 0.75);
     p.c('blanco', 0.10, 0.03, 0.15, 0.08, 1.19, 1.36); p.c('telaVerde', 0.19, 0.03, 0.24, 0.08, 1.19, 1.33);
   },
   lavabo(p, L, D) {
@@ -174,6 +196,9 @@ export const PIEZAS = {
     p.c('marco', 0.03, 0, L - 0.03, 0.02, 1.10, 1.95);                 // espejo con marco de bronce
     p.c('espejo', 0.05, 0.02, L - 0.05, 0.026, 1.12, 1.93);
     p.capa('luces').c('luz', 0.05, 0.0, L - 0.05, 0.05, 1.96, 1.99);
+    p.lam('haloCalido', [-0.20, 0.004, 0.95], [L + 0.40, 0, 0], [0, 0, 1.25], HALO.charco);   // espejo retroiluminado
+    p.charco('haloCalido', L / 2, D / 2, 0.845, L / 2 + 0.1, D / 2 + 0.1);
+    p.capa('luces').c('luz', 0.03, D - 0.045, L - 0.03, D - 0.03, 0.30, 0.315); p.charco('haloCalido', L / 2, D, 0.03, L / 2 + 0.1, 0.35);   // mueble flotado
     p.c('tela', L - 0.14, D - 0.02, L - 0.02, D + 0.01, 0.42, 0.78);   // toalla de manos
   },
   wc(p, L, D) {
@@ -211,6 +236,9 @@ export const PIEZAS = {
     p.c('nogal', 0, 0, b, 0.34, 1.50, 2.30);                   // alacenas altas
     for (let i = 1; i < n; i++) p.c('negro', i * b / n - 0.003, 0.34, i * b / n + 0.003, 0.343, 1.50, 2.30);
     p.capa('luces').c('luz', 0.05, 0.05, b - 0.05, 0.10, 1.488, 1.50);   // luz bajo alacena
+    p.banio('haloCalido', [0.05, 0.016], [b - 0.05, 0.016], 1.49, 0.90); p.charco('haloCalido', b / 2, 0.36, 0.905, b / 2, 0.34);
+    p.capa('luces').c('luz', 0.05, D - 0.075, b - 0.05, D - 0.06, 0.10, 0.115);              // tira en el zoclo
+    p.charco('haloCalido', b / 2, D + 0.05, 0.03, b / 2, 0.40);
     p.c('inox', 0.35, 0.14, 1.12, D - 0.12, 0.895, 0.906);     // tarja doble
     p.c('negro', 0.37, 0.16, 0.72, D - 0.14, 0.900, 0.908); p.c('negro', 0.75, 0.16, 1.10, D - 0.14, 0.900, 0.908);
     p.c('marco', 0.725, 0.06, 0.745, 0.085, 0.90, 1.20); p.c('marco', 0.725, 0.06, 0.745, 0.26, 1.18, 1.20);
@@ -232,7 +260,9 @@ export const PIEZAS = {
     for (let i = 0; i < 5; i++) p.esf(['fuego', 'oro', 'hoja2', 'telaTerra', 'oro'][i], 0.42 + Math.cos(i * 1.26) * 0.08, D / 2 + Math.sin(i * 1.26) * 0.08, 1.02, 0.045, undefined, 0);
     for (const u of [0.42, 1.07, 1.72]) { if (u < L - 0.2) { banco(p, u, -0.26); banco(p, u, D + 0.26); } }
     const t = techo(ctx);
-    for (const u of [L * 0.22, L * 0.5, L * 0.78]) colgante(p, u, D / 2, t, 1.78, 0.12, 'marco');
+    for (const u of [L * 0.22, L * 0.5, L * 0.78]) colgante(p, u, D / 2, t, 1.78, 0.12, 'marco', 0.935);
+    p.capa('luces').c('luz', 0.04, 0.145, L - 0.04, 0.16, 0.075, 0.09); p.capa('luces').c('luz', 0.04, D - 0.16, L - 0.04, D - 0.145, 0.075, 0.09);   // zoclo flotado
+    p.charco('haloCalido', L / 2, D / 2, 0.03, L / 2 + 0.35, D / 2 + 0.45);
   },
   lavadoras(p, L, D) {
     for (const z of [0, 0.87]) {
@@ -283,14 +313,27 @@ export const PIEZAS = {
     p.cil('cantera', L * 0.70, D * 0.28, 0.06, 0.40, 0.58, 12, 0.04);                       // florero
     const q = p.capa('vegetacion'); q.esf('hoja2', L * 0.70, D * 0.28, 0.70, 0.12); q.esf('hoja3', L * 0.70 + 0.05, D * 0.28 - 0.04, 0.80, 0.08);
   },
-  tv(p, L, D) {
+  tv(p, L, D, m) {
     p.c('nogal', 0, 0, L, 0.40, 0.22, 0.52);                                                // credenza flotada
     for (let i = 1; i < 3; i++) p.c('negro', i * L / 3 - 0.003, 0.40, i * L / 3 + 0.003, 0.403, 0.22, 0.52);
     p.c('nogal', 0.04, 0, L - 0.04, 0.025, 0.60, 2.05);                                     // panel de madera
     p.c('pantalla', 0.08, 0.025, L - 0.08, 0.055, 0.95, 1.72);
+    p.lam('tele', [0.095, 0.058, 0.965], [L - 0.19, 0, 0], [0, 0, 0.74], escena(m.escena || 0));    // la tele, encendida
     p.c('negro', L / 2 - 0.40, 0.10, L / 2 + 0.40, 0.19, 0.52, 0.60);                       // barra de sonido
     p.c('telaTerra', 0.10, 0.10, 0.32, 0.30, 0.52, 0.55); p.c('tela', 0.12, 0.12, 0.30, 0.28, 0.55, 0.575);
     p.cil('cantera', L - 0.18, 0.20, 0.07, 0.52, 0.72, 12, 0.05);
+    p.capa('luces').c('luz', 0.06, 0.03, L - 0.06, 0.05, 0.535, 0.55);                       // tira de LED bajo la credenza
+    p.charco('haloCalido', L / 2, 0.30, 0.03, L / 2 + 0.25, 0.55);
+    p.charco('haloTele', L / 2, 1.5, 0.03, 1.7, 1.4);                                        // el resplandor de la pantalla en el piso
+    p.lam('haloTele', [-0.45, 0.027, 0.45], [L + 0.9, 0, 0], [0, 0, 1.9], HALO.charco);      // y en el muro, detrás
+  },
+  // Tele colgada en el muro, sin mueble
+  tvMuro(p, L, D, m) {
+    const z0 = m.z0 || 1.05, h = L * 0.5625;
+    p.c('pantalla', 0, 0, L, 0.04, z0, z0 + h);
+    p.lam('tele', [0.015, 0.043, z0 + 0.015], [L - 0.03, 0, 0], [0, 0, h - 0.03], escena(m.escena || 0));
+    p.charco('haloTele', L / 2, 1.1, 0.03, 1.4, 1.1);
+    p.lam('haloTele', [-0.35, 0.006, z0 - 0.35], [L + 0.7, 0, 0], [0, 0, h + 0.7], HALO.charco);
   },
   consola(p, L, D) {
     p.c('roble', 0, 0, L, D, 0.80, 0.84);
@@ -299,6 +342,7 @@ export const PIEZAS = {
     p.c('roble', 0.10, 0.03, 0.45, D - 0.03, 0.84, 1.03);          // un paquete esperando
     p.cil('cantera', L - 0.22, D / 2, 0.09, 0.84, 0.87, 14);       // charola de llaves
     p.capa('luces').cil('luz', L - 0.52, D / 2, 0.08, 1.02, 1.16, 12, 0.05); p.cil('marco', L - 0.52, D / 2, 0.010, 0.84, 1.03, 6);
+    p.charco('haloCalido', L - 0.52, D / 2, 0.845, 0.45); p.charco('haloCalido', L / 2, D + 0.3, 0.03, 0.9);
   },
   cortina(p, L, D, m) {
     const alto = m.alto || 2.82, n = m.pliegues || 6;
@@ -308,14 +352,14 @@ export const PIEZAS = {
       p.c(m.tela || 'tela', u, i % 2 ? 0.015 : 0.045, u + 0.05, i % 2 ? 0.055 : 0.085, 0.03, alto);
     }
   },
+  // Cuadro digital: marco delgado y la obra. Si el renglón trae `obra`, es una casilla fija de la galería;
+  // en los departamentos no la trae: construir.js le pone una distinta a cada uno.
   cuadro(p, L, D, m) {
-    const z0 = m.z0 || 1.25, z1 = m.z1 || 1.95, k = m.k || 0;
-    p.c(m.marco || 'nogal', 0, 0, L, 0.03, z0, z1);
-    p.c('tela', 0.035, 0.03, L - 0.035, 0.034, z0 + 0.035, z1 - 0.035);
-    const c = [['telaTerra', 'telaAzul', 'oro'], ['telaVerde', 'telaTerra', 'tela'], ['telaAzul', 'telaVerde', 'oro']][k % 3], h = z1 - z0;
-    p.c(c[0], L * 0.12, 0.034, L * 0.52, 0.037, z0 + h * 0.18, z0 + h * 0.62);
-    p.c(c[1], L * 0.40, 0.037, L * 0.86, 0.040, z0 + h * 0.36, z0 + h * 0.82);
-    p.disco(c[2], L * 0.30, 0.039, z0 + h * 0.72, h * 0.10, 0.004, 'v');
+    const z0 = m.z0 || 1.25, z1 = m.z1 || 1.95;
+    p.c(m.marco || 'negro', 0, 0, L, 0.028, z0, z1);
+    p.c('blanco', 0.018, 0.028, L - 0.018, 0.031, z0 + 0.018, z1 - 0.018);
+    if (m.obra !== undefined) p.lam('arte', [0.05, 0.034, z0 + 0.05], [L - 0.10, 0, 0], [0, 0, z1 - z0 - 0.10], galeria(m.obra));
+    p.banio('haloCalido', [-0.22, 0.006], [L + 0.22, 0.006], z1 + 0.60, z0 - 0.35);          // bañador desde el plafón: enciende el muro, no deslava la obra
   },
   planta(p, L, D, m) {
     const alto = m.alto || 1.45, r = Math.min(L, D) / 2;
@@ -333,6 +377,7 @@ export const PIEZAS = {
     p.cil('marco', L / 2, D / 2, 0.14, 0, 0.025, 16);
     p.cil('marco', L / 2, D / 2, 0.012, 0.025, 1.50, 6);
     p.capa('luces').cil('luz', L / 2, D / 2, 0.19, 1.42, 1.72, 16, 0.13);
+    p.charco('haloCalido', L / 2, D / 2, 0.03, 1.35);
   },
   espejo(p, L, D, m) {
     p.c('marco', 0, 0, L, 0.02, m.z0 || 0.25, m.z1 || 2.05);
@@ -377,9 +422,21 @@ export const PIEZAS = {
       const u = alLargo ? t * L : lado / 2 + ((i % 2) - 0.5) * lado * 0.25, v = alLargo ? lado / 2 + ((i % 2) - 0.5) * lado * 0.25 : t * D;
       mata(q, u, v, h - 0.04, r, i);
     }
-    if (m.arbol) arbol(p, L / 2, D / 2, h - 0.02, 2.2, 0.85, Math.round(L * 7 + D * 3));
+    if (m.arbol) {
+      arbol(p, L / 2, D / 2, h - 0.02, 2.2, 0.85, Math.round(L * 7 + D * 3));
+      p.capa('luces').cil('luz', L / 2 + 0.22, D / 2, 0.05, h - 0.03, h + 0.02, 8);          // proyector al pie: enciende la copa desde abajo
+      p.charco('haloFachada', L / 2, D / 2, h + 1.45, 1.25); p.charco('haloCalido', L / 2, D / 2, h + 0.01, 0.7);
+    }
+    p.capa('luces').c('luz', 0.02, D, L - 0.02, D + 0.012, h - 0.11, h - 0.095);              // tira bajo el remate de la jardinera
+    p.charco('haloCalido', L / 2, D + 0.25, 0.03, L / 2 + 0.2, 0.5);
   },
-  arbol(p, L, D, m) { arbol(p, L / 2, D / 2, 0, m.alto || 5.5, m.copa || 2.0, m.k || 0); },
+  arbol(p, L, D, m) {
+    arbol(p, L / 2, D / 2, 0, m.alto || 5.5, m.copa || 2.0, m.k || 0);
+    if (m.luz) {                                                                             // proyector enterrado
+      p.capa('luces').cil('luz', L / 2 + 0.5, D / 2, 0.08, 0, 0.03, 8);
+      p.charco('haloFachada', L / 2, D / 2, (m.alto || 5.5) * 0.62, (m.copa || 2.0) * 1.5); p.charco('haloCalle', L / 2 + 0.3, D / 2, 0.04, 1.3);
+    }
+  },
   seto(p, L, D, m) {
     const h = m.alto || 1.5, q = p.capa('vegetacion');
     q.c('hoja', 0, 0, L, D, 0, h);
@@ -391,11 +448,35 @@ export const PIEZAS = {
     p.cil('marco', L / 2, D / 2, 0.07, 0, 0.30, 10); p.cil('marco', L / 2, D / 2, 0.035, 0.30, h, 8);
     p.cil('marco', L / 2, D / 2, 0.16, h, h + 0.05, 14, 0.05);
     p.capa('luces').cil('luz', L / 2, D / 2, 0.11, h - 0.16, h, 12, 0.14);
+    p.charco('haloCalle', L / 2, D / 2, 0.03, h * 1.15);
+  },
+  // Baliza baja de jardín: alumbra el andador sin deslumbrar
+  baliza(p, L, D, m) {
+    const h = m.alto || 0.75;
+    p.cil('marco', L / 2, D / 2, 0.05, 0, h, 8);
+    p.capa('luces').cil('luz', L / 2, D / 2, 0.052, h - 0.16, h - 0.04, 8);
+    p.charco('haloCalle', L / 2, D / 2, 0.03, 1.5);
+  },
+  // Proyector enterrado que alumbra un árbol o un muro desde abajo
+  proyector(p, L, D, m) {
+    p.capa('luces').cil('luz', L / 2, D / 2, 0.07, 0.0, 0.03, 8);
+    p.charco('haloCalido', L / 2, D / 2, 0.035, 0.9);
+    if (m.arbol) p.charco('haloCalido', L / 2, D / 2, m.arbol, 2.4);                         // la copa, encendida por debajo
+  },
+  // Luminaria de calle con brazo
+  farolaCalle(p, L, D, m) {
+    const h = m.alto || 7.5;
+    p.cil('concreto', L / 2, D / 2, 0.11, 0, h, 8, 0.07);
+    p.c('concreto', L / 2 - 0.04, D / 2, L / 2 + 0.04, D / 2 + 1.7, h - 0.10, h);
+    p.c('negro', L / 2 - 0.14, D / 2 + 1.25, L / 2 + 0.14, D / 2 + 1.85, h - 0.16, h - 0.08);
+    p.capa('luces').c('luzNeutra', L / 2 - 0.11, D / 2 + 1.30, L / 2 + 0.11, D / 2 + 1.80, h - 0.19, h - 0.16);
+    p.charco('haloCalle', L / 2, D / 2 + 2.2, 0.04, 8.5);
   },
   banca(p, L, D) {
     for (let i = 0; i < 4; i++) p.c('roble', 0, 0.05 + i * (D - 0.05) / 4, L, 0.05 + (i + 0.8) * (D - 0.05) / 4, 0.42, 0.46);
     for (let i = 0; i < 3; i++) p.c('roble', 0, 0, L, 0.035, 0.52 + i * 0.11, 0.60 + i * 0.11);
     for (const u of [0.08, L - 0.14]) { p.c('marco', u, 0.0, u + 0.06, D - 0.02, 0, 0.42); p.c('marco', u, 0.0, u + 0.06, 0.04, 0.42, 0.84); }
+    p.capa('luces').c('luz', 0.16, D - 0.06, L - 0.16, D - 0.045, 0.395, 0.41); p.charco('haloCalido', L / 2, D / 2 + 0.1, 0.03, L / 2 + 0.25, 0.55);   // tira bajo el asiento
   },
   tumbona(p, L, D) {
     p.c('nogal', 0, 0, L, D, 0.22, 0.27);
@@ -408,6 +489,7 @@ export const PIEZAS = {
   sombrilla(p, L, D) {
     p.cil('cantera', L / 2, D / 2, 0.24, 0, 0.10, 16); p.cil('nogal', L / 2, D / 2, 0.03, 0.10, 2.55, 8);
     p.cil('tela', L / 2, D / 2, Math.max(L, D) / 2, 2.25, 2.62, 8, 0.04);
+    p.capa('luces').cil('luz', L / 2, D / 2, 0.05, 2.12, 2.20, 8); p.charco('haloCalido', L / 2, D / 2, 0.03, 1.9);   // luz bajo la sombrilla
   },
   mesaComedor(p, L, D) {
     p.c('nogal', 0, 0, L, D, 0.72, 0.77);
@@ -417,6 +499,8 @@ export const PIEZAS = {
     silla(p, -0.24, D / 2, 'tela', 3); silla(p, L + 0.24, D / 2, 'tela', 2);
     p.c('telaVerde', L * 0.2, D / 2 - 0.12, L * 0.8, D / 2 + 0.12, 0.77, 0.775);
     p.cil('cantera', L / 2, D / 2, 0.08, 0.775, 0.95, 12, 0.05); p.capa('vegetacion').esf('hoja2', L / 2, D / 2, 1.06, 0.16);
+    for (const u of [L * 0.3, L * 0.7]) p.capa('luces').cil('luz', u, D / 2, 0.035, 0.775, 0.87, 8);                 // velas
+    p.charco('haloCalido', L / 2, D / 2, 0.778, L / 2 + 0.2, D / 2 + 0.25); p.charco('haloCalle', L / 2, D / 2, 0.03, L / 2 + 0.9, D / 2 + 1.0);
   },
   asador(p, L, D) {
     p.c('ladrillo', 0, 0, L, D, 0, 0.86);
@@ -432,6 +516,7 @@ export const PIEZAS = {
     p.c('negro', 0, D - 0.06, L, D - 0.05, 0, 0.10);
     p.c('cuarzo', -0.03, -0.02, L + 0.03, D + 0.03, 1.04, 1.09);
     p.c('oro', 0, D - 0.06, L, D - 0.052, 0.96, 0.985);
+    p.capa('luces').c('luz', 0.02, D - 0.05, L - 0.02, D - 0.04, 1.02, 1.035); p.charco('haloCalido', L / 2, D + 0.2, 0.03, L / 2 + 0.2, 0.5);
     if (m.bancos) { const n = Math.max(2, Math.floor(L / 0.7)); for (let i = 0; i < n; i++) banco(p, (i + 0.5) * L / n, D + 0.30); }
     if (m.cafe) {                                                  // máquinas de espresso y vitrina de pan
       p.c('inox', 0.15, 0.06, 0.75, 0.42, 1.09, 1.45); p.c('negro', 0.20, 0.42, 0.70, 0.43, 1.14, 1.30);
@@ -450,6 +535,7 @@ export const PIEZAS = {
   estante(p, L, D, m) {
     const h = m.doble ? 1.55 : 2.0;
     p.c('roble', 0, m.doble ? D / 2 - 0.015 : 0, L, m.doble ? D / 2 + 0.015 : 0.03, 0, h);
+    p.capa('luces').c('luz', 0, D - 0.02, L, D - 0.008, h - 0.03, h - 0.015); p.charco('haloCalido', L / 2, D + 0.2, 0.03, L / 2 + 0.2, 0.55);
     for (let i = 0; i < 5; i++) {
       const z = 0.12 + i * (h - 0.25) / 4;
       p.c('roble', 0, 0, L, D, z, z + 0.025);
@@ -467,7 +553,8 @@ export const PIEZAS = {
     p.c('oro', 0, D, L, D + 0.022, 0.04, 0.10);
     p.c('pantalla', L / 2 - 0.22, 0.10, L / 2 + 0.22, 0.13, 1.07, 1.40);
     p.cil('cantera', L - 0.28, D / 2, 0.08, 1.07, 1.30, 12, 0.05); p.capa('vegetacion').esf('hoja2', L - 0.28, D / 2, 1.42, 0.18);
-    if (ctx) for (const u of [L * 0.3, L * 0.7]) colgante(p, u, D / 2, techo(ctx), 1.95, 0.16, 'oro');
+    if (ctx) for (const u of [L * 0.3, L * 0.7]) colgante(p, u, D / 2, techo(ctx), 1.95, 0.16, 'oro', 1.075);
+    p.capa('luces').c('luz', 0.02, D + 0.022, L - 0.02, D + 0.03, 0.975, 0.99); p.charco('haloCalido', L / 2, D + 0.25, 0.03, L / 2 + 0.2, 0.55);   // tira bajo la cubierta
   },
   mesaCafe(p, L, D) {
     p.cil('marco', L / 2, D / 2, 0.22, 0, 0.02);
@@ -483,7 +570,7 @@ export const PIEZAS = {
     p.c('negro', L / 2 - 0.25, D / 2 - 0.06, L / 2 + 0.25, D / 2 + 0.06, 0.76, 0.775);
     const n = Math.max(2, Math.round(L / 0.75));
     for (let i = 0; i < n; i++) { const u = (i + 0.5) * L / n; silla(p, u, -0.26, 'telaGris', 1); silla(p, u, D + 0.26, 'telaGris', 0); p.c('blanco', u - 0.10, 0.08, u + 0.10, 0.36, 0.76, 0.765); p.c('blanco', u - 0.10, D - 0.36, u + 0.10, D - 0.08, 0.76, 0.765); }
-    if (ctx) colgante(p, L / 2, D / 2, techo(ctx), 1.85, 0.30, 'marco');
+    if (ctx) colgante(p, L / 2, D / 2, techo(ctx), 1.85, 0.30, 'marco', 0.765);
   },
   bancaTrabajo(p, L, D, m, ctx) {
     p.c('roble', 0, 0, L, D, 0.72, 0.75);
@@ -497,11 +584,13 @@ export const PIEZAS = {
       p.c('pantalla', u - 0.26, D / 2 + 0.12, u + 0.26, D / 2 + 0.14, 0.82, 1.14);
       p.c('inox', u - 0.18, 0.16, u + 0.18, 0.30, 0.75, 0.76); p.c('inox', u - 0.18, D - 0.30, u + 0.18, D - 0.16, 0.75, 0.76);
     }
-    if (ctx) for (let i = 0; i < n; i++) colgante(p, (i + 0.5) * L / n, D / 2, techo(ctx), 2.05, 0.14, 'negro');
+    if (ctx) for (let i = 0; i < n; i++) colgante(p, (i + 0.5) * L / n, D / 2, techo(ctx), 2.05, 0.14, 'negro', 0.755, 'haloNeutro');
   },
-  pantallaCine(p, L, D) {
+  pantallaCine(p, L, D, m) {
     p.c('negro', 0, 0, L, 0.04, 0.55, 2.35);
     p.c('blanco', 0.05, 0.04, L - 0.05, 0.05, 0.60, 2.30);
+    p.lam('tele', [0.07, 0.053, 0.62], [L - 0.14, 0, 0], [0, 0, 1.66], escena(m.escena === undefined ? 2 : m.escena));
+    p.charco('haloTele', L / 2, 1.8, 0.03, 2.4, 2.0);
   },
   butacas(p, L, D, m) {
     const filas = m.filas || 2, n = Math.floor(L / 0.62);
@@ -558,6 +647,7 @@ export const PIEZAS = {
       p.capa('luces').cil('luz', L / 2 + du, D / 2 + dv, r * 0.9, z + dz - 0.012, z + dz, 24);
       p.c('negro', L / 2 + du - 0.004, D / 2 + dv - 0.004, L / 2 + du + 0.004, D / 2 + dv + 0.004, z + dz + 0.04, t);
     }
+    p.charco('haloCalido', L / 2, D / 2, 0.03, 2.6);
   },
 
   // ── Núcleo y estacionamiento ──────────────────────────────────────────────
@@ -586,6 +676,7 @@ export const PIEZAS = {
     for (const v of [0.82, D - 0.85]) for (const u of [0.11, L - 0.11]) { p.disco('negro', u, v, 0.33, 0.33, 0.22, 'u'); p.disco('inox', u, v, 0.33, 0.19, 0.225, 'u', 12); }
     const q = p.capa('luces');
     q.c('luz', 0.15, 0.01, 0.50, 0.03, 0.55, 0.66); q.c('luz', L - 0.50, 0.01, L - 0.15, 0.03, 0.55, 0.66);
+    if (m.faros) p.charco('haloCalle', L / 2, -3.2, 0.04, 2.2, 3.6);
     p.c('fuego', 0.15, D - 0.03, 0.50, D - 0.01, 0.60, 0.70); p.c('fuego', L - 0.50, D - 0.03, L - 0.15, D - 0.01, 0.60, 0.70);
     p.c('negro', -0.06, D * 0.34, 0.03, D * 0.38, 0.90, 0.98); p.c('negro', L - 0.03, D * 0.34, L + 0.06, D * 0.38, 0.90, 0.98);   // espejos
     p.c('negro', 0.30, 0.01, L - 0.30, 0.025, 0.40, 0.52);             // parrilla
@@ -597,15 +688,62 @@ export const PIEZAS = {
   },
   cargador(p, L, D) {                                                  // cargador para auto eléctrico
     p.c('blanco', 0, 0, L, D, 0.75, 1.35); p.c('negro', L / 2 - 0.06, D, L / 2 + 0.06, D + 0.01, 0.95, 1.20);
-    p.capa('luces').c('luz', 0.03, D, L - 0.03, D + 0.008, 1.26, 1.30);
+    p.capa('luces').c('luzVerde', 0.03, D, L - 0.03, D + 0.008, 1.26, 1.30);
   },
-  montacoches(p, L, D) {
-    p.c('inox', 0, 0, L, D, 0.02, 0.10);
-    for (const [u, v] of [[0, 0], [L - 0.12, 0], [0, D - 0.12], [L - 0.12, D - 0.12]]) p.c('linea', u, v, u + 0.12, v + 0.12, 0.10, 2.70);
-    for (let i = 0; i < 6; i++) p.c(i % 2 ? 'negro' : 'linea', 0, i * D / 6, 0.14, (i + 1) * D / 6, 0.10, 0.105);
+  montacoches(p, L, D) {                                                  // plataforma de 2.60 × 5.40 m; la puerta da al pasillo
+    p.c('inox', 0.05, 0.05, L - 0.05, D - 0.05, 0.02, 0.10);
+    for (const v of [0.45, D - 0.60]) p.c('negro', 0.30, v, L - 0.30, v + 0.15, 0.10, 0.115);   // guías de las llantas
+    for (const [u, v] of [[0, 0], [L - 0.14, 0], [0, D - 0.14], [L - 0.14, D - 0.14]]) p.c('linea', u, v, u + 0.14, v + 0.14, 0.02, 2.90);
+    p.c('linea', 0, 0, 0.14, D, 2.76, 2.90); p.c('linea', L - 0.14, 0, L, D, 2.76, 2.90);
+    for (let i = 0; i < 8; i++) p.c(i % 2 ? 'negro' : 'linea', 0, i * D / 8, 0.20, (i + 1) * D / 8, 0.10, 0.106);   // franja de aviso en la puerta
+    const q = p.capa('luces');
+    q.c('luzNeutra', 0.16, 0.02, L - 0.16, 0.05, 2.70, 2.74); q.c('luzNeutra', 0.16, D - 0.05, L - 0.16, D - 0.02, 2.70, 2.74);   // líneas de LED
+    p.charco('haloNeutro', L / 2, D / 2, 0.11, L / 2 + 0.3, D / 2 + 0.3);
+    q.c('luzVerde', 0.0, D / 2 - 0.12, 0.02, D / 2 + 0.12, 2.30, 2.42);                     // semáforo: libre
   },
+  tope(p, L, D) { p.c('linea', 0, 0, L, D, 0.012, 0.11); },
   columna(p, L, D, m, ctx) {
     const q = p.capa('estructura'); q.c('concreto', 0, 0, L, D, 0, ctx.H);
     for (let i = 0; i < 4; i++) p.c(i % 2 ? 'negro' : 'linea', -0.005, -0.005, L + 0.005, D + 0.005, 0.10 + i * 0.22, 0.32 + i * 0.22);
   },
+
+  // ── Barrio ────────────────────────────────────────────────────────────────
+  // Casa del vecindario: uno o dos niveles, azotea plana, ventanas (algunas encendidas de noche) y tinaco
+  casa(p, L, D, m) {
+    const k = m.k || 0, c = 'casa' + 'ABCDE'[k % 5], h = m.alto || (k % 3 === 1 ? 6.3 : 3.4), dos = h > 5;
+    const q = p.capa('entorno'), luz = (i) => ((k * 7 + i * 5) % 5 < 2 ? 'ventanaLuz' : 'ventana');
+    q.c(c, 0, 0.8, L, D, 0, dos ? 3.2 : h);
+    if (dos) q.c(c, L * 0.18, 0.8, L, D, 3.2, h);
+    q.c('cantera', -0.06, 0.74, L + 0.06, D + 0.06, (dos ? 3.2 : h), (dos ? 3.2 : h) + 0.12);
+    if (dos) q.c('cantera', L * 0.18 - 0.06, 0.74, L + 0.06, D + 0.06, h, h + 0.12);
+    q.c('nogal', L * 0.14, 0.76, L * 0.14 + 1.0, 0.82, 0, 2.15);                                // puerta
+    const nv = Math.max(1, Math.floor((L * 0.72) / 2.3));
+    for (let i = 0; i < nv; i++) { const u = L * 0.14 + 1.6 + i * 2.3; if (u + 1.4 > L - 0.3) break; q.c(luz(i), u, 0.77, u + 1.4, 0.81, 0.95, 2.2); }
+    if (dos) for (let i = 0; i < nv; i++) { const u = L * 0.18 + 0.7 + i * 2.3; if (u + 1.4 > L - 0.3) break; q.c(luz(i + 3), u, 0.77, u + 1.4, 0.81, 4.1, 5.4); }
+    q.c('concreto', 0, 0, L, 0.14, 0, 1.5);                                                     // barda al frente
+    q.c('negro', L * 0.14 - 0.1, -0.01, L * 0.14 + 1.1, 0.15, 0, 1.6);                         // reja
+    q.cil('negro', L * 0.75, D * 0.6, 0.55, h + 0.12, h + 1.5, 10);                             // tinaco
+    if (k % 2 === 0) arbol(p, L * 0.82, 0.45, 0, 4.2, 1.4, k);
+  },
+  // Fuente del parque: brocal redondo, agua y chorro
+  fuente(p, L, D) {
+    const r = L / 2, q = p.capa('entorno');
+    q.cil('cantera', r, r, r, 0, 0.5, 28); q.cil('basalto', r, r, r - 0.3, 0.5, 0.505, 28);
+    p.capa('agua').cil('espejoAgua', r, r, r - 0.32, 0.30, 0.44, 28);
+    q.cil('cantera', r, r, 0.45, 0.3, 1.2, 12, 0.3); q.cil('cantera', r, r, 0.9, 1.2, 1.3, 16, 0.5);
+    p.capa('agua').cil('agua', r, r, 0.08, 1.3, 2.3, 8, 0.02);
+    p.capa('luces').cil('luz', r, r, r - 0.4, 0.29, 0.30, 20);
+    p.charco('haloAgua', r, r, 0.46, r + 1.2);
+  },
+  // Juegos del parque: columpios y resbaladilla
+  juegos(p, L, D) {
+    const q = p.capa('entorno');
+    q.c('caucho2', 0, 0, L, D, 0, 0.04);
+    for (const u of [0.6, 3.4]) { q.c('telaAzul', u, 1.0, u + 0.1, 1.1, 0, 2.3); q.c('telaAzul', u, 2.3, u + 0.1, 2.4, 0, 2.3); }
+    q.c('telaAzul', 0.6, 1.65, 3.5, 1.75, 2.25, 2.35);
+    for (const u of [1.3, 2.6]) { q.c('negro', u, 1.69, u + 0.02, 1.71, 0.6, 2.25); q.c('negro', u + 0.4, 1.69, u + 0.42, 1.71, 0.6, 2.25); q.c('telaTerra', u - 0.03, 1.55, u + 0.45, 1.85, 0.55, 0.6); }
+    q.c('fuego', L - 2.6, D - 2.2, L - 1.6, D - 1.2, 0, 1.6); q.c('linea', L - 2.7, D - 2.3, L - 1.5, D - 1.1, 1.6, 1.7);
+    for (let i = 0; i < 8; i++) q.c('linea', L - 1.6 + i * 0.28, D - 2.0, L - 1.32 + i * 0.28, D - 1.4, 1.5 - (i + 1) * 0.18, 1.6 - (i + 1) * 0.18);
+  },
+  cebra(p, L, D) { const n = Math.floor(L / 0.9); for (let i = 0; i < n; i++) p.capa('entorno').c('pintura', (i + 0.25) * L / n, 0, (i + 0.75) * L / n, D, 0.02, 0.03); },
 };

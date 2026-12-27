@@ -73,10 +73,10 @@ export const DEPARTAMENTO = {
     { t: 'buro',        r: [0.68, 1.36, 1.23, 1.93], cara: 'O' },
     { t: 'buro',        r: [0.68, 3.65, 1.23, 4.22], cara: 'O' },
     { t: 'escritorio',  r: [2.79, 1.22, 4.37, 1.83], cara: 'N' },
-    { t: 'librero',     r: [4.17, 1.95, 4.39, 3.45], cara: 'E' },
+    { t: 'librero',     r: [4.17, 1.95, 4.39, 3.45], cara: 'E', tele: 1 },          // tele de la recámara: el elefante
     { t: 'tapete',      r: [1.35, 1.80, 3.35, 3.80], liso: true },
     { t: 'cortina',     r: [0.70, 1.19, 4.34, 1.30], cara: 'N' },
-    { t: 'cuadro',      r: [0.65, 2.30, 0.70, 3.28], cara: 'O', z0: 1.40, z1: 2.02 },
+    { t: 'cuadro',      r: [0.65, 2.20, 0.70, 3.38], cara: 'O', z0: 1.38, z1: 2.10 },
 
     // Vestidores y baños (suite por habitación: recámara → vestidor → baño)
     { t: 'closet',   r: [0.67, 4.47, 2.27, 4.87], cara: 'N' },
@@ -101,8 +101,9 @@ export const DEPARTAMENTO = {
     { t: 'mesaCentro', r: [6.12, 5.78, 6.82, 6.78] },
     { t: 'sillon',     c: [5.62, 5.05], tam: [0.80, 0.78], rot: -55 },
     { t: 'sillon',     c: [5.62, 7.70], tam: [0.80, 0.78], rot: -125 },
-    { t: 'tv',         r: [4.50, 5.30, 4.60, 6.70], cara: 'O' },
-    { t: 'cuadro',     r: [8.29, 5.62, 8.35, 7.19], cara: 'E', z0: 1.28, z1: 2.08, k: 1 },
+    { t: 'tv',         r: [4.50, 5.30, 4.60, 6.70], cara: 'O', escena: 0 },                // tele de la sala: el tigre
+    { t: 'cuadro',     r: [8.29, 5.62, 8.35, 7.19], cara: 'E', z0: 1.22, z1: 2.20 },
+    { t: 'cuadro',     r: [6.98, 8.03, 8.20, 8.09], cara: 'S', z0: 1.25, z1: 2.05 },                       // sala, muro del fondo
     { t: 'planta',     c: [4.80, 4.78], tam: [0.42, 0.42] },
     { t: 'lamparaPie', c: [8.12, 4.84], tam: [0.30, 0.30] },
 
@@ -111,6 +112,7 @@ export const DEPARTAMENTO = {
     { t: 'lavabo',    r: [5.22, 9.46, 5.67, 9.98], cara: 'E' },
     { t: 'wc',        r: [5.05, 10.26, 5.67, 10.66], cara: 'E' },
     { t: 'consola',   r: [5.82, 9.55, 6.10, 10.70], cara: 'O' },
+    { t: 'cuadro',    r: [6.80, 10.88, 7.30, 10.94], cara: 'S', z0: 1.10, z1: 2.05 },                      // lobby privado: lo primero que ves al llegar
   ],
 
   // La habitación multiusos cambia por departamento (plano A107)
@@ -120,20 +122,23 @@ export const DEPARTAMENTO = {
       { t: 'buro',       r: [0.68, 7.92, 1.23, 8.49], cara: 'O' },
       { t: 'buro',       r: [0.68, 10.22, 1.23, 10.80], cara: 'O' },
       { t: 'escritorio', r: [2.79, 10.31, 4.37, 10.92], cara: 'S' },
-      { t: 'librero',    r: [4.17, 8.75, 4.39, 10.20], cara: 'E' },
+      { t: 'librero',    r: [4.17, 8.75, 4.39, 10.20], cara: 'E', tele: 2 },       // tele de la multiusos: el oso polar
+      { t: 'cuadro',     r: [0.65, 8.82, 0.70, 9.90], cara: 'O', z0: 1.38, z1: 2.06 },
     ] },
     B: { nombre: 'Dos camas individuales', muebles: [
       { t: 'cama',    r: [0.68, 7.95, 2.58, 8.95], cara: 'O' },
       { t: 'cama',    r: [0.68, 9.80, 2.58, 10.80], cara: 'O' },
       { t: 'buro',    r: [0.68, 9.08, 1.23, 9.66], cara: 'O' },
-      { t: 'librero', r: [4.17, 8.75, 4.39, 10.20], cara: 'E' },
+      { t: 'librero', r: [4.17, 8.75, 4.39, 10.20], cara: 'E', tele: 2 },
+      { t: 'cuadro',  r: [0.65, 9.00, 0.70, 9.74], cara: 'O', z0: 1.30, z1: 2.10 },
     ] },
     C: { nombre: 'Cama y cuna', muebles: [
       { t: 'cama',    r: [0.68, 8.05, 2.58, 9.55], cara: 'O' },
       { t: 'buro',    r: [0.68, 9.62, 1.23, 10.08], cara: 'O' },
       { t: 'cuna',    r: [0.68, 10.16, 1.98, 10.86], cara: 'S' },
       { t: 'sillon',  c: [3.55, 10.30], tam: [0.80, 0.78], rot: 215 },
-      { t: 'librero', r: [4.17, 8.75, 4.39, 10.20], cara: 'E' },
+      { t: 'librero', r: [4.17, 8.75, 4.39, 10.20], cara: 'E', tele: 2 },
+      { t: 'cuadro',  r: [0.65, 8.26, 0.70, 9.34], cara: 'O', z0: 1.38, z1: 2.06 },
     ] },
     D: { nombre: 'Cuarto de bebés', muebles: [
       { t: 'cuna',    r: [0.68, 7.95, 1.98, 8.65], cara: 'N' },
@@ -141,6 +146,8 @@ export const DEPARTAMENTO = {
       { t: 'tapete',  r: [1.30, 8.85, 3.30, 10.00] },
       { t: 'sillon',  c: [3.55, 10.30], tam: [0.80, 0.78], rot: 215 },
       { t: 'comoda',  r: [2.60, 7.82, 3.90, 8.30], cara: 'N' },
+      { t: 'tvMuro',  r: [4.33, 8.85, 4.39, 10.05], cara: 'E', escena: 2 },
+      { t: 'cuadro',  r: [0.65, 8.95, 0.70, 9.85], cara: 'O', z0: 1.30, z1: 2.00 },
     ] },
   },
 };

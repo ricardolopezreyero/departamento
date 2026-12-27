@@ -31,7 +31,9 @@ export const PALETA = {
   plafon:    ['#F8F6F1', 0.96, 0, { tapa: '#FFFFFF' }],                               // plafón desacoplado
   concreto:  ['#BDB9B1', 0.95, 0, { tex: 'concreto', tapa: '#55514C' }],
   inox:      ['#C3C7CA', 0.30, 0.90],
-  luz:       ['#FFF1D6', 0.50, 0, { emissive: '#FFC878', emissiveIntensity: 0 }],     // luminarias: se encienden al atardecer
+  luz:       ['#FFF1D6', 0.50, 0, { emissive: '#FFC878', emissiveIntensity: 0 }],     // luminarias cálidas (2700 K): se encienden al atardecer
+  luzNeutra: ['#F4F6FA', 0.50, 0, { emissive: '#E6EEFF', emissiveIntensity: 0 }],     // luminarias neutras (4000 K): gimnasio, trabajo, estacionamiento
+  luzVerde:  ['#BFE8CF', 0.50, 0, { emissive: '#54E08A', emissiveIntensity: 0 }],     // pilotos: cargador listo, montacoches libre
 
   // ── Pisos ──
   madera:    ['#D2AE82', 0.62, 0, { tex: 'duela' }],
@@ -44,6 +46,8 @@ export const PALETA = {
   asfalto:   ['#7C7D7F', 0.97, 0, { tex: 'asfalto' }],
   adoquin:   ['#C9C0B2', 0.90, 0, { tex: 'loseta', bump: 0.5 }],
   linea:     ['#F2D36B', 0.80, 0],
+  pintura:   ['#F4F2EC', 0.80, 0],                                                   // rayas de cajones y cruces peatonales
+  pinturaVerde: ['#6FA58A', 0.85, 0],                                                // andador peatonal del estacionamiento
 
   // ── Mobiliario ──
   nogal:     ['#7E5C40', 0.62, 0, { tex: 'fibra' }],
@@ -71,11 +75,32 @@ export const PALETA = {
   autoA:     ['#E9E7E2', 0.30, 0.55],
   autoB:     ['#2F3438', 0.30, 0.55],
   autoC:     ['#7E2A2A', 0.30, 0.55],
+  autoD:     ['#8D98A3', 0.30, 0.65],
+
+  // ── Barrio (tonos apagados: acompañan, no compiten) ──
+  llano:     ['#B9AF9A', 1.00, 0, { tex: 'llano', tapa: '#8C8272' }],                 // tierra y pasto seco de los lotes vacíos
+  casaA:     ['#E4DCCF', 0.95, 0],
+  casaB:     ['#D8C3A8', 0.95, 0],
+  casaC:     ['#C9B7A6', 0.95, 0],
+  casaD:     ['#DDD3C6', 0.95, 0],
+  casaE:     ['#C7A995', 0.95, 0],
+  ventana:   ['#55626B', 0.15, 0.50],
+  ventanaLuz: ['#6B6A62', 0.30, 0.20, { emissive: '#FFC27A', emissiveIntensity: 0 }], // la que tiene gente en casa
   fuego:     ['#C63D2F', 0.60, 0],
 };
 
-export function crearMateriales(planos) {
-  const m = {}, tex = crearTexturas(), tapas = new Map();
+// Color de la luz de cada familia de lámparas (se suma sobre pisos y muros)
+export const HALOS = {
+  haloCalido: '#FFA552',     // 2700 K: departamentos, logias, lobby, jardines
+  haloNeutro: '#E8EEFF',     // 4000 K: gimnasio, work space, estacionamiento
+  haloAgua:   '#43D2E6',     // albercas y espejos de agua
+  haloTele:   '#7FA6FF',     // el resplandor de una pantalla
+  haloFachada: '#FFA552',    // luz rasante sobre ladrillo y copas de árbol (superficies oscuras: pide más fuerza)
+  haloCalle:  '#FFD7A6',     // farolas de calle y de jardín sobre asfalto, adoquín y pasto
+};
+
+export function crearMateriales(planos, alCargar) {
+  const m = {}, tex = crearTexturas(alCargar), tapas = new Map();
   const tapa = color => {
     if (!tapas.has(color)) tapas.set(color, new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, clippingPlanes: planos, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
     return tapas.get(color);
@@ -90,5 +115,18 @@ export function crearMateriales(planos) {
     m[k].userData.tapa = tapa(colorTapa || '#2A2623');
   }
   m._tapa = tapa('#2A2623');
+
+  // Imágenes: los cuadros (galería de portadas) y las teles encendidas brillan con su propia imagen
+  for (const [k, mapa, brillo] of [['arte', tex._arte, 0.16], ['tele', tex._teles, 0.95]]) {
+    m[k] = new THREE.MeshStandardMaterial({ color: k === 'arte' ? '#BDBDBD' : '#FFFFFF', roughness: k === 'arte' ? 0.7 : 0.32, metalness: 0, map: mapa || null, emissive: '#FFFFFF', emissiveMap: mapa || null,
+      emissiveIntensity: brillo, side: THREE.DoubleSide, clippingPlanes: planos });
+    m[k].name = k; m[k].userData.tapa = m._tapa;
+  }
+  // Halos: la luz que cae sobre pisos y muros. Se suman a lo que ya hay y solo existen de noche.
+  for (const [k, color] of Object.entries(HALOS)) {
+    m[k] = new THREE.MeshBasicMaterial({ color, map: tex._halos || null, blending: THREE.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false,
+      fog: false, toneMapped: false, side: THREE.DoubleSide, clippingPlanes: planos, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, visible: false });
+    m[k].name = k; m[k].userData.tapa = m._tapa; m[k].userData.halo = true;
+  }
   return m;
 }

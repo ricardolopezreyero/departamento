@@ -4,11 +4,12 @@
 //  espeja) y cuatro cuadrantes espejo (A, B, C, D), ya fundidos en pocas mallas.
 // ─────────────────────────────────────────────────────────────────────────────
 import * as THREE from 'three';
-import { Lote, colocar } from './lote.js';
+import { Lote, colocar, galeria, HALO } from './lote.js';
 import { PIEZAS } from './piezas.js';
 import { E, niveles } from '../datos/edificio.js';
 import { DEPARTAMENTO, NUCLEO } from '../datos/departamento.js';
 import { LOBBY, AMENIDADES, PARQUE, ROOFTOP, ESTACIONAMIENTO } from '../datos/niveles.js';
+import { LUZ_DEPTO, LUZ_NUCLEO, LUZ_NIVEL, LUZ_ESTACIONAMIENTO } from '../datos/iluminacion.js';
 
 const PUERTA = 2.15;
 const P = E.planta, F = E.fachada, PISO = E.piso;
@@ -248,6 +249,8 @@ function escalera(l, h) {
   l.caja('concreto', xL, y0, x1, y1, m * r - 0.17, m * r);
   for (let j = 0; j < m; j++) l.caja('concreto', xL - (j + 1) * t, ym + 0.04, xL - j * t, y1, (m + j + 1) * r - 0.17, (m + j + 1) * r);
   l.caja('marco', x0, ym - 0.025, xL, ym + 0.025, m * r + 0.85, m * r + 0.90, 'muebles');
+  l.caja('luz', x0, ym - 0.012, xL, ym + 0.012, m * r + 0.838, m * r + 0.85, 'luces');           // LED bajo el pasamanos
+  l.charco('haloCalido', (xL + x1) / 2, ym, m * r + 0.012, 1.1); l.charco('haloCalido', (x0 + xL) / 2, ym, m * r * 0.5, 1.4, 0.9);
   for (let i = 0; i <= 4; i++) { const x = x0 + (xL - x0) * i / 4; l.caja('marco', x - 0.012, ym - 0.012, x + 0.012, ym + 0.012, Math.min(m * r, (i + 1) * m * r / 5), m * r + 0.85, 'muebles'); }
 }
 
@@ -288,17 +291,98 @@ function alberca(l, [x1, y1, x2, y2]) {
   for (const [a, b, c, d] of [[x1, y1, x1 + 0.03, y2], [x2 - 0.03, y1, x2, y2], [x1, y1, x2, y1 + 0.03], [x1, y2 - 0.03, x2, y2]]) l.caja('mosaico', a, b, c, d, -0.97, 0, 'pisos');
   for (let i = 0; i < 3; i++) l.caja('mosaico', x1 + 0.03, y2 - 0.03 - (i + 1) * 0.30, x1 + 1.10, y2 - 0.03 - i * 0.30, -0.97, -0.28 - i * 0.22, 'pisos');
   l.caja('agua', x1 + 0.03, y1 + 0.03, x2 - 0.03, y2 - 0.03, -0.97, -0.09, 'agua');
+  for (let x = x1 + 0.7; x < x2 - 0.3; x += 1.4) for (const y of [y1 + 0.032, y2 - 0.045]) l.caja('luz', x - 0.09, y, x + 0.09, y + 0.012, -0.62, -0.50, 'luces');   // luminarias sumergidas
+  l.charco('haloAgua', (x1 + x2) / 2, (y1 + y2) / 2, -0.085, (x2 - x1) / 2 + 0.9, (y2 - y1) / 2 + 0.9);
+  l.charco('haloAgua', (x1 + x2) / 2, (y1 + y2) / 2, -0.96, (x2 - x1) / 2 + 0.2, (y2 - y1) / 2 + 0.2);
   for (const [a, b, c, d] of [[x1 - 0.20, y1 - 0.20, x2 + 0.20, y1], [x1 - 0.20, y2, x2 + 0.20, y2 + 0.20], [x1 - 0.20, y1, x1, y2], [x2, y1, x2 + 0.20, y2]]) l.caja('cantera', a, b, c, d, 0, 0.035, 'pisos');
 }
 
-// Luminarias empotradas en el plafón, una por cada ~3 m² de cuarto
-function luminarias(l, rects, z, paso = 1.75) {
-  for (const [x1, y1, x2, y2] of rects) {
-    const nx = Math.max(1, Math.round((x2 - x1) / paso)), ny = Math.max(1, Math.round((y2 - y1) / paso));
-    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
-      const x = x1 + (i + 0.5) * (x2 - x1) / nx, y = y1 + (j + 0.5) * (y2 - y1) / ny;
-      l.caja('luz', x - 0.065, y - 0.065, x + 0.065, y + 0.065, z - 0.006, z + 0.002, 'luces');
+// ── Iluminación ──────────────────────────────────────────────────────────────
+// Cada lámpara tiene dos mitades: el APARATO (va en el plafón, que cuelga del nivel de arriba)
+// y la LUZ QUE CAE sobre piso y muros (va en su propio nivel, para verla al abrir ese piso).
+const idem = p => p;
+const mapear = f => ([x, y]) => { const r = f([x, y, x, y]); return [r[0], r[1]]; };
+const LUZ = k => k === 'neutro' ? 'luzNeutra' : 'luz', HALO_DE = k => k === 'neutro' ? 'haloNeutro' : 'haloCalido';
+
+function aparatos(l, plan, z, T = idem) {
+  for (const f of plan) {
+    if (f.t === 'foco') for (const p of f.p) { const [x, y] = T(p); l.caja(LUZ(f.k), x - 0.05, y - 0.05, x + 0.05, y + 0.05, z - 0.008, z + 0.002, 'luces'); }
+    else if (f.t === 'riel' || f.t === 'cortinero') {
+      const [x1, y1] = T(f.a), [x2, y2] = T(f.b), g = f.t === 'riel' ? 0.03 : 0.018;
+      l.caja(LUZ(f.k), Math.min(x1, x2) - g, Math.min(y1, y2) - g, Math.max(x1, x2) + g, Math.max(y1, y2) + g, z - 0.008, z + 0.002, 'luces');
     }
+  }
+}
+function caida(l, plan, techo, T = idem) {
+  for (const f of plan) {
+    const h = HALO_DE(f.k);
+    if (f.t === 'foco') for (const p of f.p) { const [x, y] = T(p); l.charco(h, x, y, 0.036, f.r || 1.05); }
+    else if (f.t === 'riel') {
+      const [x1, y1] = T(f.a), [x2, y2] = T(f.b);
+      l.charco(h, (x1 + x2) / 2, (y1 + y2) / 2, 0.036, Math.abs(x2 - x1) / 2 + 1.5, Math.abs(y2 - y1) / 2 + 1.5);
+    } else if (f.t === 'cortinero') l.banio(h, T(f.a), T(f.b), techo - 0.01, 0.35);
+    else if (f.t === 'cortesia') for (const p of f.p) {
+      const [x, y] = T(p);
+      l.caja('luz', x - 0.05, y - 0.05, x + 0.05, y + 0.05, 0.27, 0.32, 'luces'); l.charco(h, x, y, 0.036, 0.75);
+    }
+  }
+}
+// Retícula de focos de un nivel común, cuarto por cuarto
+const planes = new Map();
+function planDe(tipo) {
+  if (planes.has(tipo)) return planes.get(tipo);
+  const R = LUZ_NIVEL[tipo], plan = [...R.extra];
+  for (const c of DATOS[tipo].cuartos) {
+    if (R.sin.includes(c.id)) continue;
+    const [x1, y1, x2, y2] = c.r, nx = Math.max(1, Math.round((x2 - x1) / R.paso)), ny = Math.max(1, Math.round((y2 - y1) / R.paso)), p = [];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) p.push([x1 + (i + 0.5) * (x2 - x1) / nx, y1 + (j + 0.5) * (y2 - y1) / ny]);
+    plan.push({ t: 'foco', p, k: R.neutro.includes(c.id) ? 'neutro' : 'calido', r: R.paso * 0.62 });
+  }
+  planes.set(tipo, plan);
+  return plan;
+}
+// Logia: tres empotrados por vano en el plafón de madera y una tira de LED bajo el pasamanos
+const focosLogia = () => VANOS.flatMap(([a, b]) => [1, 3, 5].map(i => [a + (b - a) * i / 6, 0.56]));
+
+// Fachada de noche: la luz sube rasante por el ladrillo desde el zócalo, y el núcleo se vuelve linterna
+function fachadaLuz(l, tipo, H) {
+  if (tipo === 'estacionamiento' || tipo === 'cubierta') return;
+  const vo = E.volado, [ax1, ay1, ax2, ay2] = E.aleta, zb = -E.losa;
+  if (tipo !== 'rooftop') l.lamina('haloFachada', [0.515, 11.0, zb], [0, P.cy - 11.0, 0], [0, 0, H - zb], HALO.charco, 'halos');   // celosía del núcleo, encendida por dentro
+  if (tipo === 'lobby') {
+    const z0 = 0.95, z1 = H + 1.6;
+    for (const [a, b] of PILAS) {                                         // pilastras del portal
+      l.caja('luz', (a + b) / 2 - 0.06, vo - 0.20, (a + b) / 2 + 0.06, vo - 0.08, 0.0, 0.035, 'luces');
+      l.banio('haloFachada', [a - 0.25, vo - 0.04], [b + (b < P.cx ? 0.25 : 0), vo - 0.04], 0.55, z1);
+    }
+    l.banio('haloFachada', [ax1 - 0.15, ay1 - 0.06], [ax2 + 0.10, ay1 - 0.06], z0, z1 + 1.5);            // torreón de esquina, por el frente
+    for (let i = 0; i < 2; i++) l.banio('haloFachada', [ax1 - 0.05, ay1 + i * 1.55], [ax1 - 0.05, ay1 + (i + 1) * 1.55], z0, z1 + 1.5);   // y por el costado
+    for (let y = ay2 + 0.3; y < 10.6; y += 2.6) {                         // muro lateral: un proyector cada 2.6 m
+      l.caja('luz', MX1 - 0.22, y + 0.94, MX1 - 0.10, y + 1.06, E.terreno + 0.15, E.terreno + 0.19, 'luces');
+      l.banio('haloFachada', [MX1 - 0.05, y], [MX1 - 0.05, y + 2.0], z0, z1);
+    }
+  }
+  if (tipo === 'depto' || tipo === 'amenidades' || tipo === 'parque') {   // torreones: cada cornisa esconde una línea de LED que sube rasante por el ladrillo
+    l.caja('luz', ax1 - 0.035, ay1 + 0.10, ax1 - 0.02, ay2 - 0.10, 0.05, 0.062, 'luces');
+    l.banio('haloFachada', [ax1 - 0.05, ay1 - 0.02], [ax1 - 0.05, ay2 + 0.02], 0.06, H + 0.4);
+    l.banio('haloFachada', [ax1 - 0.10, ay1 - 0.06], [ax2 + 0.10, ay1 - 0.06], 0.06, H + 0.4);
+  }
+  if (tipo === 'depto') {                                                 // logias
+    caida(l, [{ t: 'foco', p: focosLogia(), r: 0.95 }], H);
+    for (const [a, b] of VANOS) {
+      l.caja('luz', a + 0.03, vo + 0.018, b - 0.03, vo + 0.034, 1.075, 1.088, 'luces');
+      l.charco('haloCalido', (a + b) / 2, vo + 0.30, 0.04, (b - a) / 2, 0.42);
+    }
+  }
+  if (tipo === 'parque') {                                                // arquería del remate: luz rasante por dentro de cada arco
+    for (const [a, b] of VANOS) l.banio('haloFachada', [a, vo + F.portal + 0.02], [b, vo + F.portal + 0.02], H - 0.35, 0.6);
+    l.charco('haloCalle', 4.4, 5.6, 0.036, 4.4, 5.6);
+  }
+  if (tipo === 'rooftop') {                                               // pérgola con líneas de LED y luz de piso
+    l.charco('haloCalle', 2.85, 4.2, 0.036, 3.4, 3.8); l.charco('haloCalle', 6.9, 4.4, 0.036, 2.2, 3.6);
+    for (const x of [0.67, 5.13]) l.caja('luz', x - 0.012, 1.45, x + 0.012, 6.90, H - 0.345, H - 0.335, 'luces');
+    for (const x of [1.75, 2.85, 3.95]) for (let y = 1.7; y < 6.8; y += 0.62) l.caja('luz', x - 0.03, y - 0.03, x + 0.03, y + 0.03, H - 0.46, H - 0.39, 'luces');   // guirnalda de focos bajo la pérgola
+    l.caja('luz', MX1 + 0.17, vo + 0.17, P.cx, vo + 0.185, 0.07, 0.085, 'luces'); l.caja('luz', MX1 + 0.17, vo + 0.17, MX1 + 0.185, P.cy, 0.07, 0.085, 'luces');   // tira al pie del pretil
   }
 }
 
@@ -327,6 +411,7 @@ function centro(l, tipo, ctx) {
     for (const [x, y] of [[0.52, 6.97], [16.08, 6.97], [0.52, 2 * P.cy - 7.22], [16.08, 2 * P.cy - 7.22], [0.62, 1.42], [5.06, 1.42], [11.67, 1.42], [16.11, 1.42], [0.62, 2 * P.cy - 1.56], [5.06, 2 * P.cy - 1.56], [11.67, 2 * P.cy - 1.56], [16.11, 2 * P.cy - 1.56]])
       l.caja('marco', x, y, x + 0.14, y + 0.14, 0, H);
     for (const y of [vo - 0.12, 2 * P.cy - vo + 0.12]) l.disco('oro', P.cx, y, -0.62, 0.34, 0.06, 'v', 'fachada', null, 40);   // el sol: marca de la casa
+    for (const y of [vo - 0.16, 2 * P.cy - vo + 0.16]) l.lamina('haloFachada', [P.cx - 1.5, y, -2.12], [3.0, 0, 0], [0, 0, 3.0], HALO.charco, 'halos');   // retroiluminado
   } else if (tipo === 'estacionamiento') {
     losa(l, [0.50, vo, 16.35, 2 * P.cy - vo], huecos, zl, 0, 'concreto');
   } else {                                         // entrepiso acústico: firme flotante, manta y losa
@@ -340,14 +425,13 @@ function centro(l, tipo, ctx) {
     const r = [MX2, f + 0.15, 2 * P.cx - MX2, 2 * P.cy - f - 0.15], z = zl - PISO.camara;
     losa(l, r, huecos, z - PISO.plafon, z, 'plafon');
     losa(l, r, huecos, z + 0.015, z + 0.10, 'lana');
-    const cuartos = abajo === 'depto'
-      ? [...CUADRANTES.flatMap(q => DEPARTAMENTO.cuartos.filter(c => c.id !== 'terraza').map(c => q.f(c.r))), ...NUCLEO.cuartos.map(c => c.r)]
-      : DATOS[abajo].cuartos.map(c => c.r);
-    luminarias(l, cuartos, z - PISO.plafon, abajo === 'depto' ? 1.75 : 2.3);
-    if (tipo !== 'amenidades') {                   // plafón de madera de la logia (o del portal) de abajo
+    if (abajo === 'depto') {
+      for (const q of CUADRANTES) aparatos(l, LUZ_DEPTO, z - PISO.plafon, mapear(q.f));
+      aparatos(l, LUZ_NUCLEO, z - PISO.plafon);
+    } else aparatos(l, planDe(abajo), z - PISO.plafon);
+    if (tipo !== 'amenidades') {                   // plafón de madera de la logia (o del portal) de abajo, con sus empotrados
       for (const T of [r => r, espY]) l.caja('plafonMadera', ...T([MX2, vo + 0.08, 2 * P.cx - MX2, f]), zl - 0.03, zl);
-      const xs = CUADRANTES.slice(0, 2).flatMap(q => VANOS.map(([a, b]) => q.f([(a + b) / 2 - 0.06, 0.50, (a + b) / 2 + 0.06, 0.62])));
-      for (const x of xs) for (const T of [r => r, espY]) l.caja('luz', ...T(x), zl - 0.036, zl - 0.028, 'luces');
+      for (const q of CUADRANTES) aparatos(l, [{ t: 'foco', p: focosLogia() }], zl - 0.03, mapear(q.f));
     }
   }
 
@@ -358,6 +442,7 @@ function centro(l, tipo, ctx) {
     for (const r of [[8.35, f + 0.15, 8.50, 9.24]]) { l.caja('muroInt', ...r, 0, H); l.caja('muroInt', ...espY(r), 0, H); }
     for (const r of [[MX2, 10.94, 5.80, 11.09], [6.70, 10.94, 10.15, 11.09], [11.05, 10.94, 2 * P.cx - MX2, 11.09]]) { l.caja('muroInt', ...r, 0, H); l.caja('muroInt', ...espY(r), 0, H); }
     muros(l, NUCLEO.muros, H); pisos(l, NUCLEO.cuartos); muebles(l, NUCLEO.muebles, ctx);
+    caida(l, LUZ_NUCLEO, ctx.techo);
     return;
   }
 
@@ -368,9 +453,17 @@ function centro(l, tipo, ctx) {
 
   if (tipo === 'estacionamiento') {               // muros de contención y cajones pintados
     for (const r of [[0.50, 0.09, 0.70, 24.60], [16.15, 0.09, 16.35, 24.60], [0.70, 0.09, 16.15, 0.29], [0.70, 24.40, 16.15, 24.60]]) l.caja('concreto', ...r, 0, H);
-    for (const [x1, y1, x2, y2] of D.cajones) { l.caja('linea', x1, y1, x1 + 0.08, y2, 0.012, 0.02, 'pisos'); l.caja('linea', x2 - 0.08, y1, x2, y2, 0.012, 0.02, 'pisos'); }
-    luminarias(l, [[1.2, 2.0, 15.6, 22.6]], H - 0.04, 3.4);
+    for (const [x1, y1, x2, y2] of D.cajones) {                    // rayas a los lados largos del cajón
+      if (x2 - x1 > y2 - y1) { l.caja('pintura', x1, y1 - 0.05, x2, y1 + 0.05, 0.012, 0.02, 'pisos'); l.caja('pintura', x1, y2 - 0.05, x2, y2 + 0.05, 0.012, 0.02, 'pisos'); }
+      else { l.caja('pintura', x1 - 0.05, y1, x1 + 0.05, y2, 0.012, 0.02, 'pisos'); l.caja('pintura', x2 - 0.05, y1, x2 + 0.05, y2, 0.012, 0.02, 'pisos'); }
+    }
+    for (const r of D.andador) l.caja('pinturaVerde', ...r, 0.012, 0.018, 'pisos');
+    aparatos(l, LUZ_ESTACIONAMIENTO, H - 0.05); caida(l, LUZ_ESTACIONAMIENTO, H);
+    for (const [x1, y1, x2, y2] of D.cajones) {                    // número del nivel en una franja de color al fondo de cada cajón
+      const o = x1 < 6; l.caja('pinturaVerde', o ? x1 + 0.005 : x2 - 0.03, y1 + 0.15, o ? x1 + 0.03 : x2 - 0.005, y2 - 0.15, 1.05, 1.45, 'pisos');
+    }
   }
+  if (LUZ_NIVEL[tipo]) caida(l, planDe(tipo), ctx.techo);
   if (tipo === 'lobby') {                         // banqueta: escalinata, rampa y jardineras
     const t = E.terreno, bajar = new THREE.Matrix4().makeTranslation(0, t, 0);
     for (const x of D.exterior) {
@@ -390,12 +483,27 @@ function centro(l, tipo, ctx) {
 // ── Un cuadrante de un nivel ─────────────────────────────────────────────────
 function cuadrante(l, tipo, ctx, id) {
   envolvente(l, tipo, ctx.H);
+  fachadaLuz(l, tipo, ctx.H);
   if (tipo === 'depto') {
     const D = DEPARTAMENTO;
     muros(l, D.muros, ctx.H); pisos(l, D.cuartos); puertas(l, D.puertas, ctx.H);
     muebles(l, [...D.muebles, ...D.variantes[id].muebles], ctx);
+    caida(l, LUZ_DEPTO, ctx.techo);
   } else if (tipo === 'parque') muebles(l, PARQUE.cuadrante, ctx);
   else if (tipo === 'rooftop') muebles(l, ROOFTOP.cuadrante, ctx);
+}
+
+// Cuadros digitales: la obra no es parte del molde, es de quien vive ahí. Por eso no se espeja ni se repite:
+// cada departamento (piso × letra) recibe sus propias portadas de la galería.
+function arte(l, nv) {
+  CUADRANTES.forEach((q, qi) => {
+    const depto = (nv.piso - 1) * 4 + qi;                                // 0 … 43
+    const Mq = new THREE.Matrix4().makeTranslation(q.sx < 0 ? 2 * P.cx : 0, 0, q.sz < 0 ? 2 * P.cy : 0).multiply(new THREE.Matrix4().makeScale(q.sx, 1, q.sz));
+    [...DEPARTAMENTO.muebles, ...DEPARTAMENTO.variantes[q.id].muebles].filter(m => m.t === 'cuadro').forEach((m, j) => {
+      const { M, L } = colocar(m), z0 = m.z0 || 1.25, z1 = m.z1 || 1.95;
+      l.lamina('arte', [0.05, 0.034, z0 + 0.05], [L - 0.10, 0, 0], [0, 0, z1 - z0 - 0.10], galeria(depto * 13 + 5 + j * 19), 'muebles', M.premultiply(Mq));
+    });
+  });
 }
 
 // ── Mallas ───────────────────────────────────────────────────────────────────
@@ -409,9 +517,10 @@ export function instanciar(g, partes, mats) {
       o.updateMatrix();
       if (tapa) o.visible = false;
       else {
+        if (mat.userData.halo) { o.userData.halo = true; o.renderOrder = 1; }
         o.castShadow = !mat.transparent && p.capa !== 'pisos' && p.capa !== 'luces';
         o.receiveShadow = !mat.transparent && p.capa !== 'luces';
-        if (mat.transparent) o.renderOrder = 2;
+        if (mat.transparent && !mat.userData.halo) o.renderOrder = 2;
       }
       g.add(o);
     };
@@ -446,7 +555,7 @@ export function construir(mats) {
     });
     instanciar(g, partes, mats);
 
-    if (nv.tipo === 'depto') { const l = new Lote(); celosias(l, nv); instanciar(g, l.mallas(), mats); }
+    if (nv.tipo === 'depto') { const l = new Lote(); celosias(l, nv); arte(l, nv); instanciar(g, l.mallas(), mats); }
     raiz.add(g);
   });
   for (const l of lotes.values()) for (const lista of l.partes.values()) lista.forEach(x => x.dispose());

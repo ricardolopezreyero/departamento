@@ -11,18 +11,30 @@ import { ENTORNO } from '../datos/entorno.js';
 
 export function construirEntorno(mats) {
   const l = new Lote(), D = ENTORNO, capa = 'entorno';
+  // Calles: asfalto, raya central discontinua (se interrumpe en los cruces) y banquetas alrededor de cada manzana
+  const dentro = (x, y, r, m = 0) => x > r[0] - m && x < r[2] + m && y > r[1] - m && y < r[3] + m;
+  for (const c of D.calles) {
+    l.caja('asfalto', ...c.r, 0, 0.02, capa);
+    const [x1, y1, x2, y2] = c.r, enX = c.eje === 'x', m = enX ? (y1 + y2) / 2 : (x1 + x2) / 2;
+    for (let t = -170; t < 170; t += 5) {
+      const px = enX ? t + 1.2 : m, py = enX ? m : t + 1.2;
+      if (D.calles.some(o => o !== c && dentro(px, py, o.r, 2.5))) continue;
+      if (enX) l.caja('pintura', t, m - 0.06, t + 2.4, m + 0.06, 0.02, 0.028, capa); else l.caja('pintura', m - 0.06, t, m + 0.06, t + 2.4, 0.02, 0.028, capa);
+    }
+  }
+  for (const [x1, y1, x2, y2] of D.manzanas) {
+    const b = 2;
+    for (const r of [[x1 - b, y1 - b, x2 + b, y1], [x1 - b, y2, x2 + b, y2 + b], [x1 - b, y1, x1, y2], [x2, y1, x2 + b, y2]]) l.caja('adoquin', ...r, 0, 0.15, capa);
+  }
   for (const s of D.superficies) l.caja(s.mat, ...s.r, 0, s.h, capa);
-
-  // Calle: guarnición y raya discontinua
-  const calle = D.superficies[0].r, ym = (calle[1] + calle[3]) / 2;
-  l.caja('cantera', calle[0], calle[3] - 0.18, calle[2], calle[3], 0, 0.16, capa);
-  for (let x = calle[0] + 1; x < calle[2] - 2; x += 4.5) l.caja('linea', x, ym - 0.06, x + 2.2, ym + 0.06, 0.02, 0.028, capa);
+  { const [x, y] = D.parque.centro; l.cilindro('adoquin', x, y, D.parque.plaza, 0, 0.14, capa, null, 36); }
 
   // Barda de ladrillo con remate de cantera
   for (const [x1, y1, x2, y2] of D.barda.tramos) {
     l.caja('ladrillo', x1, y1, x2, y2, 0, D.barda.alto, capa);
     l.caja('cantera', x1 - 0.04, y1 - 0.04, x2 + 0.04, y2 + 0.04, D.barda.alto, D.barda.alto + 0.08, capa);
     l.caja('basalto', x1 - 0.02, y1 - 0.02, x2 + 0.02, y2 + 0.02, 0, 0.30, capa);
+    if (y1 < 1 && y2 < 1) l.banio('haloFachada', [x1, y1 - 0.03], [x2, y1 - 0.03], 0.30, D.barda.alto + 0.6);                       // el frente de la barda, bañado desde el piso
   }
   for (const s of D.setos) PIEZAS.seto(l.pluma(colocar({ r: s.r }).M, capa), s.r[2] - s.r[0], s.r[3] - s.r[1], s);
 
@@ -32,6 +44,9 @@ export function construirEntorno(mats) {
     for (const r of [[x1, y1, x2, y1 + b], [x1, y2 - b, x2, y2], [x1, y1 + b, x1 + b, y2 - b], [x2 - b, y1 + b, x2, y2 - b]]) l.caja('cantera', ...r, 0, h, capa);
     l.caja('basalto', x1 + b, y1 + b, x2 - b, y2 - b, 0.15, 0.20, capa);
     l.caja('espejoAgua', x1 + b, y1 + b, x2 - b, y2 - b, 0.20, 0.38, 'agua');
+    l.caja('luz', x1 + b, y1 + b, x2 - b, y1 + b + 0.02, 0.24, 0.30, 'luces'); l.caja('luz', x1 + b, y2 - b - 0.02, x2 - b, y2 - b, 0.24, 0.30, 'luces');   // líneas sumergidas
+    l.charco('haloAgua', (x1 + x2) / 2, (y1 + y2) / 2, 0.39, (x2 - x1) / 2 + 0.8, (y2 - y1) / 2 + 0.8);
+    l.charco('haloCalle', (x1 + x2) / 2, (y1 + y2) / 2, 0.17, (x2 - x1) / 2 + 1.6, (y2 - y1) / 2 + 1.6);                                                  // tira bajo el brocal
     const n = Math.max(2, Math.round((x2 - x1) / 2.6));
     for (let i = 0; i < n; i++) {
       const x = x1 + (i + 0.5) * (x2 - x1) / n, y = (y1 + y2) / 2;
