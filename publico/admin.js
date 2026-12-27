@@ -36,5 +36,5 @@ V.addEventListener('click', async (e) => {
 });
 try {
   datos = await pide('admin/solicitudes');
-  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['anuncios', 'Anuncios', 'anuncios'], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
+  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['anuncios', 'Anuncios', 'anuncios'], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
 } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); else V.innerHTML = `<h1>No pudimos abrir el tablero</h1><p class="bajo">${esc(e.message)}</p>`; }

@@ -32,14 +32,17 @@ const $ = (s) => document.querySelector(s), motivo = document.body.dataset.motiv
 const T = {
   ingreso: ['Mira cómo va tu solicitud', 'Entra con tu cuenta de Google. Ahí están tu solicitud, el brochure, las fotos y las amenidades.'],
   admin: ['Ingreso admin', 'Solicitudes, anuncios y el modelo 3D del edificio.'],
+  inversionista: ['Inversionista', 'La propuesta es privada. Entra con la cuenta de Google del correo al que te invitamos.'],
+  sininvitacion: ['Esta cuenta no tiene invitación', 'Entra con el correo al que te invitamos, o pide que agreguen este.'],
   sinacceso: ['Esta cuenta no es de administrador', 'Con ella puedes ver tu solicitud, el brochure, las fotos y las amenidades.'],
 }[motivo] || ['Ingreso', ''];
 $('#t').textContent = T[0]; $('#d').textContent = T[1];
-if (motivo === 'admin') $('#v').parentElement.hidden = true;
-if (motivo === 'sinacceso') { $('.entra').hidden = true; $('#otra').hidden = false; $('#v').textContent = 'Ir a mi solicitud'; $('#v').href = '/ingreso'; $('#otra').onclick = async () => { await pide('salir', {}).catch(() => {}); window.LoginCT?.entrar(true); }; }
+const fuera = motivo.startsWith('sin');
+if (motivo === 'admin' || motivo === 'inversionista') $('#v').parentElement.hidden = true;
+if (fuera) { $('.entra').hidden = true; $('#otra').hidden = false; $('#v').textContent = 'Ir a mi solicitud'; $('#v').href = '/ingreso'; $('#otra').onclick = async () => { await pide('salir', {}).catch(() => {}); window.LoginCT?.entrar(true); }; }
 let yendo = false;
 async function pasar() {
-  if (yendo || motivo === 'sinacceso' || !window.LoginCT?.quien()) return; yendo = true;
+  if (yendo || fuera || !window.LoginCT?.quien()) return; yendo = true;
   try {
     let clave; try { clave = localStorage.di_clave; } catch {}
     await pide('sesion', { pase: LoginCT.pase(), clave });

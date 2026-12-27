@@ -9,6 +9,7 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 |---|---|---|
 | `/` | Todos | La página de venta y el pre registro |
 | `/ingreso` | Quien entra con Google | Su solicitud, brochure, fotos y amenidades. Lo demás se ve cerrado |
+| `/inversionista` | Inversionista invitado y administrador | La propuesta, los 120 meses y las cuentas. El administrador también mueve los números y da acceso |
 | `/admin` | Administrador | Solicitudes y los 12 anuncios, con texto, liga y descarga |
 | `/molde` | Administrador | El modelo 3D completo |
 
@@ -87,6 +88,16 @@ parque, rooftop y estacionamiento sacados directamente de las líneas de los pla
 | L | 0.00 | Lobby: recepción, tienda, café, repartidores |
 | −1 a −6 | −3.53 a −19.53 | Estacionamiento: 8 cajones por nivel, 48 en total |
 | C | −23.23 | Cisterna y cuarto de bombas (media planta, al fondo) |
+
+## Inversionista
+
+`/inversionista` hace la cuenta mes por mes desde que abre el edificio: renta cobrada menos gastos es la utilidad, y se reparte
+entre inversionista y operador. Sigue calculando hasta encontrar el mes en que se paga la inversión, aunque pase de 120.
+
+- **Aquí solo están las fórmulas** (`publico/inversion/corrida.js`). Los montos viven en KV (`ACCESO`, llave `inversion`), porque el repo es público.
+- **Ajustar números** (solo administrador): cambia renta, inversión, reparto, sueldos y gastos con el resultado a la vista, y dice qué renta o qué inversión haría falta para pagarse en 10, 15 y 20 años. Nada se publica hasta guardar.
+- **Accesos** (solo administrador): agrega o quita correos. Se guardan en KV como `rol:<correo>` = `inversionista`; un cambio puede tardar un minuto.
+- El mes de garantía no es ingreso: se devuelve. El operador solo cobra si hay utilidad. La recuperación del IVA de la obra supone que la renta amueblada causa IVA; lo confirma un fiscalista.
 
 ## La fachada: «Portales»
 
