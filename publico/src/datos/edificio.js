@@ -37,6 +37,7 @@ export const E = {
   // Programa
   pisos: 11,            // 11 pisos × 4 departamentos = 44
   sotanos: 6,           // 6 niveles × 8 cajones = 48 (uno por departamento y 4 de visitas)
+  hCisterna: 3.70,      // nivel de cisterna y cuarto de bombas, bajo el último estacionamiento
 
   // Envolvente (un cuadrante; los otros tres son espejo)
   aleta: [0.00, 0.09, 0.50, 3.19],        // torreón de esquina (ladrillo, toda la altura)
@@ -66,6 +67,8 @@ export const E = {
 // Niveles de abajo hacia arriba. `y0` es el piso terminado, `h` el piso a piso.
 export function niveles(e = E) {
   const n = [];
+  n.push({ id: 'CT', etiqueta: 'C', tipo: 'cisterna', y0: -e.entrepiso * e.sotanos - e.hCisterna, h: e.hCisterna,
+    nombre: 'Cisterna y bombas', nota: '250 m³ en tres celdas · agua suavizada' });
   for (let k = e.sotanos; k >= 1; k--) {
     n.push({ id: 'E' + k, etiqueta: '−' + k, tipo: 'estacionamiento', y0: -e.entrepiso * k, h: e.entrepiso,
       nombre: 'Estacionamiento ' + 'ABCDEFGH'[k - 1], nota: k === 1 ? '8 cajones · visitas y carga' : '8 cajones · cargador en cada uno' });

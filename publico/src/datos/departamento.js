@@ -17,14 +17,14 @@ export const DEPARTAMENTO = {
     { id: 'terraza',  nombre: 'Terraza',              r: [0.65, 0.19, 8.35, 1.04],  piso: 'deck' },
     { id: 'hab2',     nombre: 'Habitación principal', r: [0.65, 1.19, 4.39, 4.34],  piso: 'madera' },
     { id: 'vest2',    nombre: 'Vestidor',             r: [0.65, 4.45, 2.29, 6.02],  piso: 'madera' },
-    { id: 'bano2',    nombre: 'Baño',                 r: [2.40, 4.45, 4.39, 6.02],  piso: 'azulejo' },
+    { id: 'bano2',    nombre: 'Baño',                 r: [2.40, 4.45, 4.39, 5.92],  piso: 'azulejo' },
     { id: 'vest1',    nombre: 'Vestidor',             r: [0.65, 6.12, 2.29, 7.69],  piso: 'madera' },
-    { id: 'bano1',    nombre: 'Baño',                 r: [2.40, 6.12, 4.39, 7.69],  piso: 'azulejo' },
+    { id: 'bano1',    nombre: 'Baño',                 r: [2.40, 6.22, 4.39, 7.69],  piso: 'azulejo' },
     { id: 'hab1',     nombre: 'Habitación multiusos', r: [0.65, 7.79, 4.39, 10.94], piso: 'madera' },
     { id: 'cocina',   nombre: 'Cocina y comedor',     r: [4.50, 1.19, 8.35, 4.40],  piso: 'madera' },
     { id: 'sala',     nombre: 'Sala de estar',        r: [4.50, 4.40, 8.35, 8.09],  piso: 'madera' },
     { id: 'paso',     nombre: 'Vestíbulo',            r: [4.50, 8.09, 6.82, 9.24],  piso: 'madera' },
-    { id: 'lavado',   nombre: 'Lavandería',           r: [6.82, 8.14, 8.35, 9.14],  piso: 'azulejo' },
+    { id: 'lavado',   nombre: 'Lavandería',           r: [6.82, 8.14, 8.35, 9.14],  piso: 'azulejo', nota: 'Aquí está el colector: una llave por cada mueble del departamento' },
     { id: 'wc',       nombre: 'Medio baño',           r: [4.50, 9.34, 5.69, 10.94], piso: 'azulejo' },
     { id: 'lobby',    nombre: 'Lobby privado',        r: [5.80, 9.34, 7.37, 10.94], piso: 'piedra', nota: 'El elevador abre directo aquí' },
   ],
@@ -33,9 +33,13 @@ export const DEPARTAMENTO = {
   muros: [
     [4.39, 1.19, 4.50, 3.53], [4.39, 4.34, 4.50, 7.79],    // eje recámaras | estancia
     [4.39, 8.61, 4.50, 10.94],
-    [4.50, 6.96, 4.81, 7.79],                              // ducto
+    [4.50, 6.96, 4.81, 7.79],                              // ducto de extracción de aire de los baños
     [0.65, 4.34, 1.50, 4.45], [2.32, 4.34, 4.39, 4.45],    // habitación principal | vestidor y baño
-    [0.65, 6.02, 4.39, 6.12],                              // entre los dos baños
+    [0.65, 6.02, 2.40, 6.12],                              // entre los dos vestidores
+    [2.40, 5.92, 4.39, 6.22],                              // MURO TÉCNICO de 30 cm entre los dos baños: adentro van bajante, ventilación y tanques de WC
+    [4.50, 10.40, 4.75, 10.94],                            // ducto del medio baño (esquina contra el núcleo)
+    [8.10, 1.19, 8.15, 1.90], [8.15, 1.85, 8.35, 1.90],    // ducto de la cocina, al final de la barra (no toca el muro del vecino)
+    [7.55, 8.79, 8.35, 8.84], [7.55, 8.84, 7.60, 9.14],    // ducto de servicio, pegado al fondo del elevador
     [2.29, 5.27, 2.40, 6.86],                              // vestidor | baño
     [0.65, 7.69, 1.50, 7.79], [2.32, 7.69, 4.39, 7.79],    // vestidor y baño | habitación multiusos
     [6.82, 8.09, 8.35, 8.14], [6.77, 9.14, 8.35, 9.24],    // clóset de lavado
@@ -49,8 +53,8 @@ export const DEPARTAMENTO = {
     { r: [4.39, 7.79, 4.50, 8.61], hoja: [3.58, 7.79, 4.39, 7.83] },                       // habitación multiusos
     { r: [1.50, 4.34, 2.32, 4.45], hoja: [0.72, 4.46, 1.52, 4.49] },                       // vestidor (corrediza)
     { r: [1.50, 7.69, 2.32, 7.79], hoja: [0.72, 7.65, 1.52, 7.68] },
-    { r: [2.29, 4.45, 2.40, 5.27], hoja: [2.41, 5.25, 2.44, 6.00] },                       // baño (corrediza)
-    { r: [2.29, 6.86, 2.40, 7.69], hoja: [2.41, 6.14, 2.44, 6.88] },
+    { r: [2.29, 4.45, 2.40, 5.27], hoja: [2.41, 5.20, 2.44, 5.90] },                       // baño (corrediza)
+    { r: [2.29, 6.86, 2.40, 7.69], hoja: [2.41, 6.24, 2.44, 6.92] },
     { r: [4.50, 9.24, 5.26, 9.34], hoja: [4.50, 8.49, 4.54, 9.24] },                       // medio baño
     { r: [5.69, 9.24, 6.76, 9.34], hoja: [5.69, 8.72, 5.73, 9.24], hoja2: [6.72, 8.72, 6.76, 9.24] },  // doble a lobby privado
     { r: [5.80, 10.94, 6.70, 11.09], hoja: [6.66, 11.09, 6.70, 11.98] },                    // salida al corredor
@@ -65,8 +69,8 @@ export const DEPARTAMENTO = {
     { t: 'camastro',  c: [3.72, 0.64], tam: [0.70, 0.62], rot: -20 },
     { t: 'camastro',  c: [5.33, 0.64], tam: [0.70, 0.62], rot: 20 },
     { t: 'mesaRedonda', c: [6.53, 0.64], tam: [0.56, 0.56] },
-    { t: 'bebedero',  r: [7.09, 0.22, 7.48, 0.50], cara: 'N' },
-    { t: 'maceta',    c: [7.92, 0.62], tam: [0.42, 0.42] },
+    { t: 'maceta',    c: [7.30, 0.62], tam: [0.42, 0.42] },
+    { t: 'bebedero',  r: [7.74, 0.24, 8.13, 0.52], cara: 'N' },                             // pegado a la pilastra: por ahí le llega el agua
 
     // Habitación principal
     { t: 'cama',        r: [0.68, 2.04, 2.58, 3.54], cara: 'O' },
@@ -78,21 +82,22 @@ export const DEPARTAMENTO = {
     { t: 'cortina',     r: [0.70, 1.19, 4.34, 1.30], cara: 'N' },
     { t: 'cuadro',      r: [0.65, 2.20, 0.70, 3.38], cara: 'O', z0: 1.38, z1: 2.10 },
 
-    // Vestidores y baños (suite por habitación: recámara → vestidor → baño)
+    // Vestidores y baños (suite por habitación: recámara → vestidor → baño).
+    // Los seis muebles de los dos baños cuelgan del mismo muro técnico: lavabo, WC suspendido y regadera con desagüe en el muro.
     { t: 'closet',   r: [0.67, 4.47, 2.27, 4.87], cara: 'N' },
     { t: 'closet',   r: [0.67, 5.60, 2.27, 6.00], cara: 'S' },
-    { t: 'regadera', r: [3.62, 4.47, 4.37, 5.98], cara: 'E' },
-    { t: 'lavabo',   r: [2.44, 5.52, 3.08, 6.00], cara: 'S' },
-    { t: 'wc',       r: [3.14, 5.36, 3.52, 6.00], cara: 'S' },
+    { t: 'regadera', r: [3.62, 4.47, 4.37, 5.90], cara: 'E', canal: 'fin' },
+    { t: 'lavabo',   r: [2.44, 5.42, 3.08, 5.90], cara: 'S' },
+    { t: 'wc',       r: [3.14, 5.34, 3.52, 5.90], cara: 'S', suspendido: true },
     { t: 'closet',   r: [0.67, 6.14, 2.27, 6.54], cara: 'N' },
     { t: 'closet',   r: [0.67, 7.27, 2.27, 7.67], cara: 'S' },
-    { t: 'regadera', r: [3.62, 6.16, 4.37, 7.67], cara: 'E' },
-    { t: 'lavabo',   r: [2.44, 6.14, 3.08, 6.62], cara: 'N' },
-    { t: 'wc',       r: [3.14, 6.14, 3.52, 6.78], cara: 'N' },
+    { t: 'regadera', r: [3.62, 6.24, 4.37, 7.67], cara: 'E', canal: 'ini' },
+    { t: 'lavabo',   r: [2.44, 6.24, 3.08, 6.72], cara: 'N' },
+    { t: 'wc',       r: [3.14, 6.24, 3.52, 6.80], cara: 'N', suspendido: true },
 
     // Cocina y comedor
     { t: 'alacena',  r: [4.50, 1.20, 4.82, 3.44], cara: 'O' },
-    { t: 'cocina',   r: [5.77, 1.20, 8.35, 1.86], cara: 'N' },
+    { t: 'cocina',   r: [5.77, 1.20, 8.10, 1.86], cara: 'N' },
     { t: 'isla',     r: [6.17, 2.89, 8.35, 3.79], cara: 'N' },
 
     // Sala
@@ -108,9 +113,11 @@ export const DEPARTAMENTO = {
     { t: 'lamparaPie', c: [8.12, 4.84], tam: [0.30, 0.30] },
 
     // Servicios
-    { t: 'lavadoras', r: [7.70, 8.22, 8.33, 8.86], cara: 'E' },
-    { t: 'lavabo',    r: [5.22, 9.46, 5.67, 9.98], cara: 'E' },
-    { t: 'wc',        r: [5.05, 10.26, 5.67, 10.66], cara: 'E' },
+    { t: 'lavadoras', r: [7.70, 8.14, 8.33, 8.78], cara: 'E' },
+    { t: 'colector',  r: [6.86, 9.02, 7.50, 9.14], cara: 'S' },                             // llaves de todo el departamento, a la mano
+    { t: 'lavabo',    r: [4.52, 9.90, 4.92, 10.38], cara: 'O' },
+    { t: 'premuro',   r: [4.75, 10.79, 5.69, 10.94], cara: 'S' },                           // media altura: esconde el tanque y el desagüe del WC
+    { t: 'wc',        r: [5.11, 10.23, 5.49, 10.79], cara: 'S', suspendido: true },
     { t: 'consola',   r: [5.82, 9.55, 6.10, 10.70], cara: 'O' },
     { t: 'cuadro',    r: [6.80, 10.88, 7.30, 10.94], cara: 'S', z0: 1.10, z1: 2.05 },                      // lobby privado: lo primero que ves al llegar
   ],
@@ -157,16 +164,18 @@ export const NUCLEO = {
   cuartos: [
     { id: 'corredor', nombre: 'Corredor',         r: [5.80, 11.09, 11.05, 13.59], piso: 'piedra' },
     { id: 'bicis',    nombre: 'Biciparqueaderos', r: [0.80, 11.09, 4.15, 13.59],  piso: 'concreto' },
-    { id: 'aseo',     nombre: 'Tanque y aseo',    r: [4.20, 11.94, 5.69, 13.59],  piso: 'azulejo' },
+    { id: 'aseo',     nombre: 'Medidores y aseo', r: [4.20, 11.94, 5.69, 13.59],  piso: 'azulejo', nota: 'Una reductora y cuatro medidores por piso: cada departamento se cierra desde aquí, sin entrar' },
     { id: 'esc',      nombre: 'Escalera',         r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
   ],
   muros: [
     [4.15, 11.86, 4.20, 13.59], [4.76, 11.89, 5.74, 11.94], [5.69, 11.94, 5.80, 13.59],
     [0.80, 12.64, 1.55, 12.69], [1.50, 12.69, 1.55, 13.59],     // shut de basura
+    [4.20, 12.85, 4.85, 12.90], [4.80, 12.90, 4.85, 13.59],     // ducto del núcleo: columnas de agua, drenaje y ventilación
   ],
   muebles: [
     { t: 'bicis',   r: [1.70, 12.70, 4.10, 13.55], cara: 'S' },
-    { t: 'tarja',   r: [4.25, 13.00, 4.75, 13.55], cara: 'S' },
+    { t: 'tarja',   r: [5.05, 13.02, 5.55, 13.57], cara: 'S' },
+    { t: 'medidores', r: [4.20, 12.05, 4.34, 12.85], cara: 'O' },
     { t: 'extintor', r: [8.20, 11.10, 8.60, 11.25], cara: 'N' },
   ],
 };

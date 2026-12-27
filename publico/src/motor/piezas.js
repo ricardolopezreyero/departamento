@@ -170,10 +170,11 @@ export const PIEZAS = {
   },
 
   // ── Baño ──────────────────────────────────────────────────────────────────
-  regadera(p, L, D) {
+  regadera(p, L, D, m) {
     p.c('piedra', 0, 0, L, D, 0.0, 0.03);
     p.c('azulejo', 0, 0, L, 0.012, 0.03, 2.30);                        // lambrín al fondo
-    p.c('negro', L / 2 - 0.30, D / 2 - 0.035, L / 2 + 0.30, D / 2 + 0.035, 0.03, 0.034);   // coladera lineal
+    if (m && m.canal) { const u = m.canal === 'fin' ? L - 0.075 : 0.012; p.c('inox', u, 0.10, u + 0.063, D - 0.10, 0.03, 0.036); p.c('negro', u + 0.012, 0.12, u + 0.051, D - 0.12, 0.034, 0.038); }   // canal contra el muro técnico: el agua se va por el muro, no por la losa
+    else p.c('negro', L / 2 - 0.30, D / 2 - 0.035, L / 2 + 0.30, D / 2 + 0.035, 0.03, 0.034);   // coladera lineal
     p.c('vidrio', 0, D - 0.015, L * 0.62, D - 0.005, 0.03, 2.05);
     p.c('marco', 0, D - 0.02, L * 0.62, D, 2.05, 2.08); p.c('marco', L * 0.62 - 0.02, D - 0.02, L * 0.62, D, 0.03, 2.05);
     p.c('marco', L / 2 - 0.012, 0.012, L / 2 + 0.012, 0.04, 1.0, 2.18);
@@ -201,7 +202,15 @@ export const PIEZAS = {
     p.capa('luces').c('luz', 0.03, D - 0.045, L - 0.03, D - 0.03, 0.30, 0.315); p.charco('haloCalido', L / 2, D, 0.03, L / 2 + 0.1, 0.35);   // mueble flotado
     p.c('tela', L - 0.14, D - 0.02, L - 0.02, D + 0.01, 0.42, 0.78);   // toalla de manos
   },
-  wc(p, L, D) {
+  wc(p, L, D, m) {
+    if (m && m.suspendido) {                                          // colgado: el tanque va dentro del muro y el piso queda libre para limpiar
+      p.c('blanco', L / 2 - 0.17, 0, L / 2 + 0.17, D - 0.19, 0.10, 0.41);
+      p.cil('blanco', L / 2, D - 0.19, 0.17, 0.10, 0.41, 12);
+      p.cil('cuarzo', L / 2, D - 0.22, 0.18, 0.41, 0.435, 12);
+      p.c('inox', L / 2 - 0.12, 0, L / 2 + 0.12, 0.012, 0.98, 1.13);   // placa de descarga: por aquí se le da servicio al tanque
+      p.cil('marco', L / 2 + 0.30, 0.05, 0.05, 0.62, 0.74, 10);
+      return;
+    }
     p.c('blanco', L / 2 - 0.19, 0, L / 2 + 0.19, 0.17, 0.38, 0.82);
     p.c('marco', L / 2 - 0.04, 0.06, L / 2 + 0.04, 0.11, 0.82, 0.83);
     p.c('blanco', L / 2 - 0.16, 0.15, L / 2 + 0.16, D - 0.20, 0.06, 0.40);
@@ -242,9 +251,9 @@ export const PIEZAS = {
     p.c('inox', 0.35, 0.14, 1.12, D - 0.12, 0.895, 0.906);     // tarja doble
     p.c('negro', 0.37, 0.16, 0.72, D - 0.14, 0.900, 0.908); p.c('negro', 0.75, 0.16, 1.10, D - 0.14, 0.900, 0.908);
     p.c('marco', 0.725, 0.06, 0.745, 0.085, 0.90, 1.20); p.c('marco', 0.725, 0.06, 0.745, 0.26, 1.18, 1.20);
-    p.c('inox', 1.25, D - 0.035, 1.85, D - 0.02, 0.13, 0.85);  // lavavajillas
-    p.cil('inox', 1.45, 0.22, 0.075, 0.90, 1.08, 14, 0.06); p.cil('negro', 1.45, 0.22, 0.03, 1.08, 1.11, 8);   // hervidor
-    p.c('roble', 1.62, 0.10, 1.90, 0.14, 0.90, 1.18);          // tabla de picar recargada
+    p.c('inox', b - 0.62, D - 0.035, b - 0.02, D - 0.02, 0.13, 0.85);  // lavavajillas
+    p.cil('inox', b - 0.50, 0.22, 0.075, 0.90, 1.08, 14, 0.06); p.cil('negro', b - 0.50, 0.22, 0.03, 1.08, 1.11, 8);   // hervidor
+    p.c('roble', b - 0.33, 0.10, b - 0.05, 0.14, 0.90, 1.18);  // tabla de picar recargada
     for (let i = 0; i < 3; i++) p.cil(['telaVerde', 'cantera', 'telaTerra'][i], 0.10 + i * 0.09, 0.14, 0.035, 0.90, 1.02 + i * 0.03, 10);   // frascos
     p.c('inox', b + 0.01, 0, L, D + 0.04, 0, 1.92);            // refrigerador
     p.c('negro', b + 0.30, D + 0.04, b + 0.315, D + 0.05, 0.10, 1.90);
@@ -271,8 +280,8 @@ export const PIEZAS = {
       p.disco('pantalla', L / 2, D + 0.012, z + 0.40, 0.155, 0.02, 'v');
       p.c('pantalla', 0.06, D, L - 0.06, D + 0.008, z + 0.72, z + 0.80);
     }
-    p.c('roble', -0.72, 0, -0.04, D, 1.75, 1.78);                      // repisa con canastos
-    p.c('tela', -0.66, 0.08, -0.38, D - 0.08, 1.78, 1.98); p.c('telaGris', -0.34, 0.08, -0.08, D - 0.08, 1.78, 1.95);
+    p.c('roble', 0, 0, L, D, 1.76, 1.79);                              // repisa con canastos, encima de la torre
+    p.c('tela', 0.04, 0.08, L / 2 - 0.02, D - 0.08, 1.79, 1.99); p.c('telaGris', L / 2 + 0.02, 0.08, L - 0.04, D - 0.08, 1.79, 1.96);
   },
 
   // ── Estancia ──────────────────────────────────────────────────────────────
@@ -663,6 +672,87 @@ export const PIEZAS = {
       p.c('negro', u - 0.06, 0.44, u + 0.06, 0.60, 0.82, 0.86);
     }
   },
+  // ── Instalaciones: lo que se ve de ellas dentro del departamento y del núcleo ──
+  premuro(p, L, D) {                                                   // murete técnico a media altura, con repisa
+    p.c('muroInt', 0, 0, L, D, 0, 1.15); p.c('cuarzo', -0.005, 0, L + 0.005, D + 0.012, 1.15, 1.18);
+    p.capa('luces').c('luz', 0.04, D + 0.004, L - 0.04, D + 0.012, 1.135, 1.15);
+    p.charco('haloCalido', L / 2, D + 0.25, 0.03, L / 2, 0.40);
+  },
+  colector(p, L, D) {                                                  // gabinete del departamento: una llave por mueble, fría abajo y caliente arriba
+    const q = p.capa('equipos');
+    q.c('blanco', 0, 0, L, 0.015, 0.92, 1.58); q.c('inox', -0.012, 0, 0, D, 0.92, 1.58); q.c('inox', L, 0, L + 0.012, D, 0.92, 1.58);
+    q.c('inox', -0.012, 0, L + 0.012, D, 1.58, 1.592); q.c('inox', -0.012, 0, L + 0.012, D, 0.908, 0.92);
+    q.disco('aguaFria', L / 2, D * 0.5, 1.10, 0.022, L - 0.10, 'u', 8); q.disco('aguaCaliente', L / 2, D * 0.5, 1.38, 0.022, L - 0.10, 'u', 8);
+    for (let i = 0; i < 6; i++) { const u = 0.09 + i * (L - 0.18) / 5; q.cil('aguaFria', u, D * 0.5, 0.014, 1.10, 1.24, 6); if (i % 3 !== 1) q.cil('aguaCaliente', u + 0.03, D * 0.5, 0.014, 1.38, 1.52, 6); }
+  },
+  medidores(p, L, D) {                                                 // nicho del piso: reductora de presión y un medidor de fría y otro de caliente por departamento
+    const q = p.capa('equipos');
+    q.c('blanco', 0, 0, L, 0.012, 0.55, 2.05);
+    q.disco('aguaFria', L / 2, D * 0.55, 1.70, 0.028, L - 0.06, 'u', 8); q.disco('aguaCaliente', L / 2, D * 0.55, 1.90, 0.024, L - 0.06, 'u', 8);
+    q.cil('inox', L - 0.07, D * 0.55, 0.045, 1.62, 1.78, 10); q.cil('inox', L - 0.07, D * 0.55, 0.04, 1.83, 1.97, 10);            // reductoras
+    for (let i = 0; i < 4; i++) { const u = 0.09 + i * 0.16;
+      q.cil('aguaFria', u, D * 0.55, 0.012, 1.30, 1.70, 6); q.disco('equipoAzul', u, D * 0.55, 1.38, 0.04, 0.05, 'v', 10);
+      q.cil('aguaCaliente', u + 0.06, D * 0.55, 0.012, 1.05, 1.90, 6); q.disco('fuego', u + 0.06, D * 0.55, 1.13, 0.04, 0.05, 'v', 10); }
+  },
+
+  // ── Cuarto de bombas y azotea técnica ─────────────────────────────────────
+  hidro(p, L, D) {                                                     // equipo de presión: tres bombas verticales con variador (dos trabajan, una descansa)
+    const q = p.capa('equipos');
+    q.c('negro', 0, 0.10, L, D - 0.10, 0.03, 0.11);
+    for (let i = 0; i < 3; i++) { const u = 0.45 + i * 0.62;
+      q.cil('inox', u, D / 2, 0.10, 0.11, 0.80, 12); q.cil('equipoAzul', u, D / 2, 0.13, 0.80, 1.30, 12); q.cil('negro', u, D / 2, 0.14, 1.30, 1.34, 12); }
+    q.disco('inox', 1.07, 0.20, 0.40, 0.06, 1.90, 'u', 10); q.disco('inox', 1.07, D - 0.20, 0.60, 0.05, 1.90, 'u', 10);            // cabezales de succión y descarga
+    for (let i = 0; i < 3; i++) { const u = 0.45 + i * 0.62; q.disco('inox', u, D / 2 - 0.17, 0.40, 0.035, 0.30, 'v', 8); q.disco('inox', u, D / 2 + 0.17, 0.60, 0.03, 0.30, 'v', 8); }
+    q.cil('equipoAzul', L - 0.80, D / 2, 0.24, 0.11, 1.22, 14); q.cil('equipoAzul', L - 0.80, D / 2, 0.24, 1.22, 1.34, 14, 0.09);   // tanque de membrana
+    q.c('equipo', L - 0.38, 0.14, L - 0.04, 0.42, 0.65, 1.80); q.c('pantalla', L - 0.31, 0.42, L - 0.11, 0.43, 1.40, 1.62);        // tablero con variadores
+    p.capa('luces').c('luzVerde', L - 0.30, 0.42, L - 0.12, 0.428, 1.30, 1.33);
+  },
+  filtro(p, L, D) {                                                    // filtro de lecho profundo: detiene arena y sedimento antes del suavizador
+    const q = p.capa('equipos'), r = Math.min(L, D) / 2 - 0.03;
+    q.cil('equipoAzul', L / 2, D / 2, r, 0.05, 1.60, 14); q.cil('equipoAzul', L / 2, D / 2, r, 1.60, 1.76, 14, r * 0.45);
+    q.c('negro', L / 2 - 0.10, D / 2 - 0.10, L / 2 + 0.10, D / 2 + 0.10, 1.76, 1.95);
+  },
+  suavizador(p, L, D) {                                                // suavizador doble (uno trabaja mientras el otro se regenera) y su tanque de sal
+    const q = p.capa('equipos'), r = D / 2 - 0.05;
+    for (const u of [r + 0.05, 3 * r + 0.15]) { q.cil('equipo', u, D / 2, r, 0.05, 1.70, 14); q.cil('equipo', u, D / 2, r, 1.70, 1.86, 14, r * 0.45); q.c('negro', u - 0.10, D / 2 - 0.10, u + 0.10, D / 2 + 0.10, 1.86, 2.04); }
+    q.cil('blanco', L - r - 0.02, D / 2, r, 0.03, 1.05, 14); q.cil('negro', L - r - 0.02, D / 2, r + 0.01, 1.05, 1.09, 14);
+  },
+  bombaIncendio(p, L, D) {                                             // bomba principal, bomba jockey que mantiene la presión y su tablero
+    const q = p.capa('equipos');
+    q.c('negro', 0.10, 0.15, L - 0.75, D - 0.15, 0.03, 0.14);
+    q.disco('incendio', 0.50, D / 2, 0.42, 0.20, 0.55, 'u', 14); q.disco('incendio', 1.15, D / 2, 0.42, 0.24, 0.70, 'u', 14);
+    q.cil('incendio', 0.50, D / 2, 0.07, 0.42, 0.80, 10);
+    q.cil('incendio', L - 0.55, D - 0.25, 0.08, 0.03, 0.85, 10);
+    q.c('incendio', L - 0.40, 0.05, L - 0.02, 0.30, 0.55, 1.75); q.c('pantalla', L - 0.32, 0.30, L - 0.10, 0.31, 1.35, 1.58);
+    p.capa('luces').c('luzVerde', L - 0.30, 0.30, L - 0.12, 0.308, 1.24, 1.27);
+  },
+  carcamo(p, L, D) {                                                   // cárcamo: aquí llega lo poco que escurre en los sótanos; dos bombas sumergidas lo suben a la calle
+    const q = p.capa('equipos');
+    for (const [a, b, c, d] of [[0, 0, L, 0.12], [0, D - 0.12, L, D], [0, 0.12, 0.12, D - 0.12], [L - 0.12, 0.12, L, D - 0.12]]) q.c('concreto', a, b, c, d, 0, 0.10);
+    q.c('negro', 0.12, 0.12, L - 0.12, D - 0.12, 0.0, 0.03);
+    for (let i = 1; i < 9; i++) q.c('inox', 0.12 + i * (L - 0.24) / 9 - 0.015, 0.12, 0.12 + i * (L - 0.24) / 9 + 0.015, D - 0.12, 0.03, 0.06);   // rejilla
+    for (const u of [L * 0.35, L * 0.65]) q.cil('equipoAzul', u, D * 0.6, 0.09, 0.06, 0.34, 10);
+  },
+  tablero(p, L, D) {
+    const q = p.capa('equipos'), n = Math.max(1, Math.round(L / 0.8));
+    q.c('equipo', 0, 0, L, D, 0.10, 2.05); q.c('negro', 0, 0.02, L, D - 0.02, 0, 0.10);
+    for (let i = 1; i < n; i++) q.c('negro', i * L / n - 0.004, D, i * L / n + 0.004, D + 0.004, 0.10, 2.05);
+    for (let i = 0; i < n; i++) { q.c('pantalla', (i + 0.5) * L / n - 0.12, D, (i + 0.5) * L / n + 0.12, D + 0.006, 1.45, 1.65); p.capa('luces').c('luzVerde', (i + 0.5) * L / n - 0.10, D, (i + 0.5) * L / n - 0.06, D + 0.008, 1.30, 1.34); }
+  },
+  bombaCalor(p, L, D) {                                                // bomba de calor aire-agua: saca el calor del aire, no quema nada
+    const q = p.capa('equipos');
+    q.c('negro', 0.08, 0.04, 0.20, D - 0.04, 0.10, 0.18); q.c('negro', L - 0.20, 0.04, L - 0.08, D - 0.04, 0.10, 0.18);
+    q.c('equipo', 0, 0, L, D, 0.18, 1.45);
+    q.disco('negro', L * 0.36, D + 0.004, 0.82, 0.34, 0.02, 'v', 18); q.disco('equipo', L * 0.36, D + 0.012, 0.82, 0.07, 0.02, 'v', 10);
+    q.c('negro', L * 0.72, D, L - 0.08, D + 0.006, 0.40, 1.25);
+  },
+  tanqueACS(p, L, D) {                                                 // tanque de agua caliente, forrado: guarda el calor del día para la noche
+    const q = p.capa('equipos'), r = Math.min(L, D) / 2 - 0.02;
+    for (const [du, dv] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) q.c('negro', L / 2 + du * r * 0.6 - 0.04, D / 2 + dv * r * 0.6 - 0.04, L / 2 + du * r * 0.6 + 0.04, D / 2 + dv * r * 0.6 + 0.04, 0, 0.16);
+    q.cil('inox', L / 2, D / 2, r, 0.16, 2.30, 18); q.cil('inox', L / 2, D / 2, r, 2.30, 2.46, 18, r * 0.5);
+    q.cil('negro', L / 2, D / 2, r + 0.006, 0.60, 0.64, 18); q.cil('negro', L / 2, D / 2, r + 0.006, 1.80, 1.84, 18);
+  },
+
   tarja(p, L, D) { p.c('inox', 0, 0, L, D, 0.3, 0.85); p.c('negro', 0.05, 0.05, L - 0.05, D - 0.05, 0.85, 0.855); p.c('inox', L / 2 - 0.012, 0.03, L / 2 + 0.012, 0.06, 0.85, 1.10); },
   extintor(p, L) { p.cil('fuego', L / 2, 0.09, 0.07, 0.85, 1.35, 12); p.c('negro', L / 2 - 0.02, 0.07, L / 2 + 0.02, 0.11, 1.35, 1.44); },
   auto(p, L, D, m) {

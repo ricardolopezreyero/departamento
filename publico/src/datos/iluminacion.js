@@ -61,6 +61,13 @@ export const LUZ_NIVEL = {
   },
 };
 
+// Cisterna y cuarto de bombas: luz de trabajo
+export const LUZ_CISTERNA = [
+  ...[12.4, 14.6, 16.5].map(y => ({ t: 'riel', a: [1.60, y], b: [6.40, y], k: 'neutro' })),
+  { t: 'riel', a: [8.20, 16.50], b: [15.40, 16.50], k: 'neutro' }, { t: 'riel', a: [10.40, 14.70], b: [15.40, 14.70], k: 'neutro' },
+  { t: 'foco', p: [[9.20, 12.34], [3.85, 20.90], [9.90, 20.90], [14.45, 20.90]], k: 'neutro', r: 2.4 },
+];
+
 // Estacionamiento: líneas de LED neutro sobre el pasillo, una cada 3 m, y un punto sobre cada cajón
 export const LUZ_ESTACIONAMIENTO = [
   ...[1.6, 4.6, 7.6].map(y => ({ t: 'riel', a: [6.60, y], b: [10.20, y], k: 'neutro' })),

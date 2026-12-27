@@ -11,10 +11,11 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 - Entrar a cualquier nivel (se quitan los de arriba) o verlo solo.
 - Cortarlo en horizontal, a lo largo o a lo ancho, con regla en metros.
 - Separar los pisos como maqueta desarmable.
-- Prender y apagar vidrio y celosías, muebles, vegetación, entorno y barrio, etiquetas y cotas.
+- Prender y apagar vidrio y celosías, muebles, tuberías ocultas, vegetación, entorno y barrio, etiquetas y cotas.
 - Mover la hora de las 5:30 a la medianoche, o saltar a **Día**, **Atardecer** o **Noche**: el cielo cambia,
   salen las estrellas y el edificio se enciende lámpara por lámpara.
 - Ver el entrepiso acústico cortado, capa por capa (vista **Acústica**).
+- Ver el edificio en rayos X con todas sus tuberías (vista **Instalaciones**) y apagar o encender cada sistema.
 - Tocar un cuarto para ver su nombre, medidas y metros cuadrados.
 
 ## Cómo está armado el molde
@@ -27,6 +28,8 @@ y lo repite en los 11 pisos. Cambiar una medida ahí cambia los 44 departamentos
 | Alturas, número de pisos, sótanos, ancho y largo de la planta, ventanas, elevadores, escalera | `publico/src/datos/edificio.js` |
 | El departamento: cuartos, muros, puertas, muebles y las variantes de la habitación multiusos | `publico/src/datos/departamento.js` |
 | Lobby, amenidades, parque elevado, rooftop y estacionamiento | `publico/src/datos/niveles.js` |
+| Cisterna, dotación de agua, bajantes, ducto del núcleo, cuarto de bombas y planta de agua caliente | `publico/src/datos/instalaciones.js` |
+| El recorrido de cada tubo | `publico/src/motor/tuberias.js` |
 | Colores y acabados | `publico/src/motor/materiales.js` |
 | El dibujo de un acabado (ladrillo, duela, cantera, terrazo…) | `publico/src/motor/texturas.js` |
 | El predio y el barrio: plaza, espejos de agua, barda, calles, parque de enfrente, casas, farolas | `publico/src/datos/entorno.js` |
@@ -56,6 +59,7 @@ parque, rooftop y estacionamiento sacados directamente de las líneas de los pla
 | A | +3.55 | Amenidades: gym, work space, salas de juntas, cine |
 | L | 0.00 | Lobby: recepción, tienda, café, repartidores |
 | −1 a −6 | −3.53 a −21.18 | Estacionamiento: 8 cajones por nivel, 48 en total |
+| C | −24.88 | Cisterna y cuarto de bombas (media planta, al fondo) |
 
 ## La fachada: «Portales»
 
@@ -84,6 +88,59 @@ Piso a piso sigue siendo 3.53 m. Lo que cambió es lo que hay entre un vecino y 
 
 Quedan **3.00 m** libres de piso a plafón (antes 3.33 m). Los espesores están en `piso` dentro de `edificio.js`.
 Es un criterio de diseño: los valores finales los fija el ingeniero acústico y el estructural.
+
+## Instalaciones: agua, drenaje y agua caliente
+
+Una sola idea manda: **que casi nunca haya que arreglar nada, y que cuando haya, se arregle desde afuera del departamento.**
+
+**Reglas**
+
+1. Toda bajante es vertical de la azotea al sótano, sin quiebres.
+2. Ningún tubo va ahogado en la losa ni colgado en el plafón del vecino: lo de cada departamento se registra desde el propio departamento.
+3. Del mueble a la bajante hay menos de 2 m, con 2 % de pendiente.
+4. La cocina tiene su propia bajante: la grasa no se junta con los baños.
+5. Cada bajante lleva ventilación y un registro por piso.
+6. Todo lo que está arriba de la calle sale por gravedad; solo los sótanos se bombean.
+7. Cada departamento se cierra y se mide desde el pasillo.
+8. El agua se filtra y se suaviza antes de guardarse, para que el sarro no llegue a ningún tubo.
+
+**Lo que cambió en el departamento.** Los dos baños ahora están espalda con espalda contra un **muro técnico de 30 cm**:
+ahí viven la bajante, la ventilación y los tanques de los WC, que van colgados (se trapea por debajo). Las regaderas
+desaguan por un canal pegado a ese mismo muro. El medio baño, la lavandería y la cocina tienen cada uno su ducto registrable.
+Son 4 bajantes por departamento, 16 en el edificio, y ninguna cruza el muro entre vecinos. En la lavandería está el
+**colector**: de ahí sale un tubo entero, sin uniones escondidas, a cada mueble. La lluvia baja aparte, dentro de las
+pilastras de la fachada.
+
+**Cisterna.** Un nivel nuevo debajo del último sótano, en la mitad del fondo (la otra mitad queda en tierra firme):
+
+| | |
+|---|---|
+| Consumo | 44 deptos × 5 personas × 150 L + 7,000 L de servicios = **40 m³ al día** |
+| Dos celdas de agua | 101.8 m³ cada una: se lava una mientras la otra trabaja |
+| Reserva contra incendio | 50 m³, separada, con su propia bomba |
+| Total | **254 m³** · 5 días de consumo sin que llegue agua |
+| Cuarto de bombas | Filtro, suavizador doble, equipo de presión con tres bombas (una de respaldo) y cárcamo |
+
+Las celdas se abren por un lado, arriba del nivel del agua, no por el techo: nadie se sube a una losa para limpiarlas.
+
+**Agua caliente.** No hay boiler ni gas en ningún departamento. En la azotea, detrás de una mampara, hay 4 bombas de
+calor (trabajan 3, una descansa) y 3 tanques de 2,500 L. El agua caliente baja por el núcleo y **regresa** por un tubo
+de retorno: da vueltas todo el tiempo, así que sale caliente al abrir. El edificio queda todo eléctrico.
+
+**En cada piso.** El cuarto «Medidores y aseo» del pasillo tiene la válvula que baja la presión y los medidores
+de agua fría y caliente de los cuatro departamentos. Una fuga se cierra desde el pasillo, sin entrar a casa de nadie.
+
+**Bajo el lobby.** Las 16 bajantes se juntan en dos troncales rectas colgadas del techo del primer sótano, con 1.5 %
+de pendiente, y salen a dos registros en la banqueta. Los sótanos escurren a un cárcamo y eso es lo único que se bombea.
+
+**Qué falta confirmar.** Esto es un prediseño de ingeniería, no un proyecto ejecutivo:
+
+- Análisis del agua de la red (dureza) para dimensionar el suavizador.
+- Profundidad del drenaje municipal frente al predio, para confirmar la salida por gravedad.
+- Revisión estructural de la cisterna, de su excavación y de la losa de la azotea que carga los tanques (unas 9 t).
+- Criterio de la reserva contra incendio con Protección Civil (se usó 5 L por m² construido como referencia).
+- Selección de las bombas de calor para dar 60 °C en invierno.
+- No están modelados: filtrado de albercas, riego, desagüe de aires acondicionados ni instalación eléctrica.
 
 ## Luz, arte y barrio
 
@@ -115,7 +172,10 @@ Es un criterio de diseño: los valores finales los fija el ingeniero acústico y
   peatonal pintado hasta los elevadores, una bodega por departamento y bicis junto al paso.
 - **Elevadores de autos.** Dos montacoches de 2.60 × 5.40 m en la esquina nororiente: uno sube mientras el otro baja.
   **Pendiente:** en planta baja esa esquina es hoy la Recepción; falta decidir por dónde entra el auto desde la calle.
-- **Fachada y entrepiso.** Son propuesta de esta versión (ver arriba). La planta de los departamentos no se tocó.
+- **Fachada y entrepiso.** Son propuesta de esta versión (ver arriba).
+- **Baños e instalaciones.** Los baños se reacomodaron contra un muro técnico, se agregaron ductos en medio baño,
+  lavandería y cocina, un nivel de cisterna y la planta de agua caliente en la azotea (ver «Instalaciones»).
+  Los planos no traen instalaciones; todo esto es propuesta.
 - **Entorno.** Plaza, espejos de agua, barda, jardines y todo el barrio (calles, parque, casas) son propuesta; el terreno real mandará.
 
 Todo esto es una línea en `edificio.js`.

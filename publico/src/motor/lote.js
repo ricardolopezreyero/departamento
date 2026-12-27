@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+const EJE_Y = new THREE.Vector3(0, 1, 0);
+
 // Coordenadas de textura en metros reales, proyectadas según hacia dónde mira cada cara
 function uvCaja(g) {
   const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
@@ -62,6 +64,21 @@ export class Lote {
     g.scale(esc[0], esc[1], esc[2]);
     g.translate(cx, cz, cy);
     this._agrega(mat, capa, g, M);
+  }
+
+  // Tubo entre dos puntos [x, y, z] (planta + altura)
+  tubo(mat, a, b, r, capa = 'instalaciones', M = null, seg = r < 0.03 ? 6 : 8) {
+    const A = new THREE.Vector3(a[0], a[2], a[1]), d = new THREE.Vector3(b[0], b[2], b[1]).sub(A), largo = d.length();
+    if (largo < 1e-4) return;
+    const g = new THREE.CylinderGeometry(r, r, largo, seg, 1, true);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(EJE_Y, d.clone().normalize()));
+    g.translate(A.x + d.x / 2, A.y + d.y / 2, A.z + d.z / 2);
+    this._agrega(mat, capa, g, M);
+  }
+  // Tubería: una ruta de puntos, con un codo en cada quiebre
+  ruta(mat, pts, r, capa = 'instalaciones', M = null) {
+    for (let i = 0; i < pts.length - 1; i++) this.tubo(mat, pts[i], pts[i + 1], r, capa, M);
+    if (r >= 0.02) for (const p of pts.slice(1, -1)) this.esfera(mat, p[0], p[1], p[2], r * 1.1, capa, M, [1, 1, 1], 0);
   }
 
   // Disco acostado (ruedas, rodillos): eje 'u' o 'v'

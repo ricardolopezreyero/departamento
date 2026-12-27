@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { E } from '../datos/edificio.js';
+import { AGUA, CELDAS, calculo } from '../datos/instalaciones.js';
 import { crearMateriales } from '../motor/materiales.js';
 import { construir, cuartosDe, CUADRANTES } from '../motor/construir.js';
 import { construirEntorno } from '../motor/entorno.js';
@@ -20,7 +21,8 @@ const estado = {
   solo: false,            // mostrar solo ese nivel
   separar: 0,             // metros de separación entre pisos
   cortes: { alto: { on: false, v: 30 }, x: { on: false, v: 0 }, z: { on: false, v: 0 } },
-  capas: { fachada: true, muebles: true, vegetacion: true, entorno: true, etiquetas: true, cotas: false },
+  capas: { fachada: true, muebles: true, instalaciones: false, vegetacion: true, entorno: true, etiquetas: true, cotas: false },
+  rayos: false,           // rayos X: el edificio se vuelve cristal y quedan a la vista tuberías, equipos y agua
   hora: 10.5,
 };
 
@@ -63,6 +65,7 @@ escena.add(cielo, sol, sol.target);
 const LEJOS = 1e5;
 const planos = [new THREE.Plane(new THREE.Vector3(0, -1, 0), LEJOS), new THREE.Plane(new THREE.Vector3(-1, 0, 0), LEJOS), new THREE.Plane(new THREE.Vector3(0, 0, -1), LEJOS)];
 const mats = crearMateriales(planos, () => pedir());
+mats._fantasma = new THREE.MeshBasicMaterial({ color: '#9DB1C9', transparent: true, opacity: 0.085, depthWrite: false, clippingPlanes: planos });
 
 // Cielo y bruma: el horizonte se funde con el suelo
 const boveda = crearCielo();
@@ -109,6 +112,7 @@ const PUNTOS = {
   depto: [...enCuadrantes([[6.4, 4.7], [2.5, 6.1]]), [8.425, 12.3]],
   parque: [...enCuadrantes([[4.3, 3.6], [4.3, 8.6]]), [8.425, 12.3]], rooftop: [...enCuadrantes([[2.9, 4.2], [6.6, 4.2]]), [8.425, 12.3]],
   lobby: reticula, amenidades: reticula, estacionamiento: reticula,
+  cisterna: [[3.9, 12.5], [3.9, 15.6], [9.2, 12.3], [12.6, 14.6], [11.6, 16.5], [3.85, 20.9], [9.9, 20.9], [14.45, 20.9], [13.6, 12.3]],
 };
 let encendido = 0;
 function ponerRelleno() {
@@ -117,7 +121,7 @@ function ponerRelleno() {
     f.visible = on; if (!on) return;
     const [x, y] = pts[i];
     f.position.set(x - P.cx, yNivel(act) + Math.min(2.35, act.h - 0.9), y - P.cy);
-    f.color.set(act.tipo === 'estacionamiento' ? '#E8EEFF' : act.tipo === 'amenidades' ? '#FFE4C4' : '#FFC98F');
+    f.color.set(act.tipo === 'estacionamiento' || act.tipo === 'cisterna' ? '#E8EEFF' : act.tipo === 'amenidades' ? '#FFE4C4' : '#FFC98F');
     f.intensity = encendido * (act.tipo === 'depto' ? 7 : 11);
   });
 }
@@ -136,16 +140,19 @@ function aplicar() {
     g.visible = !act || (n.indice <= act.indice && (!estado.solo || n.indice === act.indice));
     g.position.y = yNivel(n);
     for (const o of g.children) {
-      const capa = o.userData.capa;
-      if (o.userData.tapa) o.visible = hayCorte;
-      else o.visible = capa in estado.capas ? estado.capas[capa] : true;
+      const capa = o.userData.capa, k = capa === 'equipos' ? 'muebles' : capa;         // los equipos se apagan con los muebles
+      if (o.userData.tapa) { o.visible = hayCorte && !estado.rayos; continue; }
+      const cuerpo = capa === 'estructura' || capa === 'pisos', fantasma = estado.rayos && cuerpo;
+      o.visible = estado.rayos ? cuerpo || capa === 'instalaciones' || capa === 'equipos' || capa === 'agua' : k in estado.capas ? estado.capas[k] : true;
+      o.material = fantasma ? mats._fantasma : o.userData.mat;
+      o.castShadow = !fantasma && o.userData.sombra;
     }
   }
   const c = estado.cortes;
   planos[0].constant = c.alto.on ? c.alto.v : LEJOS;
   planos[1].constant = c.x.on ? c.x.v : LEJOS;
   planos[2].constant = c.z.on ? c.z.v : LEJOS;
-  terreno.visible = !(estado.separar > 0 || (act && act.y0 < 0));
+  terreno.visible = !(estado.rayos || estado.separar > 0 || (act && act.y0 < 0));
   for (const o of entorno.children) o.visible = estado.capas.entorno && (o.userData.capa !== 'vegetacion' || estado.capas.vegetacion);
   marca.visible = false;
   ponerRelleno();
@@ -249,6 +256,14 @@ const VISTAS = {
     estado.nivel = null; estado.cortes.x.on = true; estado.cortes.x.v = 0.6; aplicar();
     encuadrar([1, 0.05, 0.12], cajaEdificio(true));
   },
+  // Rayos X: el edificio entero, de la cisterna a la azotea, con sus tuberías a la vista
+  instalaciones: () => {
+    estado.rayos = true; estado.nivel = null; estado.solo = false; estado.separar = 0;
+    for (const c of Object.values(estado.cortes)) c.on = false;
+    aplicar();
+    encuadrar([0.72, 0.16, -0.68], cajaEdificio(true), lienzo.clientWidth < 700 ? 1.25 : 1.06);
+    fichaInstalaciones();
+  },
   // Acércate al entrepiso: el corte deja ver las cinco capas que separan a un vecino de otro
   acustica: () => {
     estado.nivel = null; estado.solo = false; estado.separar = 0;
@@ -259,6 +274,32 @@ const VISTAS = {
     fichaAcustica();
   },
 };
+
+// Rayos X: lo que normalmente va escondido en muros, plafones y sótanos
+const SISTEMAS = () => {
+  const c = calculo(), m3 = v => Math.round(v) + ' m³';
+  return [
+    ['aguaFria', 'Agua fría', m3(c.total), `Cisterna para ${c.dias.toFixed(0)} días · medidor por depto en el pasillo`],
+    ['aguaCaliente', 'Agua caliente', '60 °C', `${AGUA.bombasCalor} bombas de calor en la azotea · sin gas ni boiler en casa`, 'retorno'],
+    ['drenaje', 'Drenaje', 'Ø 110', 'Bajantes rectas · sale a la calle por gravedad'],
+    ['ventila', 'Ventilación', 'Ø 50', 'Cada bajante respira: sin olores'],
+    ['pluvial', 'Lluvia', '× 4', 'Dentro de las pilastras de la fachada'],
+    ['incendio', 'Contra incendio', m3(c.reserva), 'Reserva y bomba propias · gabinete por nivel'],
+  ];
+};
+function fichaInstalaciones() {
+  const el = $('#ficha');
+  el.innerHTML = `<span class="sobre">Instalaciones · rayos X</span><h3>Todo baja derecho y se arregla desde afuera.</h3><ul class="acustica sistemas">`
+    + SISTEMAS().map(([k, n, v, t, k2]) => `<li data-sis="${k}${k2 ? ' ' + k2 : ''}" class="${mats[k].visible ? '' : 'apagado'}"><i style="background:#${mats[k].color.getHexString()}"></i><span><b>${n}</b>${t}</span><em>${v}</em></li>`).join('')
+    + `</ul><p class="nota">Toca un sistema para apagarlo o encenderlo.</p><button data-salir>Volver al edificio</button>`;
+  el.hidden = false; fichaNivel = null;
+}
+function salirRayos() {
+  if (!estado.rayos) return false;
+  estado.rayos = false;
+  for (const [k, , , , k2] of SISTEMAS()) { mats[k].visible = true; if (k2) mats[k2].visible = true; }
+  return true;
+}
 
 function fichaAcustica() {
   const p = E.piso, cm = v => Math.round(v * 100) + ' cm', total = p.firme + p.manta + p.losa + p.camara + p.plafon;
@@ -407,7 +448,12 @@ function ficha(nv, cuarto) {
   if (nv.etiqueta && estado.nivel !== nv.id) h += `<button data-ver="${nv.id}">Ver este nivel</button>`;
   el.innerHTML = h; el.hidden = false;
 }
-$('#ficha').addEventListener('click', e => { const id = e.target.dataset?.ver; if (id) { verNivel(id); $('#ficha').hidden = true; } });
+$('#ficha').addEventListener('click', e => {
+  const id = e.target.dataset?.ver, sis = e.target.closest('[data-sis]');
+  if (id) { verNivel(id); $('#ficha').hidden = true; }
+  else if (sis) { const ks = sis.dataset.sis.split(' '), ver = !mats[ks[0]].visible; for (const k of ks) mats[k].visible = ver; sis.classList.toggle('apagado', !ver); pedir(); }
+  else if ('salir' in (e.target.dataset || {})) { salirRayos(); estado.nivel = null; aplicar(); ficha(null); VISTAS.edificio(); }
+});
 
 // ── Panel ────────────────────────────────────────────────────────────────────
 const lista = $('#niveles');
@@ -420,8 +466,10 @@ for (const n of [...niveles].reverse()) {
   lista.append(b);
 }
 document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => {
-  if (b.dataset.vista === 'edificio') { estado.nivel = null; estado.solo = false; for (const c of Object.values(estado.cortes)) c.on = false; estado.separar = 0; aplicar(); }
-  if (b.dataset.vista !== 'acustica') ficha(null);
+  const v = b.dataset.vista, salio = v !== 'instalaciones' && salirRayos();
+  if (v === 'edificio') { estado.nivel = null; estado.solo = false; for (const c of Object.values(estado.cortes)) c.on = false; estado.separar = 0; aplicar(); }
+  else if (salio) aplicar();
+  if (v !== 'acustica' && v !== 'instalaciones') ficha(null);
   VISTAS[b.dataset.vista]();
 }));
 document.querySelectorAll('[data-capa]').forEach(c => c.addEventListener('change', () => { estado.capas[c.dataset.capa] = c.checked; aplicar(); }));

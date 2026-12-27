@@ -31,12 +31,12 @@ export const LOBBY = {
     // Tienda
     { t: 'estante', r: [5.89, 3.96, 6.59, 7.85], cara: 'O', doble: true },
     { t: 'estante', r: [4.50, 3.60, 4.89, 6.90], cara: 'O' },
-    { t: 'estante', r: [7.80, 3.70, 8.33, 9.05], cara: 'E' },
+    { t: 'estante', r: [7.80, 3.70, 8.33, 8.75], cara: 'E' },
     { t: 'mostrador', r: [6.59, 1.30, 7.90, 2.00], cara: 'N' },
     { t: 'refri',   r: [0.67, 9.95, 1.90, 10.60], cara: 'O' },
     // Lobby
-    { t: 'sofa',    r: [8.52, 1.85, 9.34, 4.47], cara: 'O' },
-    { t: 'sofa',    r: [8.52, 6.32, 9.34, 8.94], cara: 'O' },
+    { t: 'sofa',    r: [8.52, 2.05, 9.34, 4.47], cara: 'O' },
+    { t: 'sofa',    r: [8.52, 6.10, 9.34, 8.72], cara: 'O' },
     { t: 'sillon',  c: [10.10, 4.85], tam: [0.80, 0.78], rot: 90 },
     { t: 'sillon',  c: [10.10, 5.95], tam: [0.80, 0.78], rot: 90 },
     { t: 'mesaCentro', r: [9.97, 2.61, 10.67, 3.59] },
@@ -45,7 +45,7 @@ export const LOBBY = {
     { t: 'tapete',  r: [9.45, 2.00, 11.25, 4.20] },
     { t: 'tapete',  r: [9.45, 6.60, 11.25, 8.80] },
     { t: 'candil',  c: [10.40, 5.40], tam: [1.4, 1.4] },
-    { t: 'planta',  c: [11.90, 10.20], tam: [0.55, 0.55], alto: 1.9 },
+    { t: 'planta',  c: [11.55, 10.20], tam: [0.55, 0.55], alto: 1.9 },
     { t: 'planta',  c: [8.95, 10.20], tam: [0.55, 0.55], alto: 1.7 },
     // Enfermería y farmacia
     { t: 'estante',   r: [12.50, 7.85, 12.90, 10.80], cara: 'O' },
@@ -58,8 +58,8 @@ export const LOBBY = {
     // Café (8 mesas, como en el plano)
     ...[[6.26, 17.95], [7.29, 19.85], [5.93, 21.27], [7.40, 22.58], [10.52, 17.95], [9.49, 19.85], [10.91, 21.27], [9.47, 22.58]]
       .map(c => ({ t: 'mesaCafe', c, tam: [0.8, 0.8] })),
-    { t: 'barra', r: [6.37, 15.56, 8.33, 16.10], cara: 'N', cafe: true },
-    { t: 'barra', r: [8.52, 15.56, 10.48, 16.10], cara: 'N' },
+    { t: 'barra', r: [5.60, 15.56, 7.56, 16.10], cara: 'N', cafe: true },                   // entre las dos barras bajan las columnas de las lavanderías
+    { t: 'barra', r: [9.29, 15.56, 11.25, 16.10], cara: 'N' },
   ],
   // Banqueta: escalinata y jardineras al frente
   exterior: [
@@ -92,11 +92,11 @@ export const AMENIDADES = {
     { id: 'serv2',   nombre: 'Baños',           r: [12.45, 17.10, 16.20, 20.24], piso: 'azulejo' },
   ],
   muebles: [
-    ...rep(5, i => ({ t: 'caminadora', r: [1.20, 1.75 + i * 1.10, 3.10, 2.60 + i * 1.10], cara: 'O' })),
+    ...rep(5, i => ({ t: 'caminadora', r: [1.20, 1.75 + i * 1.10 + (i > 3 ? 0.17 : 0), 3.10, 2.60 + i * 1.10 + (i > 3 ? 0.17 : 0)], cara: 'O' })),   // entre la 4 y la 5 pasa la bajante de los baños
     ...rep(3, i => ({ t: 'maquinaGym', r: [6.70, 1.95 + i * 1.12, 8.20, 2.85 + i * 1.12], cara: 'O' })),
     ...rep(3, i => ({ t: 'maquinaGym', r: [8.65, 1.95 + i * 1.12, 10.15, 2.85 + i * 1.12], cara: 'E' })),
     { t: 'tapete', r: [7.90, 5.80, 9.00, 7.60], color: 'caucho2' },
-    ...rep(6, i => ({ t: 'biciFija', c: [10.95 + i * 0.98, 10.10], tam: [0.55, 1.10], rot: 0 })),
+    ...rep(6, i => ({ t: 'biciFija', c: [10.95 + i * 0.98, 9.85], tam: [0.55, 1.10], rot: 0 })),
     ...rep(4, i => ({ t: 'tapete', r: [12.80 + (i % 2) * 1.7, 1.50 + Math.floor(i / 2) * 1.0, 14.30 + (i % 2) * 1.7, 2.15 + Math.floor(i / 2) * 1.0], color: 'caucho2' })),
     ...rep(3, i => ({ t: 'tapete', r: [1.00, 8.35 + i * 0.85, 2.70, 8.95 + i * 0.85], color: 'caucho2' })),
     { t: 'mesaJuntas', r: [1.30, 14.80, 3.50, 15.90] },
@@ -182,7 +182,7 @@ export const ESTACIONAMIENTO = {
   pisoGeneral: 'asfalto',
   cuartos: [
     { id: 'autos',   nombre: 'Estacionamiento',  r: [0.65, 0.35, 16.20, 24.50], nota: '8 cajones de 2.50 × 5.00 m · pasillo de 5.50 m' },
-    { id: 'tanque',  nombre: 'Tanque de agua',   r: [12.57, 18.57, 16.20, 24.50], piso: false },
+    { id: 'tanque',  nombre: 'Cuarto técnico',   r: [12.57, 18.57, 16.20, 24.50], piso: false, nota: 'Tableros y mantenimiento. La cisterna bajó al nivel C, mucho más grande' },
     { id: 'monta',   nombre: 'Montacoches',      r: [10.75, 0.35, 16.20, 5.85], piso: false, nota: 'Dos plataformas: una sube mientras la otra baja' },
     { id: 'basura',  nombre: 'Cuarto de basuras', r: [13.00, 9.30, 16.20, 10.94], piso: false },
     { id: 'esc',     nombre: 'Escalera',          r: [11.15, 11.09, 16.08, 13.59], piso: false },
@@ -208,5 +208,5 @@ export const ESTACIONAMIENTO = {
   ],
   // Cajones y andador peatonal pintados en el piso
   cajones: [...CAJ_PONIENTE, ...CAJ_ORIENTE],
-  andador: [[5.72, 0.45, 6.62, 9.20], [1.90, 11.70, 6.62, 13.00], [5.72, 9.20, 6.62, 11.70], [5.72, 13.00, 6.62, 24.10]],
+  andador: [[5.72, 0.45, 6.62, 9.20], [1.90, 11.50, 6.62, 12.80], [5.72, 9.20, 6.62, 11.50], [5.72, 12.80, 6.62, 24.10]],
 };

@@ -87,6 +87,17 @@ export const PALETA = {
   ventana:   ['#55626B', 0.15, 0.50],
   ventanaLuz: ['#6B6A62', 0.30, 0.20, { emissive: '#FFC27A', emissiveIntensity: 0 }], // la que tiene gente en casa
   fuego:     ['#C63D2F', 0.60, 0],
+
+  // ── Instalaciones: cada sistema con su color (brillan un poco para leerse dentro del edificio en rayos X) ──
+  aguaFria:     ['#2E86DE', 0.45, 0.10, { emissive: '#2E86DE', emissiveIntensity: 0.45, transparent: true }],
+  aguaCaliente: ['#F0622B', 0.45, 0.10, { emissive: '#F0622B', emissiveIntensity: 0.45, transparent: true }],
+  retorno:      ['#F5B05A', 0.45, 0.10, { emissive: '#F5B05A', emissiveIntensity: 0.40, transparent: true }],   // recirculación de agua caliente
+  drenaje:      ['#8A6248', 0.55, 0.05, { emissive: '#8A6248', emissiveIntensity: 0.50, transparent: true }],
+  ventila:      ['#C9D0D6', 0.55, 0.05, { emissive: '#C9D0D6', emissiveIntensity: 0.30, transparent: true }],
+  pluvial:      ['#2FAE7C', 0.45, 0.10, { emissive: '#2FAE7C', emissiveIntensity: 0.45, transparent: true }],
+  incendio:     ['#C2182B', 0.40, 0.20, { emissive: '#C2182B', emissiveIntensity: 0.45, transparent: true }],
+  equipo:       ['#E4E7EA', 0.45, 0.30],                                                 // gabinetes y motores
+  equipoAzul:   ['#2B6CB0', 0.40, 0.35],                                                 // tanques a presión y bombas
 };
 
 // Color de la luz de cada familia de lámparas (se suma sobre pisos y muros)
