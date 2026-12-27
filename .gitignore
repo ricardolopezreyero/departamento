@@ -6,3 +6,4 @@ node_modules/
 planos/
 svg/
 out/
+.dev.vars

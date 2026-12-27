@@ -1,0 +1,48 @@
+// ─────────────────────────────────────────────────────────────────────────────
+//  CONTENIDO · lo que dicen el home, el portal y el brochure. Se cambia aquí y cambia en los tres.
+//  `foto` es el nombre del archivo en /fotos (hay uno grande y uno -800).
+// ─────────────────────────────────────────────────────────────────────────────
+export const PRECIO = '$33,000';
+export const INCLUYE = ['Luz', 'Agua', 'Internet', 'Mantenimiento', 'Muebles', 'Gimnasio 24/7', 'Work space y salas de juntas', 'Parque elevado', 'Rooftop privado cada 11 días', 'Seguridad 24/7', 'Todo se factura'];
+
+export const AMENIDADES = [
+  { piso: 'Rooftop', lista: [
+    { foto: 'alberca', nombre: 'Tu terraza con alberca', texto: 'Tres terrazas con alberca propia. Cuando te toca, es solo tuya: invitas a quien quieras.', datos: ['18 horas para ti', 'Cada 11 días', 'Alberca de 5.60 × 2.80 m', 'Comedor, camastros y pérgola'] },
+    { foto: 'terraza-atardecer', nombre: 'Terraza del atardecer', texto: 'La cuarta terraza cambia la alberca por columpios y una mesa larga, de frente a la puesta de sol.', datos: ['También entra en tu turno', 'Mesa larga', 'Columpios'] },
+  ] },
+  { piso: 'Parque elevado', lista: [
+    { foto: 'amanecer', nombre: 'Mirador del amanecer', texto: 'Bancas de respaldo recostado y columpios, todos viendo hacia donde sale el sol.', datos: ['Gradas en dos niveles', 'Columpios para dos', 'Barra para el café'] },
+    { foto: 'atardecer', nombre: 'Mirador del atardecer', texto: 'El mismo mirador, al otro lado del edificio, para ver caer la tarde.', datos: ['36 bancas entre los dos', '4 columpios'] },
+    { foto: 'jardin', nombre: 'Jardín', texto: 'Árboles, mesas a la sombra y bebederos para tu mascota.', datos: ['Pet friendly', 'Mesas con sombra', 'Contactos para trabajar afuera'] },
+  ] },
+  { piso: 'Amenidades', lista: [
+    { foto: 'gym', nombre: 'Gimnasio', texto: 'Abierto a toda hora, a un elevador de tu puerta.', datos: ['24/7', '5 caminadoras', '6 aparatos', 'Baños y vestidores'] },
+    { foto: 'bicicletas', nombre: 'Bicicletas', texto: 'Una sala aparte para pedalear.', datos: ['6 bicicletas fijas'] },
+    { foto: 'yoga', nombre: 'Yoga', texto: 'Dos zonas de duela con tapetes. Una tiene espejo y ventanal de piso a techo.', datos: ['2 zonas', 'Yoga y meditación con cita'] },
+    { foto: 'workspace', nombre: 'Work space', texto: 'Mesas largas con pantallas y contactos en cada lugar. Tu oficina, sin salir de casa.', datos: ['3 mesas de trabajo', 'Contactos al piso', 'Librero'] },
+    { foto: 'juntas', nombre: 'Salas de juntas', texto: 'Para cerrar un trato o una videollamada sin ruido.', datos: ['3 salas', 'Puerta cerrada'] },
+    { foto: 'cine', nombre: 'Sala de cine', texto: 'Pantalla grande y butacas para ver la película o el partido con los tuyos.', datos: ['Privada', 'Pantalla de pared a pared'] },
+  ] },
+  { piso: 'Lobby', lista: [
+    { foto: 'recepcion', nombre: 'Recepción', texto: 'Alguien te recibe a ti y a tus visitas.', datos: ['Junto a la entrada'] },
+    { foto: 'lobby', nombre: 'Lobby', texto: 'Salas para esperar, platicar o ver a alguien sin subir a tu departamento.', datos: ['2 salas'] },
+    { foto: 'cafe', nombre: 'Café', texto: 'Mesas con vista al jardín para el primer café del día.', datos: ['8 mesas', 'Vista al jardín'] },
+    { foto: 'tienda', nombre: 'Tienda de básicos', texto: 'Lo que se te acabó, sin salir a la calle.', datos: ['En planta baja'] },
+    { foto: 'farmacia', nombre: 'Enfermería y farmacia', texto: 'Para lo que no puede esperar.', datos: ['En planta baja'] },
+    { foto: 'repartidores', nombre: 'Área de repartidores', texto: 'Tu pedido llega hasta aquí. El repartidor nunca sabe tu piso ni tu departamento.', datos: ['Entrada propia', 'Refrigerador para tu comida'] },
+  ] },
+  { piso: 'Estacionamiento', lista: [
+    { foto: 'estacionamiento', nombre: 'Tu cajón y tu bodega', texto: 'Seis niveles bajo tierra. Dos elevadores bajan y suben los autos.', datos: ['48 cajones', 'Uno por departamento y 4 de visitas', 'Cargador en cada cajón', 'Bodega por departamento'] },
+  ] },
+];
+
+export const DEPARTAMENTO = [
+  { foto: 'sala', nombre: 'Sala' }, { foto: 'cocina', nombre: 'Cocina con isla' }, { foto: 'recamara', nombre: 'Recámara principal' },
+  { foto: 'recamara-tele', nombre: 'Recámara y terraza' }, { foto: 'multiusos', nombre: 'Segunda recámara' }, { foto: 'closet', nombre: 'Clóset de piso a techo' },
+  { foto: 'llegada', nombre: 'Tu lobby privado' }, { foto: 'sala-noche', nombre: 'Sala de noche' }, { foto: 'departamento-noche', nombre: 'El departamento desde arriba' },
+];
+export const EDIFICIO = [
+  { foto: 'edificio', nombre: 'El edificio al atardecer' }, { foto: 'entrada', nombre: 'La entrada' }, { foto: 'parque', nombre: 'Desde la fuente' }, { foto: 'dia', nombre: 'De día' },
+  { foto: 'noche', nombre: 'De noche' }, { foto: 'terrazas', nombre: 'Las terrazas' }, { foto: 'corona', nombre: 'El rooftop y el parque' }, { foto: 'julietas', nombre: 'Las cortinas de plantas' }, { foto: 'rooftop-aereo', nombre: 'El rooftop desde arriba' }, { foto: 'alberca-noche', nombre: 'La alberca de noche' },
+];
+export const LEYENDA = 'Imágenes ilustrativas de un proyecto en diseño. Medidas, acabados, servicios y precio pueden cambiar.';

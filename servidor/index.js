@@ -1,0 +1,120 @@
+// ─────────────────────────────────────────────────────────────────────────────
+//  SERVIDOR · quién entra a dónde, y las solicitudes
+//    Todos             /  ·  /privacidad  ·  /fotos
+//    Con cuenta        /ingreso  (portal del solicitante)  ·  /brochure
+//    Administrador     /admin  ·  /molde  ·  /anuncios  y todo el código del modelo
+//  Quién es administrador vive en KV (ACCESO, llave rol:<correo> = dueno), no aquí: el repo es público.
+// ─────────────────────────────────────────────────────────────────────────────
+import { verificarPase } from './verificar.js';
+
+const AVISO = '2026-12-27', GALLETA = 'di_pase';
+const ESTADOS = ['recibida', 'revision', 'espera', 'invitada', 'cerrada'];
+const SOLO_ADMIN = /^\/(molde|cuadros|src\/|vendor\/|arte\/|estilos\.css|anuncios\/|admin)/;
+const CON_CUENTA = /^\/(ingreso|brochure)/;
+
+const json = (d, estado = 200, extra = {}) => new Response(JSON.stringify(d), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
+const mal = (error, estado = 400) => json({ error }, estado);
+const texto = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+const huella = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+async function quienEs(req, env, url) {
+  const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)di_pase=([^;]+)/); if (!m) return null;
+  const q = await verificarPase(m[1], url.hostname, env.JWKS_PRUEBA); if (!q) return null;
+  const correo = q.email.toLowerCase();
+  return { correo, nombre: q.name || '', foto: q.picture || '', admin: (await env.ACCESO.get('rol:' + correo)) === 'dueno' };
+}
+const deQuien = (env, correo) => env.DB.prepare('SELECT * FROM solicitudes WHERE cuenta = ?1 OR correo = ?1 ORDER BY (cuenta = ?1) DESC, creada LIMIT 1').bind(correo).first();
+const publica = (s) => s && { folio: s.folio, creada: s.creada, nombre: s.nombre, correo: s.correo, telefono: s.telefono, ciudad: s.ciudad, personas: s.personas, mudanza: s.mudanza, mensaje: s.mensaje, estado: s.estado };
+
+async function solicitar(req, env, yo) {
+  const c = await req.json();
+  if (c.sitio) return json({ ok: true });                                     // campo trampa: solo lo llena un robot
+  const d = { nombre: texto(c.nombre, 90), correo: yo ? yo.correo : texto(c.correo, 120).toLowerCase(), telefono: texto(c.telefono, 25), ciudad: texto(c.ciudad, 80), personas: texto(c.personas, 20), mudanza: texto(c.mudanza, 40), mensaje: texto(c.mensaje, 600) };
+  if (d.nombre.length < 3) return mal('Escribe tu nombre completo.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.correo)) return mal('Revisa tu correo.');
+  if (d.telefono.replace(/\D/g, '').length < 10) return mal('Tu WhatsApp necesita 10 dígitos.');
+  if (d.ciudad.length < 3) return mal('Escribe tu ciudad.');
+  if (c.acepto !== true) return mal('Falta aceptar el aviso de privacidad.');
+  const id = crypto.randomUUID(), clave = crypto.randomUUID() + crypto.randomUUID(), hoy = new Date().toISOString(), folio = 'SL01-' + id.slice(0, 5).toUpperCase();
+  // Si el correo ya tenía solicitud, se queda la primera. La respuesta es la misma: nadie puede averiguar quién está registrado
+  await env.DB.prepare(`INSERT INTO solicitudes (id, folio, creada, actualizada, correo, cuenta, clave, nombre, telefono, ciudad, personas, mudanza, mensaje, origen, medio, campana, anuncio, aviso)
+    VALUES (?1,?2,?3,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17) ON CONFLICT (correo) DO NOTHING`)
+    .bind(id, folio, hoy, d.correo, yo ? yo.correo : null, await huella(clave), d.nombre, d.telefono, d.ciudad, d.personas, d.mudanza, d.mensaje, texto(c.origen, 60), texto(c.medio, 60), texto(c.campana, 80), texto(c.anuncio, 80), AVISO).run();
+  return json({ ok: true, clave });
+}
+
+async function api(req, env, url) {
+  const ruta = url.pathname.slice(5), post = req.method === 'POST';
+  if (post && req.headers.get('origin') !== url.origin) return mal('Origen no permitido.', 403);
+  if (post && !(req.headers.get('content-type') || '').startsWith('application/json')) return mal('Formato no permitido.', 415);
+  if (post && !(await env.LIMITE.limit({ key: ruta + (req.headers.get('cf-connecting-ip') || '') })).success) return mal('Recibimos muchos envíos seguidos. Espera un minuto e inténtalo otra vez.', 429);
+
+  if (ruta === 'sesion' && post) {
+    const { pase, clave } = await req.json(), q = await verificarPase(pase, url.hostname, env.JWKS_PRUEBA);
+    if (!q) return mal('Tu sesión no es válida. Entra otra vez.', 401);
+    const correo = q.email.toLowerCase();
+    // Si se registró con otro correo en este mismo navegador, su solicitud se liga a la cuenta con la que entró
+    if (clave && !(await deQuien(env, correo))) await env.DB.prepare('UPDATE solicitudes SET cuenta = ?1 WHERE clave = ?2 AND cuenta IS NULL').bind(correo, await huella(String(clave))).run();
+    const seguro = url.protocol === 'https:' ? '; Secure' : '';
+    return json({ ok: true }, 200, { 'set-cookie': `${GALLETA}=${pase}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.max(0, Math.floor(q.exp - Date.now() / 1000))}${seguro}` });
+  }
+  if (ruta === 'salir' && post) return json({ ok: true }, 200, { 'set-cookie': `${GALLETA}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` });
+
+  const yo = await quienEs(req, env, url);
+  if (ruta === 'solicitud' && post) return solicitar(req, env, null);
+  if (!yo) return mal('Entra con tu cuenta.', 401);
+  if (ruta === 'mia') return json({ yo, solicitud: publica(await deQuien(env, yo.correo)) || null });
+  if (ruta === 'mia/solicitud' && post) return (await deQuien(env, yo.correo)) ? mal('Ya tienes una solicitud.', 409) : solicitar(req, env, yo);
+  if (ruta === 'mia/borrar' && post) { const s = await deQuien(env, yo.correo); if (s) await env.DB.prepare('DELETE FROM solicitudes WHERE id = ?').bind(s.id).run(); return json({ ok: true }); }
+
+  if (!yo.admin) return mal('Tu cuenta no tiene acceso.', 403);
+  if (ruta === 'admin/solicitudes') {
+    const { results } = await env.DB.prepare('SELECT id, folio, creada, correo, cuenta, nombre, telefono, ciudad, personas, mudanza, mensaje, estado, nota, origen, medio, campana, anuncio FROM solicitudes ORDER BY creada DESC LIMIT 2000').all();
+    return json({ yo, solicitudes: results });
+  }
+  if (ruta === 'admin/solicitud' && post) {
+    const c = await req.json(); if (!ESTADOS.includes(c.estado)) return mal('Ese estado no existe.');
+    const r = await env.DB.prepare('UPDATE solicitudes SET estado = ?2, nota = ?3, actualizada = ?4 WHERE id = ?1').bind(String(c.id), c.estado, String(c.nota ?? '').trim().slice(0, 2000), new Date().toISOString()).run();
+    return r.meta.changes ? json({ ok: true }) : mal('Esa solicitud ya no existe.', 404);
+  }
+  if (ruta === 'admin/borrar' && post) { const { id } = await req.json(); await env.DB.prepare('DELETE FROM solicitudes WHERE id = ?').bind(String(id)).run(); return json({ ok: true }); }
+  return mal('No existe.', 404);
+}
+
+const PAGINAS = { '/': '/inicio.html', '/ingreso': '/ingreso.html', '/admin': '/admin.html', '/molde': '/molde.html', '/privacidad': '/privacidad.html', '/cuadros': '/cuadros.html' };
+const pagina = (env, url, ruta) => env.ASSETS.fetch(new Request(url.origin + ruta));
+
+export default {
+  // Cada noche: lo que promete el aviso de privacidad, borrar lo que cumplió 24 meses
+  async scheduled(evento, env) { await env.DB.prepare("DELETE FROM solicitudes WHERE creada < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-24 months')").run(); },
+  async fetch(req, env) {
+    const url = new URL(req.url); let ruta;
+    try { ruta = decodeURIComponent(url.pathname); } catch { return mal('Dirección no válida.'); }
+    if (ruta.includes('..') || ruta.includes('//') || ruta.includes('\\')) return mal('Dirección no válida.');
+    try {
+      if (ruta.startsWith('/api/')) return await api(req, env, url);
+      if (req.method !== 'GET' && req.method !== 'HEAD') return mal('Método no permitido.', 405);
+      if (ruta.length > 1 && ruta.endsWith('/')) return Response.redirect(url.origin + ruta.slice(0, -1) + url.search, 301);
+      if (/^\/(inicio|index|ingreso|admin|molde|privacidad|cuadros)\.html$/.test(ruta)) return Response.redirect(url.origin + (/inicio|index/.test(ruta) ? '/' : ruta.slice(0, -5)) + url.search, 301);
+      if (ruta === '/puerta.html') return Response.redirect(url.origin + '/ingreso', 302);
+
+      const admin = SOLO_ADMIN.test(ruta), cuenta = CON_CUENTA.test(ruta), esPagina = !!PAGINAS[ruta];
+      let yo = null;
+      if (admin || cuenta) {
+        yo = await quienEs(req, env, url);
+        if (!yo || (admin && !yo.admin)) {
+          if (!esPagina) return new Response('Sin acceso', { status: yo ? 403 : 401, headers: { 'cache-control': 'no-store' } });
+          const r = await pagina(env, url, '/puerta.html');
+          return new Response((await r.text()).replace('data-motivo=""', `data-motivo="${yo ? 'sinacceso' : admin ? 'admin' : 'ingreso'}"`), { status: yo ? 403 : 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } });
+        }
+      }
+      let r = await env.ASSETS.fetch(esPagina ? new Request(url.origin + PAGINAS[ruta], { headers: req.headers }) : req);
+      if (ruta === '/privacidad' && r.ok) { const contacto = (await env.ACCESO.get('contacto')) || ''; r = new Response((await r.text()).replaceAll('{{contacto}}', contacto), { headers: { 'content-type': 'text/html; charset=utf-8' } }); }
+      const h = new Headers(r.headers);
+      h.set('x-content-type-options', 'nosniff'); h.set('referrer-policy', 'strict-origin-when-cross-origin'); h.set('x-frame-options', 'SAMEORIGIN');
+      if (admin || cuenta) { h.set('cache-control', 'private, no-cache'); h.set('x-robots-tag', 'noindex'); h.set('vary', 'cookie'); }
+      else if (ruta.startsWith('/fotos/') && r.ok) h.set('cache-control', 'public, max-age=604800');
+      return new Response(r.body, { status: r.status, headers: h });
+    } catch (e) { console.error(e && e.message); return ruta.startsWith('/api/') ? mal('Algo falló de nuestro lado. Inténtalo otra vez.', 500) : new Response('Algo falló. Inténtalo otra vez.', { status: 500 }); }
+  },
+};

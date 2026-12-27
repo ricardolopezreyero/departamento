@@ -701,7 +701,7 @@ export const PIEZAS = {
     arbol(p, L / 2, D / 2, 0, m.alto || 5.5, m.copa || 2.0, m.k || 0);
     if (m.luz) {                                                                             // proyector enterrado
       p.capa('luces').cil('luz', L / 2 + 0.5, D / 2, 0.08, 0, 0.03, 8);
-      p.charco('haloFachada', L / 2, D / 2, (m.alto || 5.5) * 0.62, (m.copa || 2.0) * 1.5); p.charco('haloCalle', L / 2 + 0.3, D / 2, 0.04, 1.3);
+      p.charco('haloFachada', L / 2, D / 2, (m.alto || 5.5) * 0.62, (m.copa || 2.0) * 0.8); p.charco('haloCalle', L / 2 + 0.3, D / 2, 0.04, 1.3);
     }
   },
   seto(p, L, D, m) {

@@ -5,6 +5,19 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 
 **En vivo:** https://departamento.capitaltorreon.com
 
+| Página | Quién entra | Qué hay |
+|---|---|---|
+| `/` | Todos | La página de venta y el pre registro |
+| `/ingreso` | Quien entra con Google | Su solicitud, brochure, fotos y amenidades. Lo demás se ve cerrado |
+| `/admin` | Administrador | Solicitudes y los 12 anuncios, con texto, liga y descarga |
+| `/molde` | Administrador | El modelo 3D completo |
+
+- El candado está en el servidor (`servidor/index.js`), no en la página: sin permiso, el archivo no se entrega.
+- Quién es administrador se guarda en KV (`rol:<correo>` = `dueno`), nunca en este repositorio.
+- Las solicitudes viven en D1 (`migraciones/`) y se borran solas a los 24 meses.
+- Los textos de venta están en `publico/contenido.js`; los de los anuncios, en `publico/anuncios/textos.js`.
+- Rehacer renders: `node herramientas/estudio.mjs`. Rehacer anuncios y brochure: `npm run anuncios`.
+
 ## Qué se puede hacer en la página
 
 - Girar, acercar y mover el edificio.
@@ -39,7 +52,7 @@ y lo repite en los 11 pisos. Cambiar una medida ahí cambia los 44 departamentos
 | El recorrido de cada tubo | `publico/src/motor/tuberias.js` |
 | Cargas, circuitos, pastillas, calibres, tableros, baterías, antenas y red | `publico/src/datos/electricidad.js` |
 | Reglas del guardado, herraje, acabados y la cuenta de metros cúbicos | `publico/src/datos/guardado.js` |
-| Los 21 mejores ángulos, cada uno con su link: `/#sala`, `/#alberca`, `/#corona`… | `publico/src/datos/miradas.js` |
+| Los 21 mejores ángulos, cada uno con su link: `/molde#sala`, `/molde#alberca`, `/molde#corona`… | `publico/src/datos/miradas.js` |
 | El recorrido de cada cable | `publico/src/motor/cables.js` |
 | La página de tableros (se genera sola desde los datos) | `publico/cuadros.html` |
 | Pisos: de qué es cada uno, tamaño de la pieza y la cuenta de piezas enteras y cortadas | `publico/src/datos/acabados.js` |

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c10"><link rel="icon" href="/torre.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/sitio.css">
+<title>Ingreso · Departamento Ideal</title>
+<style>
+.puerta { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } .puerta > div { display: flex; flex-direction: column; justify-content: center; padding: 40px clamp(22px, 6vw, 96px); gap: 20px; }
+.puerta h1 { font-size: clamp(36px, 4.4vw, 60px); } .puerta p { font-size: 18px; color: var(--suave); max-width: 27em; } .puerta > img { width: 100%; height: 100svh; object-fit: cover; } .puerta .marca { margin: 0 0 24px; } .puerta .entra { max-width: 380px; } .volver { font-size: 16px; }
+@media (max-width: 800px) { .puerta { grid-template-columns: 1fr; } .puerta > img { height: 34svh; order: -1; } .puerta > div { justify-content: flex-start; } }
+</style>
+</head>
+<body data-motivo="">
+<main class="puerta">
+  <div>
+    <a class="marca" href="/"><img src="/torre.svg" alt="">Departamento Ideal</a>
+    <h1 id="t"></h1><p id="d"></p>
+    <div class="entra" data-login-ct="ancho" data-texto="Entrar con Google"></div>
+    <button class="boton quieto entra" id="otra" hidden>Entrar con otra cuenta</button>
+    <p class="falla" id="f" role="alert" hidden></p>
+    <p class="volver"><a id="v" href="/#pre-registro">Todavía no me registro</a></p>
+  </div>
+  <img src="/fotos/sala-noche.webp" alt="La sala del departamento, de noche">
+</main>
+<script type="module">
+import { pide } from '/forma.js';
+const $ = (s) => document.querySelector(s), motivo = document.body.dataset.motivo;
+const T = {
+  ingreso: ['Mira cómo va tu solicitud', 'Entra con tu cuenta de Google. Ahí están tu solicitud, el brochure, las fotos y las amenidades.'],
+  admin: ['Ingreso admin', 'Solicitudes, anuncios y el modelo 3D del edificio.'],
+  sinacceso: ['Esta cuenta no es de administrador', 'Con ella puedes ver tu solicitud, el brochure, las fotos y las amenidades.'],
+}[motivo] || ['Ingreso', ''];
+$('#t').textContent = T[0]; $('#d').textContent = T[1];
+if (motivo === 'admin') $('#v').parentElement.hidden = true;
+if (motivo === 'sinacceso') { $('.entra').hidden = true; $('#otra').hidden = false; $('#v').textContent = 'Ir a mi solicitud'; $('#v').href = '/ingreso'; $('#otra').onclick = async () => { await pide('salir', {}).catch(() => {}); window.LoginCT?.entrar(true); }; }
+let yendo = false;
+async function pasar() {
+  if (yendo || motivo === 'sinacceso' || !window.LoginCT?.quien()) return; yendo = true;
+  try {
+    let clave; try { clave = localStorage.di_clave; } catch {}
+    await pide('sesion', { pase: LoginCT.pase(), clave });
+    try { localStorage.removeItem('di_clave'); } catch {}
+    location.reload();
+  } catch (e) { yendo = false; $('#f').textContent = e.message; $('#f').hidden = false; }
+}
+const s = document.createElement('script'); s.src = 'https://login.capitaltorreon.com/login.js'; s.onload = () => { LoginCT.al(pasar); pasar(); }; s.onerror = () => { $('#f').textContent = 'No pudimos abrir el ingreso con Google. Revisa tu conexión y recarga la página.'; $('#f').hidden = false; }; document.head.append(s);
+</script>
+</body></html>

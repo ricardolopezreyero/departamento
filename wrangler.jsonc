@@ -1,14 +1,19 @@
 {
-  // Departamento Ideal · el molde 3D. Sitio estático, sin servidor.
+  // Departamento Ideal · home, portal del solicitante, tablero de administrador y molde 3D.
   // La cuenta de Cloudflare va en .env (CLOUDFLARE_ACCOUNT_ID), no aquí: el repo es público.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "departamento",
+  "main": "servidor/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "departamento.capitaltorreon.com", "custom_domain": true }],
-  "assets": {
-    "directory": "./publico",
-    "not_found_handling": "404-page"
-  }
+  // Todo pasa primero por el servidor: ahí están los candados
+  "assets": { "directory": "./publico", "binding": "ASSETS", "not_found_handling": "404-page", "html_handling": "none", "run_worker_first": true },
+  "d1_databases": [{ "binding": "DB", "database_name": "departamento-ideal", "database_id": "7551f2a6-eb9c-4ca0-8b40-1d2dce7b8f73", "migrations_dir": "migraciones" }],
+  // ACCESO · rol:<correo> = dueno (administrador) · contacto = correo del aviso de privacidad
+  "kv_namespaces": [{ "binding": "ACCESO", "id": "91f98922f95c48369dacefb2e83288e3" }],
+  "ratelimits": [{ "name": "LIMITE", "namespace_id": "4801", "simple": { "limit": 20, "period": 60 } }],
+  "triggers": { "crons": ["0 9 * * *"] },
+  "observability": { "enabled": true }
 }
