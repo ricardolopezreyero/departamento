@@ -753,6 +753,18 @@ export const PIEZAS = {
     q.cil('negro', L / 2, D / 2, r + 0.006, 0.60, 0.64, 18); q.cil('negro', L / 2, D / 2, r + 0.006, 1.80, 1.84, 18);
   },
 
+  condensadora(p, L, D) {                                              // unidad exterior del clima: una por departamento, sobre la repisa del costado
+    const q = p.capa('equipos');
+    q.c('negro', 0.08, 0.04, 0.16, D - 0.04, 0, 0.07); q.c('negro', L - 0.16, 0.04, L - 0.08, D - 0.04, 0, 0.07);
+    q.c('equipo', 0, 0, L, D, 0.07, 0.86);
+    q.disco('negro', L * 0.38, D + 0.004, 0.47, 0.27, 0.02, 'v', 16); q.disco('equipo', L * 0.38, D + 0.012, 0.47, 0.06, 0.02, 'v', 8);
+    q.c('negro', L * 0.76, D, L - 0.06, D + 0.006, 0.20, 0.74);
+  },
+  tanqueRiego(p, L, D) {                                               // tanque de riego: agua de alberca ya sin cloro, lista para bajar a las jardineras
+    const q = p.capa('equipos'), r = Math.min(L, D) / 2 - 0.02;
+    q.c('concreto', 0, 0, L, D, 0, 0.10);
+    q.cil('negro', L / 2, D / 2, r, 0.10, 1.22, 18); q.cil('negro', L / 2, D / 2, r, 1.22, 1.40, 18, r * 0.4);
+  },
   tarja(p, L, D) { p.c('inox', 0, 0, L, D, 0.3, 0.85); p.c('negro', 0.05, 0.05, L - 0.05, D - 0.05, 0.85, 0.855); p.c('inox', L / 2 - 0.012, 0.03, L / 2 + 0.012, 0.06, 0.85, 1.10); },
   extintor(p, L) { p.cil('fuego', L / 2, 0.09, 0.07, 0.85, 1.35, 12); p.c('negro', L / 2 - 0.02, 0.07, L / 2 + 0.02, 0.11, 1.35, 1.44); },
   auto(p, L, D, m) {

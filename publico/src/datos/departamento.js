@@ -91,6 +91,7 @@ export const DEPARTAMENTO = {
     { t: 'wc',       r: [3.14, 5.34, 3.52, 5.90], cara: 'S', suspendido: true },
     { t: 'closet',   r: [0.67, 6.14, 2.27, 6.54], cara: 'N' },
     { t: 'closet',   r: [0.67, 7.27, 2.27, 7.67], cara: 'S' },
+    { t: 'condensadora', r: [0.04, 7.22, 0.40, 8.12], cara: 'E' },                     // clima: afuera, en la repisa del costado, tras la celosía
     { t: 'regadera', r: [3.62, 6.24, 4.37, 7.67], cara: 'E', canal: 'ini' },
     { t: 'lavabo',   r: [2.44, 6.24, 3.08, 6.72], cara: 'N' },
     { t: 'wc',       r: [3.14, 6.24, 3.52, 6.80], cara: 'N', suspendido: true },

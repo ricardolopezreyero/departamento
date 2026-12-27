@@ -11,7 +11,7 @@ import { DEPARTAMENTO, NUCLEO } from '../datos/departamento.js';
 import { LOBBY, AMENIDADES, PARQUE, ROOFTOP, ESTACIONAMIENTO } from '../datos/niveles.js';
 import { LUZ_DEPTO, LUZ_NUCLEO, LUZ_NIVEL, LUZ_ESTACIONAMIENTO, LUZ_CISTERNA } from '../datos/iluminacion.js';
 import { CISTERNA, CELDAS, AGUA, AZOTEA, FRENTE } from '../datos/instalaciones.js';
-import { tubosCuadrante, tubosCentro, colectores, ventilas } from './tuberias.js';
+import { tubosCuadrante, tubosCentro, colectores, ventilas, riegoCabezal } from './tuberias.js';
 
 const PUERTA = 2.15;
 const P = E.planta, F = E.fachada, PISO = E.piso;
@@ -150,6 +150,30 @@ function envolvente(l, tipo, H) {
     l.caja('celosiaLadrillo', 0.535, 11.09, 0.585, P.cy, zb, H, 'fachada');
   };
 
+  // Repisa técnica del costado, entre las dos ventanas: al centro el clima, tras una celosía y con puerta de registro;
+  // a los lados, las jardineras de donde cuelgan las Julietas (las plantas las pone `cortinas`, distintas en cada piso)
+  const repisa = (conClima) => {
+    const K = E.costado, J = K.jardinera, x0 = MX1 - K.vuelo, [r1, r2] = K.repisa;
+    const tramos = conClima ? [[r1, r2]] : K.jardineras.map(([a, b]) => [a - 0.05, b + 0.05]);
+    for (const [a, b] of tramos) {
+      l.caja('losa', x0 + 0.03, a, MX1 - 0.04, b, -0.18, 0);
+      for (const r of [[x0 - 0.03, a - 0.03, x0 + 0.03, b + 0.03], [x0 + 0.03, a - 0.03, MX1 - 0.04, a], [x0 + 0.03, b, MX1 - 0.04, b + 0.03]]) l.caja('cantera', ...r, -0.22, 0.02);
+    }
+    for (const [a, b] of K.jardineras) {
+      l.caja('cantera', x0 + 0.02, a, x0 + 0.02 + J.ancho, b, 0, J.alto);
+      l.caja('tierra', x0 + 0.05, a + 0.03, x0 + J.ancho - 0.01, b - 0.03, J.alto, J.alto + 0.01);
+      l.caja('marco', x0 + 0.02, a, x0 + 0.05, b, 1.07, 1.10, 'fachada');             // pasamanos: quien poda trabaja detrás de él
+    }
+    if (!conClima) return;
+    for (const y of [r1 + 0.01, r2 - 0.04]) {                                         // barandal en los dos extremos
+      l.caja('marco', x0 + 0.02, y, MX1 - 0.02, y + 0.03, 1.07, 1.10, 'fachada');
+      for (let x = x0 + J.ancho + 0.06; x < MX1 - 0.05; x += 0.11) l.caja('marco', x, y + 0.008, x + 0.014, y + 0.022, 0, 1.07, 'fachada');
+    }
+    const [c1, c2] = K.climas, xl = x0 + 0.03;                                        // celosía frente al clima: lo tapa y lo deja respirar
+    for (const y of [c1, (c1 + c2) / 2 - 0.02, c2 - 0.04]) l.caja('celosia', xl, y, xl + 0.04, y + 0.04, 0, 1.28, 'fachada');
+    for (let z = 0.05; z < 1.24; z += 0.085) l.caja('celosia', xl + 0.006, c1 + 0.04, xl + 0.034, c2 - 0.04, z, z + 0.045, 'fachada');
+  };
+
   if (tipo === 'rooftop') {                       // remate: cornisa del podio, pretil y barandal
     l.caja('ladrillo', ax1, ay1, ax2, ay2, -1.20, 0);
     l.caja('cantera', MX1 - 0.08, vo - 0.09, P.cx, vo + 0.10, -1.26, 0.06);
@@ -175,6 +199,7 @@ function envolvente(l, tipo, H) {
     const frente = VANOS.flatMap(([a, b]) => { const m = (a + b) / 2; return [[a, m - 0.12], [m + 0.12, b]]; });
     arqueria(l, 'ladrillo', 'x', MX2, P.cx, frente, 0, H, 0.30, vo, vo + F.portal);
     for (const [a, b] of frente) barandal(l, a, vo + 0.20, b, vo + 0.20, 0.0, 1.10);
+    repisa(false);
     nucleo(false);
     return;
   }
@@ -182,9 +207,17 @@ function envolvente(l, tipo, H) {
   // Muro lateral de ladrillo, con sus ventanas enmarcadas en cantera
   const vent = tipo === 'depto' ? E.ventanasLaterales : [];
   const an = E.antepecho, di = E.dintel;
+  const [p1, p2] = E.costado.puerta, hp = 2.05;
+  const tramo = (a, b) => {                       // muro de ladrillo, con la puerta de registro a la repisa de los climas
+    if (tipo !== 'depto' || a > p1 || b < p2) return l.caja('ladrillo', MX1, a, MX2, b, zb, H);
+    l.caja('ladrillo', MX1, a, MX2, p1, zb, H); l.caja('ladrillo', MX1, p2, MX2, b, zb, H);
+    l.caja('ladrillo', MX1, p1, MX2, p2, zb, 0); l.caja('ladrillo', MX1, p1, MX2, p2, hp, H);
+    l.caja('marco', MX1 + 0.02, p1, MX1 + 0.06, p2, 0, hp, 'fachada');
+    l.caja('blanco', MX2 - 0.035, p1, MX2 - 0.005, p2, 0, hp, 'muebles'); l.caja('marco', MX2 - 0.005, p2 - 0.10, MX2 + 0.03, p2 - 0.07, 0.98, 1.10, 'muebles');
+  };
   let y = vo;
   for (const [v1, v2] of vent) {
-    l.caja('ladrillo', MX1, y, MX2, v1, zb, H);
+    tramo(y, v1);
     l.caja('ladrillo', MX1, v1, MX2, v2, zb, an); l.caja('ladrillo', MX1, v1, MX2, v2, di, H);
     l.caja('vidrio', MX1 + 0.06, v1, MX1 + 0.08, v2, an, di, 'fachada');
     for (const [a, b, z0, z1] of [[v1, v1 + 0.04, an, di], [v2 - 0.04, v2, an, di], [v1, v2, an, an + 0.04], [v1, v2, di - 0.04, di], [(v1 + v2) / 2 - 0.015, (v1 + v2) / 2 + 0.015, an, di]])
@@ -197,6 +230,7 @@ function envolvente(l, tipo, H) {
   }
   l.caja('ladrillo', MX1, y, MX2, 11.09, zb, H);
   nucleo(true);
+  if (tipo === 'depto') repisa(true);
 
   if (tipo === 'lobby') {                         // portal de doble altura: aquí van las pilastras; el arco cierra en amenidades
     for (const [x1, y1, x2, y2] of [[MX1, vo - 0.05, P.cx, vo + 0.08], [ax1 - 0.04, ay1 - 0.05, ax2, ay2 + 0.04], [MX1 - 0.04, ay2, MX1, 11.09]])
@@ -240,6 +274,40 @@ function celosias(l, nv) {
       l.caja('celosia', x1, y1, x2, y2, z0, z0 + 0.06, 'fachada'); l.caja('celosia', x1, y1, x2, y2, z1 - 0.06, z1, 'fachada');
       for (let z = z0 + 0.12; z < z1 - 0.10; z += 0.11) l.caja('celosia', x1 + 0.04, y1 + 0.003, x2 - 0.04, y2 - 0.003, z, z + 0.045, 'fachada');
     }
+  }));
+}
+
+// Julietas: de cada jardinera del costado cuelga una cortina hasta rozar la jardinera del piso de abajo, y ahí se poda.
+// Cada piso crece distinto. Las guían cables de acero inoxidable; por uno de ellos baja el agua que sobra.
+function cortinas(l, nv, hAbajo) {
+  const K = E.costado, J = K.jardinera, x0 = MX1 - K.vuelo, xc = x0 - 0.02, top = J.alto, caida = hAbajo - 0.08;
+  const VERDES = ['julieta', 'julieta', 'julieta2', 'julieta', 'julieta3', 'julieta2'];
+  CUADRANTES.forEach((q, qi) => K.jardineras.forEach(([a, b], bi) => {
+    const fx = x => q.sx > 0 ? x : 2 * P.cx - x, fy = y => q.sz > 0 ? y : 2 * P.cy - y, afuera = q.sx > 0 ? Math.PI : 0;
+    let s = (Math.imul((nv.piso || 0) + 3, 73856093) ^ Math.imul(qi * 2 + bi + 1, 19349663)) >>> 0;
+    const azar = () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const hojas = { julieta: [], julieta2: [], julieta3: [] };
+    const hoja = (x, y, z, t, giro, vuelo) => hojas[VERDES[Math.floor(azar() * VERDES.length)]].push([fx(x), fy(y), z, t, giro, vuelo]);
+    const n = Math.round((b - a) / 0.08);
+    for (let i = 0; i < n * 2; i++)                                                    // la mata, sobre la tierra
+      hoja(x0 + 0.05 + azar() * (J.ancho - 0.06), a + 0.03 + azar() * (b - a - 0.06), top + 0.03 + azar() * 0.10, 0.13 + azar() * 0.06, azar() * 6.283, 1.0 + azar() * 0.4);
+    for (let i = 0; i < n; i++) {                                                      // las guías: casi todas ya llegaron abajo, unas pocas van a medio camino
+      const y0 = a + 0.03 + (b - a - 0.06) * (i + azar() * 0.9) / n;
+      const largo = caida * (azar() < 0.15 ? 0.30 + azar() * 0.45 : 0.86 + azar() * 0.14), prof = azar() * 0.07;
+      for (let d = -0.10, k = 0; d < largo; d += 0.09 + azar() * 0.05, k++) {
+        const t = (0.19 - 0.06 * Math.max(0, d) / largo) * (0.85 + azar() * 0.3), lado = (k % 2 ? 1 : -1) * (0.02 + azar() * 0.03);
+        const x = d < 0 ? x0 + 0.04 : xc - 0.015 - prof - azar() * 0.03, z = d < 0 ? top + 0.07 : top - d;
+        hoja(x, y0 + lado, z, t, afuera + (azar() - 0.5) * 1.1, 0.10 + azar() * 0.45);
+      }
+    }
+    for (const k in hojas) l.hojas(k, hojas[k]);
+    const nc = Math.max(2, Math.round((b - a) / K.cables));                            // cables de acero, del parque elevado hasta abajo
+    for (let i = 0; i <= nc; i++) {
+      const y = a + 0.04 + (b - a - 0.08) * i / nc;
+      l.caja('inox', fx(xc) - 0.004, fy(y) - 0.004, fx(xc) + 0.004, fy(y) + 0.004, top - hAbajo, top, 'fachada');
+    }
+    const yk = a + 0.04 + (b - a - 0.08) * (nc >> 1) / nc + 0.013;                     // el sobrante baja amarrado al cable de en medio
+    l.tubo('riego', [fx(xc), fy(yk), top - 0.10], [fx(xc), fy(yk), nv.piso === 1 ? E.terreno - nv.y0 + 0.15 : top - hAbajo + 0.04], 0.009);
   }));
 }
 
@@ -590,7 +658,13 @@ export function construir(mats) {
     });
     instanciar(g, partes, mats);
 
-    if (nv.tipo === 'depto') { const l = new Lote(); celosias(l, nv); arte(l, nv); if (nv.piso === E.pisos) ventilas(l, nv.h); instanciar(g, l.mallas(), mats); }
+    if (nv.tipo === 'depto' || nv.tipo === 'parque') {                 // lo que no se repite de un piso a otro
+      const l = new Lote();
+      cortinas(l, nv, lista[i - 1].h);
+      if (nv.tipo === 'depto') { celosias(l, nv); arte(l, nv); }
+      if (nv.piso === E.pisos) { ventilas(l, nv.h); riegoCabezal(l, nv.h); }
+      instanciar(g, l.mallas(), mats);
+    }
     if (nv.id === 'E1') { const l = new Lote(); colectores(l); instanciar(g, l.mallas(), mats); }      // lo que cuelga bajo la losa del lobby
     raiz.add(g);
   });

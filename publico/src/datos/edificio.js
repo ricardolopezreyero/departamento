@@ -48,6 +48,20 @@ export const E = {
   antepecho: 0.60,
   dintel: 2.70,
 
+  // Costados: una repisa entre las dos ventanas de cada departamento. Al centro va el clima, detrás de una celosía
+  // y con puerta de registro desde el vestidor; a los lados, dos jardineras de donde cuelgan las Julietas hasta
+  // la jardinera del piso de abajo. La planta nunca queda frente al aire caliente del clima.
+  costado: {
+    repisa: [4.65, 9.85],                     // y1,y2 del volado
+    vuelo: 0.80,                              // cuánto sale del paño del muro
+    climas: [6.35, 8.15],                     // tramo de la celosía
+    puerta: [6.56, 7.16],                     // registro: el técnico sale por aquí, sin andamio
+    jardineras: [[4.70, 6.30], [8.20, 9.80]],
+    jardinera: { ancho: 0.36, alto: 0.45 },
+    cables: 0.18,                             // separación de los cables de acero que guían las plantas
+    especie: 'Julieta (teléfono)',
+  },
+
   // Fachada "Portales": marco de ladrillo con logias, arcos en la base y en el remate
   fachada: {
     eje: 4.445,           // eje entre recámara y estancia: ahí va una pilastra

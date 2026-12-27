@@ -133,6 +133,22 @@ de agua fría y caliente de los cuatro departamentos. Una fuga se cierra desde e
 **Bajo el lobby.** Las 16 bajantes se juntan en dos troncales rectas colgadas del techo del primer sótano, con 1.5 %
 de pendiente, y salen a dos registros en la banqueta. Los sótanos escurren a un cárcamo y eso es lo único que se bombea.
 
+**Los costados: climas y Julietas.** Entre las dos ventanas de cada departamento hay una repisa de 80 cm.
+Al centro va el clima, detrás de una celosía, con una puerta de registro desde el vestidor: el técnico sale por ahí,
+sin andamio. A cada lado hay una jardinera, y de ella cuelgan Julietas (teléfono) hasta rozar la jardinera del piso
+de abajo; ahí se podan, desde la misma repisa. Son 8 cortinas verdes de 12 pisos, guiadas por cables de acero
+inoxidable para que el viento no las azote. La planta queda a un lado del clima, nunca frente a su aire caliente.
+
+Se riegan solas, con tres fuentes:
+
+1. **El goteo de los climas** de cada departamento cae directo en la reserva de sus dos jardineras. Es agua sin sales, y hay más justo cuando hace calor.
+2. **El agua de las albercas** (la que se tira al lavar sus filtros) sube a un tanque de 1,000 L en la azotea, pasando por carbón activado, que le quita el cloro.
+3. **Respaldo:** si faltara, el tanque se rellena solo con agua de la red.
+
+Del tanque baja por gravedad, detrás de la celosía de ladrillo, a la jardinera más alta de cada cortina. Lo que sobra
+escurre a la de abajo por un tubito amarrado a un cable, y al final riega el jardín. Las 96 jardineras piden unos
+185 L al día en verano (estimado). Todo está en `costado` (`edificio.js`) y `RIEGO` (`instalaciones.js`).
+
 **Qué falta confirmar.** Esto es un prediseño de ingeniería, no un proyecto ejecutivo:
 
 - Análisis del agua de la red (dureza) para dimensionar el suavizador.
@@ -140,7 +156,11 @@ de pendiente, y salen a dos registros en la banqueta. Los sótanos escurren a un
 - Revisión estructural de la cisterna, de su excavación y de la losa de la azotea que carga los tanques (unas 9 t).
 - Criterio de la reserva contra incendio con Protección Civil (se usó 5 L por m² construido como referencia).
 - Selección de las bombas de calor para dar 60 °C en invierno.
-- No están modelados: filtrado de albercas, riego, desagüe de aires acondicionados ni instalación eléctrica.
+- La Julieta es de sombra y no aguanta heladas: conviene probarla un año en un piso de cada costado antes de plantar todo.
+  Si el costado del sol la quema, la especie se cambia en una línea (hiedra o romero colgante dan la misma cortina).
+- Las albercas tienen que ser de cloro normal, no de sal, para poder regar con su agua.
+- El clima dibujado (una unidad exterior por departamento) es un supuesto; el número lo fija el proyecto de aire acondicionado.
+- No están modelados: el cuarto de filtros de las albercas, el riego de los jardines ni la instalación eléctrica.
 
 ## Luz, arte y barrio
 
@@ -176,6 +196,7 @@ de pendiente, y salen a dos registros en la banqueta. Los sótanos escurren a un
 - **Baños e instalaciones.** Los baños se reacomodaron contra un muro técnico, se agregaron ductos en medio baño,
   lavandería y cocina, un nivel de cisterna y la planta de agua caliente en la azotea (ver «Instalaciones»).
   Los planos no traen instalaciones; todo esto es propuesta.
+- **Costados.** Repisa de climas con celosía, puerta de registro en el vestidor y cortinas de Julietas: propuesta.
 - **Entorno.** Plaza, espejos de agua, barda, jardines y todo el barrio (calles, parque, casas) son propuesta; el terreno real mandará.
 
 Todo esto es una línea en `edificio.js`.

@@ -68,6 +68,9 @@ export const PALETA = {
   hoja:      ['#4C7A40', 1.00, 0],
   hoja2:     ['#65904C', 1.00, 0],
   hoja3:     ['#86A25F', 1.00, 0],
+  julieta:   ['#4F8A3C', 0.90, 0, { side: THREE.DoubleSide }],                         // Julietas de los costados: tres verdes, de la hoja madura al brote
+  julieta2:  ['#6FA544', 0.90, 0, { side: THREE.DoubleSide }],
+  julieta3:  ['#A4C257', 0.90, 0, { side: THREE.DoubleSide }],
   tronco:    ['#6A4D38', 0.95, 0],
   tierra:    ['#5B4A3B', 1.00, 0],
   agua:      ['#49B3CF', 0.05, 0.20, { transparent: true, opacity: 0.70 }],
@@ -96,6 +99,7 @@ export const PALETA = {
   ventila:      ['#C9D0D6', 0.55, 0.05, { emissive: '#C9D0D6', emissiveIntensity: 0.30, transparent: true }],
   pluvial:      ['#2FAE7C', 0.45, 0.10, { emissive: '#2FAE7C', emissiveIntensity: 0.45, transparent: true }],
   incendio:     ['#C2182B', 0.40, 0.20, { emissive: '#C2182B', emissiveIntensity: 0.45, transparent: true }],
+  riego:        ['#9B5DE5', 0.45, 0.10, { emissive: '#9B5DE5', emissiveIntensity: 0.50, transparent: true }],   // agua recuperada: climas y albercas
   equipo:       ['#E4E7EA', 0.45, 0.30],                                                 // gabinetes y motores
   equipoAzul:   ['#2B6CB0', 0.40, 0.35],                                                 // tanques a presión y bombas
 };

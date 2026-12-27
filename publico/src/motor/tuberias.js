@@ -6,11 +6,11 @@
 //  z se mide sobre el piso terminado de cada nivel.
 // ─────────────────────────────────────────────────────────────────────────────
 import { E } from '../datos/edificio.js';
-import { COLUMNAS as C, NUCLEO_TUBOS as N, FRENTE } from '../datos/instalaciones.js';
+import { COLUMNAS as C, NUCLEO_TUBOS as N, FRENTE, RIEGO } from '../datos/instalaciones.js';
 
 const P = E.planta, T = E.entrepiso;
 const mx = x => 2 * P.cx - x, my = y => 2 * P.cy - y, igual = v => v;
-const D = 'drenaje', A = 'ventila', F = 'aguaFria', Q = 'aguaCaliente', RET = 'retorno', LL = 'pluvial', INC = 'incendio';
+const D = 'drenaje', A = 'ventila', F = 'aguaFria', Q = 'aguaCaliente', RET = 'retorno', LL = 'pluvial', INC = 'incendio', RG = 'riego';
 
 // Radios de dibujo, en metros (diámetro nominal ÷ 2)
 const R = {
@@ -21,6 +21,8 @@ const R = {
   piso: 0.018,    // del medidor al departamento
   fria: 0.050, cal: 0.038, ret: 0.022, inc: 0.050, llen: 0.030, imp: 0.038,
   tronco: 0.10, tronco2: 0.08,
+  rie: 0.014,     // riego
+  gota: 0.009,    // goteo de un clima
 };
 const BAJANTES = ['banos', 'medio', 'lavado', 'cocina'];
 // En lobby y amenidades las columnas cruzan cuartos abiertos: van dentro de una pilastra
@@ -39,6 +41,12 @@ const camara = h => { const z = h - E.losa - 0.075; return { zf: z - 0.04, zq: z
 // ── Un departamento (cuadrante A; los otros tres salen por espejo) ───────────
 function depto(l, h) {
   const { zf, zq } = camara(h);
+  // Goteo de los climas: sale por el costado, baja detrás de la cortina y entra por abajo a la reserva de cada jardinera.
+  // Cruza la repisa pegado al barandal del extremo, donde nadie pisa.
+  const [j1, j2] = E.costado.jardineras, xw = E.muroLateral[0] - 0.03, ya = j1[0] + 0.04, yb = j2[1] - 0.04;
+  l.ruta(RG, [[4.45, ya, zq + 0.02], [xw, ya, zq - 0.02], [xw, ya, 0.08], [0, ya, 0.08]], R.gota);       // clima de la estancia
+  l.tubo(RG, [0.80, 3.30, zq + 0.005], [0.80, ya, zq - 0.015], R.gota);                                  // clima de la habitación principal
+  l.ruta(RG, [[0.95, yb, 2.40], [xw, yb, 2.40], [xw, yb, 0.08], [0, yb, 0.08]], R.gota);                 // clima de la habitación multiusos
   for (const k of BAJANTES) {
     const [px, py] = C[k].p, [vx, vy] = C[k].v;
     sube(l, D, C[k].p, 0, h, R.baj); sube(l, A, C[k].v, 0, h, R.ven);
@@ -171,6 +179,13 @@ function azoteaTubos(l0) {
   l.tubo(Q, [tanques[0], 14.55, 2.62], [tanques[2], 14.55, 2.62], R.cal);
   l.ruta(Q, [[N.caliente[0], 14.55, 2.62], [...N.caliente, 2.62], [...N.caliente, 0]], R.cal);
   l.ruta(RET, [[...N.retorno, 0], [...N.retorno, 0.90], [4.55, 13.90, 0.90], [4.55, 14.72, 0.90]], R.ret);
+  // Riego: el retrolavado de las albercas pasa por carbón activado, se guarda en su tanque y baja por gravedad a los dos costados
+  const [bx, by] = RIEGO.bajada;
+  l.ruta(RG, [[...N.retro, 0], [...N.retro, 0.20], [7.00, N.retro[1], 0.20], [7.00, 13.90, 0.20], [7.38, 13.90, 0.20]], R.rie);
+  l.tubo(RG, [7.65, 13.62, 0.50], [7.65, 13.28, 0.50], R.rie);
+  l.ruta(RG, [[7.65, 12.22, 0.06], [7.65, by, 0.06], [bx, by, 0.06], [bx, by, 0]], R.rie);
+  l.ruta(RG, [[7.65, by, 0.06], [mx(bx), by, 0.06], [mx(bx), by, 0]], R.rie);
+  l.ruta(F, [[N.fria[0], N.fria[1], 0.35], [N.fria[0], 12.75, 0.35], [7.12, 12.75, 0.35]], R.ret);       // relleno de respaldo, con flotador
   l.caja('equipoAzul', 4.46, 13.78, 4.64, 14.02, 0.78, 1.02, 'equipos');     // bomba de recirculación
   sube(l, A, N.ventila, 0, 1.10, R.ven); l.cilindro('inox', ...N.ventila, 0.06, 1.10, 1.16, 'equipos', null, 10);   // por aquí respira todo el drenaje
 }
@@ -179,6 +194,14 @@ function azoteaTubos(l0) {
 export function tubosCentro(l, tipo, ctx) {
   const h = ctx.nv.h, cis = tipo === 'cisterna', sot = tipo === 'estacionamiento';
   if (tipo === 'cubierta') return azoteaTubos(l);
+
+  if (tipo === 'rooftop' || tipo === 'parque')                           // riego: baja detrás de la celosía de ladrillo de cada costado
+    for (const x of [RIEGO.bajada[0], mx(RIEGO.bajada[0])]) sube(l, RG, [x, RIEGO.bajada[1]], 0, h, R.rie);
+  if (tipo === 'rooftop') {                                              // retrolavado de las cuatro albercas: corre por el podio y sube al tanque
+    const z = -0.60;
+    for (const [fx, fy] of [[igual, igual], [mx, igual], [igual, my], [mx, my]]) l.tubo(RG, [fx(7.20), fy(6.85), z], [fx(7.20), 12.10, z], R.rie);
+    l.ruta(RG, [[mx(7.20), 12.10, z], [N.retro[0], 12.10, z], [...N.retro, z], [...N.retro, h]], R.rie);
+  }
 
   if (tipo !== 'depto' && tipo !== 'rooftop')                            // el ducto se cierra donde no hay cuarto de medidores
     for (const r of [[4.15, 12.85, 4.85, 12.90], [4.80, 12.90, 4.85, 13.64], [4.15, 13.59, 4.80, 13.64], [4.15, 12.90, 4.20, 13.59]]) l.caja(sot || cis ? 'concreto' : 'muroInt', ...r, 0, ctx.H);
@@ -278,4 +301,17 @@ export function ventilas(l, h) {
     l.tubo(A, p(X0, C.cocina.v[1]), [fx(X0), YC, zv], r * 1.2);
   }
   l.tubo(A, [mx(X0), YC, zv], [N.ventila[0], YC, zv], r * 1.4);
+}
+
+// ── Riego: de la bajada de cada costado a la jardinera más alta de cada cortina (bajo la cornisa del parque) ──
+export function riegoCabezal(l, h) {
+  const K = E.costado, zr = h - 0.50, [bx, by] = RIEGO.bajada, xf = E.muroLateral[0] - 0.025, xj = E.muroLateral[0] - K.vuelo + 0.30;
+  const centros = K.jardineras.map(([a, b]) => (a + b) / 2);
+  for (const fx of [igual, mx]) {
+    l.tubo(RG, [fx(bx), by, zr], [fx(bx), by, h], R.rie);
+    for (const fy of [igual, my]) {
+      l.ruta(RG, [[fx(bx), by, zr], [fx(bx), fy(11.15), zr], [fx(xf), fy(11.15), zr], [fx(xf), fy(centros[0]), zr]], R.rie);
+      for (const yc of centros) l.ruta(RG, [[fx(xf), fy(yc), zr], [fx(xj), fy(yc), zr], [fx(xj), fy(yc), h + 0.30]], R.gota * 1.3);
+    }
+  }
 }

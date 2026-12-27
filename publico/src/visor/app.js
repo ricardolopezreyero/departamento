@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { E } from '../datos/edificio.js';
-import { AGUA, CELDAS, calculo } from '../datos/instalaciones.js';
+import { AGUA, CELDAS, calculo, riego } from '../datos/instalaciones.js';
 import { crearMateriales } from '../motor/materiales.js';
 import { construir, cuartosDe, CUADRANTES } from '../motor/construir.js';
 import { construirEntorno } from '../motor/entorno.js';
@@ -285,6 +285,7 @@ const SISTEMAS = () => {
     ['ventila', 'Ventilación', 'Ø 50', 'Cada bajante respira: sin olores'],
     ['pluvial', 'Lluvia', '× 4', 'Dentro de las pilastras de la fachada'],
     ['incendio', 'Contra incendio', m3(c.reserva), 'Reserva y bomba propias · gabinete por nivel'],
+    ['riego', 'Riego', '× ' + riego().cortinas, 'El goteo de los climas y el agua de las albercas riegan las Julietas'],
   ];
 };
 function fichaInstalaciones() {

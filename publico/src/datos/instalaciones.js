@@ -70,6 +70,7 @@ export const COLUMNAS = {
 // Ducto del núcleo: sube y baja todo lo común. Se abre desde el cuarto de medidores de cada piso.
 export const DUCTO = [4.20, 12.90, 4.80, 13.59];
 export const NUCLEO_TUBOS = {
+  retro: [4.50, 13.52],        // retrolavado de las albercas: sube del podio del rooftop al tanque de riego
   fria: [4.34, 13.20],         // columna de agua fría: una sola para todo el edificio
   llenado: [4.30, 13.02],      // la toma de la calle baja a la cisterna (solo sótanos)
   caliente: [4.34, 13.34],     // baja de la azotea
@@ -118,5 +119,25 @@ export const AZOTEA = {
   muebles: [
     ...[0, 1, 2].map(i => ({ t: 'tanqueACS', r: [2.10 + i * 1.60, 14.65, 3.40 + i * 1.60, 15.95] })),
     ...[0, 1, 2, 3].map(i => ({ t: 'bombaCalor', r: [2.00 + i * 1.60, 8.90, 3.20 + i * 1.60, 9.45], cara: 'N' })),
+    { t: 'tanqueRiego', r: [7.10, 12.20, 8.20, 13.30] },
+    { t: 'filtro', r: [7.35, 13.60, 7.95, 14.20] },                                  // carbón activado: le quita el cloro al agua de alberca
   ],
 };
+
+// ── Riego de las Julietas de los costados ────────────────────────────────────
+// Tres fuentes, de la más limpia a la de respaldo:
+//   1. el goteo de los climas de cada departamento cae directo en la reserva de sus dos jardineras
+//   2. el retrolavado de las albercas sube a un tanque en la azotea pasando por carbón activado, que le quita el cloro
+//   3. si faltara, el tanque se rellena solo con agua de la red
+// Del tanque baja por gravedad, detrás de la celosía de ladrillo, a la jardinera más alta de cada cortina.
+// Lo que sobra escurre a la jardinera de abajo por un tubito amarrado a un cable, y al final riega el jardín.
+export const RIEGO = {
+  bajada: [0.64, 12.05],       // detrás de la celosía de ladrillo del núcleo (y su espejo al otro costado)
+  tanque: 1000,                // litros
+  porMetro: 1.2,               // litros al día por metro de jardinera, en verano (estimado)
+};
+export function riego(e = E) {
+  const k = e.costado, largo = k.jardineras.reduce((s, [a, b]) => s + b - a, 0);
+  const cortinas = 4 * k.jardineras.length, jardineras = cortinas * (e.pisos + 1);
+  return { cortinas, jardineras, metros: largo * 4 * (e.pisos + 1), diario: largo * 4 * (e.pisos + 1) * RIEGO.porMetro };
+}

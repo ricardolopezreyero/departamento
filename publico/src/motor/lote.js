@@ -122,6 +122,23 @@ export class Lote {
   banio(mat, a, b, z0, z1, capa = 'halos', M = null) { this.lamina(mat, [a[0], a[1], z0], [b[0] - a[0], b[1] - a[1], 0], [0, 0, z1 - z0], HALO.cono, capa, M); }
 
   // Pluma: dibuja en coordenadas locales (u a lo largo, v al fondo) de un mueble ya colocado
+  // Hojas sueltas de una enredadera: cada una es un rombo de dos triángulos.
+  //   lista = [[x, y, z, tamaño, giro, vuelo], …] · giro: hacia dónde mira en planta · vuelo: cuánto se despega de la vertical
+  hojas(mat, lista, capa = 'vegetacion', M = null) {
+    if (!lista.length) return;
+    const pos = [];
+    for (const [x, y, z, t, giro, vuelo] of lista) {
+      const c = Math.cos(giro), s = Math.sin(giro), cv = Math.cos(vuelo), sv = Math.sin(vuelo);
+      const p = (u, v) => [x + (-s * u + c * sv * v) * t, z - cv * v * t, y + (c * u + s * sv * v) * t];
+      const a = p(0, 0.10), b = p(-0.30, 0), c2 = p(-0.52, 0.34), d = p(0.52, 0.34), f = p(0.30, 0), e = p(0, 1.12);   // forma de corazón
+      pos.push(...a, ...b, ...c2, ...a, ...c2, ...d, ...a, ...d, ...f, ...c2, ...e, ...d);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    this._agrega(mat, capa, g, M);
+  }
+
   pluma(M, capa = 'muebles') {
     return {
       c: (mat, u1, v1, u2, v2, z0, z1) => this.caja(mat, u1, v1, u2, v2, z0, z1, capa, M),
