@@ -68,7 +68,7 @@ input[type=checkbox] { accent-color: var(--oro); width: 14px; height: 14px; curs
 .etq.rumbo { font-size: .6rem; font-weight: 600; letter-spacing: .22em; color: #9a8a66; }
 .etq.cota { font-size: .68rem; font-weight: 600; color: #fff; background: var(--oro); padding: 2px 8px; border-radius: 20px; font-variant-numeric: tabular-nums; }
 
-#ficha { position: absolute; right: 20px; top: 20px; width: 250px; background: rgba(17,17,17,.94); backdrop-filter: blur(14px); border-radius: 14px; padding: 18px 20px; box-shadow: 0 18px 50px rgba(0,0,0,.25); }
+#ficha { position: absolute; right: 20px; top: 20px; width: 272px; background: rgba(17,17,17,.94); backdrop-filter: blur(14px); border-radius: 14px; padding: 18px 20px; box-shadow: 0 18px 50px rgba(0,0,0,.25); max-height: calc(100% - 40px); overflow-y: auto; }
 #ficha .sobre { font-size: .58rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--oro-claro); }
 #ficha h3 { font-family: 'Playfair Display', serif; font-size: 1.12rem; font-weight: 600; margin: 5px 0 8px; }
 #ficha .cuarto { font-size: .86rem; font-weight: 500; }
@@ -101,10 +101,20 @@ input[type=checkbox] { accent-color: var(--oro); width: 14px; height: 14px; curs
   .panel-abierto #abrir { left: auto; right: 12px; }
   .etq.nivel { display: none !important; }
   #ayuda { display: none; }
-  #ficha { right: 10px; top: auto; bottom: 14px; left: 10px; width: auto; }
+  #ficha { right: 10px; top: auto; bottom: 14px; left: 10px; width: auto; max-height: 46vh; max-height: 46dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #ficha .acustica li { padding: 5px 0; }
 }
 
 /* Momentos del día */
+.botones.dos button:first-child { grid-column: auto; background: none; border-color: var(--linea); color: rgba(255,255,255,.82); font-weight: 400; }
+.botones.dos button:first-child:hover { background: none; border-color: var(--oro-claro); color: #fff; }
+.pista { font-size: .68rem; color: var(--gris); line-height: 1.5; margin-top: 8px; }
+#ficha .pareja { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } #ficha .pareja button:only-child { grid-column: span 2; }
+#ficha .pareja button { letter-spacing: .04em; padding: 9px 6px; }
+#ficha a.boton { display: block; margin-top: 7px; padding: 9px; border-radius: 40px; border: 1px solid var(--oro); color: var(--oro-claro); text-align: center; text-decoration: none; font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+#ficha a.boton:hover { background: var(--oro); color: #fff; }
+#ficha button.suave { background: none; border: 1px solid rgba(255,255,255,.22); margin-top: 7px; } #ficha button.suave:hover { background: rgba(255,255,255,.1); }
+#ficha button:disabled { opacity: .6; }
 .botones.tres { grid-template-columns: 1fr 1fr 1fr; margin-bottom: 10px; }
 .botones.tres button:first-child { grid-column: auto; background: none; border-color: var(--linea); color: rgba(255,255,255,.82); font-weight: 400; }
 .botones.tres button.activo, .botones.tres button.activo:hover { background: var(--oro); border-color: var(--oro); color: #fff; font-weight: 600; }

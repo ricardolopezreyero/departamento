@@ -117,10 +117,10 @@ export const ENTORNO = {
     { t: 'banca', r: [-7.0, -9.2, -5.0, -8.7], cara: 'S' }, { t: 'banca', r: [-3.0, -9.2, -1.0, -8.7], cara: 'S' },
     { t: 'banca', r: [16.0, -9.2, 18.0, -8.7], cara: 'S' }, { t: 'banca', r: [21.0, -9.2, 23.0, -8.7], cara: 'S' },
     // Jardines laterales: dos hileras de árboles entre la barda y el edificio
-    ...rep(6, i => ({ t: 'arbol', c: [i % 2 ? -8.2 : -5.6, 3.6 + i * 6.4], tam: [1, 1], alto: 6.8 + (i % 3) * 0.7, copa: 2.3, k: i + 1, luz: i % 2 === 0 })),
+    ...rep(6, i => ({ t: 'arbol', c: [i % 2 ? -8.2 : -5.6, 3.6 + i * 6.4], tam: [1, 1], alto: 6.8 + (i % 3) * 0.7, copa: 2.3, k: i + 1, luz: i % 2 === 0 })).filter((_, i) => i !== 1 && i !== 2),   // ahí va el patio de transformadores y baterías
     ...rep(6, i => ({ t: 'arbol', c: [esp(i % 2 ? -8.2 : -5.6), 3.6 + i * 6.4], tam: [1, 1], alto: 6.8 + ((i + 1) % 3) * 0.7, copa: 2.3, k: i + 4, luz: i % 2 === 0 })),
     ...[2.4, 8.4, 14.4].map((x, i) => ({ t: 'arbol', c: [x, 37.4], tam: [1, 1], alto: 7.4, copa: 2.5, k: i + 2, luz: true })),
-    ...rep(3, i => ({ t: 'banca', r: [-3.6, 5.5 + i * 7, -3.1, 7.5 + i * 7], cara: 'O' })),
+    ...rep(3, i => ({ t: 'banca', r: [-3.6, 5.5 + i * 7, -3.1, 7.5 + i * 7], cara: 'O' })).filter((_, i) => i !== 1),
     ...rep(3, i => ({ t: 'banca', r: [esp(-3.1), 5.5 + i * 7, esp(-3.6), 7.5 + i * 7], cara: 'E' })),
     // Terraza del café, al atardecer
     ...[3.2, 8.4, 13.6].flatMap(x => [{ t: 'mesaCafe', c: [x, 28.3], tam: [0.8, 0.8] }, { t: 'sombrilla', c: [x, 28.3], tam: [2.6, 2.6] }]),

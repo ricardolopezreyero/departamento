@@ -12,6 +12,7 @@ import { LOBBY, AMENIDADES, PARQUE, ROOFTOP, ESTACIONAMIENTO } from '../datos/ni
 import { LUZ_DEPTO, LUZ_NUCLEO, LUZ_NIVEL, LUZ_ESTACIONAMIENTO, LUZ_CISTERNA } from '../datos/iluminacion.js';
 import { CISTERNA, CELDAS, AGUA, AZOTEA, FRENTE } from '../datos/instalaciones.js';
 import { tubosCuadrante, tubosCentro, colectores, ventilas, riegoCabezal } from './tuberias.js';
+import { cablesCuadrante, cablesCentro, cablesMontacoches } from './cables.js';
 
 const PUERTA = 2.15;
 const P = E.planta, F = E.fachada, PISO = E.piso;
@@ -414,6 +415,9 @@ function planDe(tipo) {
   planes.set(tipo, plan);
   return plan;
 }
+// Puntos de luz de un plan (para tender su tubo): cada foco, y el arranque de cada riel o foseado
+const puntosLuz = plan => plan.flatMap(f => (f.t === 'foco' || f.t === 'cortesia' ? f.p : f.a ? [f.a] : []));
+const balizas = () => CUADRANTES.flatMap(q => PARQUE.cuadrante.filter(m => m.t === 'baliza').map(m => { const r = q.f([...m.c, ...m.c]); return [r[0], r[1], 0.30]; }));
 // Logia: tres empotrados por vano en el plafón de madera y una tira de LED bajo el pasamanos
 const focosLogia = () => VANOS.flatMap(([a, b]) => [1, 3, 5].map(i => [a + (b - a) * i / 6, 0.56]));
 
@@ -479,6 +483,7 @@ function cisterna(l, ctx) {
   }
   aparatos(l, LUZ_CISTERNA, H - 0.05); caida(l, LUZ_CISTERNA, H);
   escalera(l, ctx.nv.h); cubos(l, 'cisterna', H); tubosCentro(l, 'cisterna', ctx);
+  cablesCentro(l, 'cisterna', ctx, puntosLuz(LUZ_CISTERNA));
 }
 
 // ── Centro de un nivel (lo que no se espeja) ─────────────────────────────────
@@ -501,6 +506,7 @@ function centro(l, tipo, ctx) {
     for (const [x, y] of [[a, b], [c - 0.08, b], [a, d - 0.08], [c - 0.08, d - 0.08], [(a + c) / 2, b], [(a + c) / 2, d - 0.08]]) l.caja('marco', x, y, x + 0.08, y + 0.08, 0, 2.80);
     for (let z = 0.12; z < 2.75; z += 0.17) for (const r of [[a, b + 0.02, c, b + 0.06], [a, d - 0.06, c, d - 0.02], [a + 0.02, b, a + 0.06, d], [c - 0.06, b, c - 0.02, d]]) l.caja('celosia', ...r, z, z + 0.11, 'fachada');
     tubosCentro(l, tipo, ctx);
+    cablesCentro(l, tipo, ctx);
     return;
   }
 
@@ -541,6 +547,9 @@ function centro(l, tipo, ctx) {
   if (tipo !== 'rooftop') escalera(l, ctx.nv.h);
   cubos(l, tipo, H);
   tubosCentro(l, tipo, ctx);
+  cablesCentro(l, tipo, ctx,
+    tipo === 'depto' ? puntosLuz(LUZ_NUCLEO) : tipo === 'estacionamiento' ? puntosLuz(LUZ_ESTACIONAMIENTO) : tipo === 'parque' ? balizas() : LUZ_NIVEL[tipo] ? puntosLuz(planDe(tipo)) : [],
+    DATOS[tipo] ? DATOS[tipo].cuartos : [], DATOS[tipo] ? DATOS[tipo].muros : []);
 
   if (tipo === 'depto') {
     for (const r of [[8.35, f + 0.15, 8.50, 9.24]]) { l.caja('muroInt', ...r, 0, H); l.caja('muroInt', ...espY(r), 0, H); }
@@ -589,6 +598,7 @@ function cuadrante(l, tipo, ctx, id) {
   envolvente(l, tipo, ctx.H);
   fachadaLuz(l, tipo, ctx.H);
   tubosCuadrante(l, tipo, ctx);
+  cablesCuadrante(l, tipo, ctx);
   if (tipo === 'depto') {
     const D = DEPARTAMENTO;
     muros(l, D.muros, ctx.H); pisos(l, D.cuartos); puertas(l, D.puertas, ctx.H);
@@ -668,7 +678,7 @@ export function construir(mats) {
       if (nv.piso === E.pisos) { ventilas(l, nv.h); riegoCabezal(l, nv.h); }
       instanciar(g, l.mallas(), mats);
     }
-    if (nv.id === 'E1') { const l = new Lote(); colectores(l); instanciar(g, l.mallas(), mats); }      // lo que cuelga bajo la losa del lobby
+    if (nv.id === 'E1') { const l = new Lote(); colectores(l); cablesMontacoches(l, H); instanciar(g, l.mallas(), mats); }      // lo que cuelga bajo la losa del lobby
     raiz.add(g);
   });
   for (const l of lotes.values()) for (const lista of l.partes.values()) lista.forEach(x => x.dispose());

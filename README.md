@@ -11,11 +11,16 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 - Entrar a cualquier nivel (se quitan los de arriba) o verlo solo.
 - Cortarlo en horizontal, a lo largo o a lo ancho, con regla en metros.
 - Separar los pisos como maqueta desarmable.
-- Prender y apagar vidrio y celosías, muebles, tuberías ocultas, vegetación, entorno y barrio, etiquetas y cotas.
+- Prender y apagar vidrio y celosías, muebles, tuberías ocultas, cableado oculto, vegetación, entorno y barrio, etiquetas y cotas.
 - Mover la hora de las 5:30 a la medianoche, o saltar a **Día**, **Atardecer** o **Noche**: el cielo cambia,
   salen las estrellas y el edificio se enciende lámpara por lámpara.
 - Ver el entrepiso acústico cortado, capa por capa (vista **Acústica**).
-- Ver el edificio en rayos X con todas sus tuberías (vista **Instalaciones**) y apagar o encender cada sistema.
+- Ver el edificio en **rayos X**: todo se desvanece y quedan solo las tuberías (**Agua**) o solo los cables (**Electricidad**).
+  Cada sistema se apaga o se enciende tocando su nombre.
+- Elegir un nivel en rayos X para verlo en planta y **descargar su plano** (del piso completo o de un departamento), en PNG.
+  En el celular se abre la hoja de compartir.
+- Saltar a cada **cuarto de máquinas**: eléctrico y baterías, bombas y cisterna, azotea técnica, site de red y el ducto de cada piso.
+- Abrir **Tableros, pastillas y calibres** (`cuadros.html`): cada tablero con su pastilla, cable y tubo, listo para imprimir.
 - Tocar un cuarto para ver su nombre, medidas y metros cuadrados.
 
 ## Cómo está armado el molde
@@ -30,6 +35,9 @@ y lo repite en los 11 pisos. Cambiar una medida ahí cambia los 44 departamentos
 | Lobby, amenidades, parque elevado, rooftop y estacionamiento | `publico/src/datos/niveles.js` |
 | Cisterna, dotación de agua, bajantes, ducto del núcleo, cuarto de bombas y planta de agua caliente | `publico/src/datos/instalaciones.js` |
 | El recorrido de cada tubo | `publico/src/motor/tuberias.js` |
+| Cargas, circuitos, pastillas, calibres, tableros, baterías, antenas y red | `publico/src/datos/electricidad.js` |
+| El recorrido de cada cable | `publico/src/motor/cables.js` |
+| La página de tableros (se genera sola desde los datos) | `publico/cuadros.html` |
 | Colores y acabados | `publico/src/motor/materiales.js` |
 | El dibujo de un acabado (ladrillo, duela, cantera, terrazo…) | `publico/src/motor/texturas.js` |
 | El predio y el barrio: plaza, espejos de agua, barda, calles, parque de enfrente, casas, farolas | `publico/src/datos/entorno.js` |
@@ -123,9 +131,19 @@ pilastras de la fachada.
 
 Las celdas se abren por un lado, arriba del nivel del agua, no por el techo: nadie se sube a una losa para limpiarlas.
 
-**Agua caliente.** No hay boiler ni gas en ningún departamento. En la azotea, detrás de una mampara, hay 4 bombas de
-calor (trabajan 3, una descansa) y 3 tanques de 2,500 L. El agua caliente baja por el núcleo y **regresa** por un tubo
-de retorno: da vueltas todo el tiempo, así que sale caliente al abrir. El edificio queda todo eléctrico.
+**Agua caliente caliente.** No hay boiler ni gas en ningún departamento. En la azotea, detrás de una mampara, hay 4 bombas de
+calor (trabajan 3, una descansa) y 3 tanques de 2,500 L. El agua se guarda a **60 °C** (ahí no vive ninguna bacteria) y una
+válvula mezcladora la manda a **50 °C**: caliente, sin quemar. Baja por el núcleo y **regresa** por un tubo de retorno, con
+dos bombas de recirculación (una de respaldo). El retorno ya no se queda en el pasillo: **entra a cada departamento hasta
+su colector**, así que el agua caliente da vueltas hasta la puerta de la lavandería y sale en unos 9 segundos en la regadera
+más lejana. Las bombas de calor trabajan unas 7 horas al día y rehacen los tanques en 6.
+
+**Agua fría fría.** El agua fría sube directo de la cisterna, que está enterrada: nunca pasa por la azotea ni por un tinaco
+al sol. En el ducto del núcleo va separada de la caliente por una placa aislante, y en el plafón corre 4 cm abajo de ella,
+las dos forradas.
+
+**Presión.** Dos bombas de 15 HP dan los 13 litros por segundo del momento de más consumo a 10.9 kg/cm²; la tercera descansa
+y se turnan. En cada piso una válvula baja la presión a la de uso.
 
 **En cada piso.** El cuarto «Medidores y aseo» del pasillo tiene la válvula que baja la presión y los medidores
 de agua fría y caliente de los cuatro departamentos. Una fuga se cierra desde el pasillo, sin entrar a casa de nadie.
@@ -160,7 +178,71 @@ escurre a la de abajo por un tubito amarrado a un cable, y al final riega el jar
   Si el costado del sol la quema, la especie se cambia en una línea (hiedra o romero colgante dan la misma cortina).
 - Las albercas tienen que ser de cloro normal, no de sal, para poder regar con su agua.
 - El clima dibujado (una unidad exterior por departamento) es un supuesto; el número lo fija el proyecto de aire acondicionado.
-- No están modelados: el cuarto de filtros de las albercas, el riego de los jardines ni la instalación eléctrica.
+- No están modelados: el cuarto de filtros de las albercas ni el riego de los jardines.
+
+## Electricidad e internet
+
+La misma idea: **que dure, y que lo que falle se cambie sin romper nada.** Todo es un prediseño; antes de construir
+lo firman un ingeniero electricista y una unidad de verificación (NOM-001-SEDE), y la acometida se acuerda con CFE.
+
+**Reglas**
+
+1. La luz llega en media tensión y se baja afuera, en el patio del costado: el cable grueso recorre menos de 8 m hasta el tablero.
+2. Dos transformadores: uno para los departamentos y otro para lo común. Si uno falla, el enlace deja al otro con lo indispensable.
+3. A los pisos sube un electroducto de cobre, no un mazo de cables. Cada piso se enchufa: nada que jalar ni que empalmar.
+4. Luz y agua nunca comparten ducto. En el plafón, los tubos eléctricos van pegados a la losa, arriba del agua.
+5. En los departamentos ningún tubo va ahogado en el piso ni ranura el muro del vecino: sobre ese muro los contactos van en un zoclo técnico adosado.
+6. Cada aparato grande tiene su propio circuito, y cada circuito su pastilla. Quedan 13 espacios libres por departamento.
+7. Todo se corta, se mide y se repara desde el ducto del pasillo, sin entrar al departamento.
+8. El edificio funciona sin baterías. Con ellas aguanta los picos y los apagones: su lugar ya está, junto a los transformadores.
+
+**Dónde está cada cuarto de máquinas**
+
+| Cuarto | Dónde | Qué tiene |
+|---|---|---|
+| Patio eléctrico | Afuera, costado poniente, a nivel de calle | Dos transformadores de 500 kVA, baterías (2 gabinetes puestos y 2 lugares más) y el lugar de una planta de emergencia |
+| Medición | Nicho en la barda del frente | La única acometida, en 13.2 kV |
+| Cuarto eléctrico general | Lobby, junto al núcleo (antes «Cuarto de aseo») | Tablero general de departamentos, tablero general de servicios y barra de tierras |
+| Ducto eléctrico de piso | Cada nivel, al fondo del cuarto de bicis | Electroducto, tablero de piso, cuatro medidores, charola de servicios, tierra y fibra |
+| Cuarto de bombas y cisterna | Nivel C, bajo el último sótano | Equipo de presión, bomba contra incendio, filtros, cárcamo y su tablero en cuarto seco |
+| Azotea técnica | Cubierta, +52.96 m | Bombas de calor, tanques, mezcladora, 12 antenas y pararrayos |
+| Site de red | Rooftop, primera bodega | Rack, balanceador y la fibra de los 44 departamentos |
+
+**Los números**
+
+| | |
+|---|---|
+| Departamento | 30.5 kVA conectados · **23.3 kVA de demanda (61 A)** · tres fases equilibradas a 10 kVA |
+| Centro de carga | 3 fases, 30 espacios, interruptor principal de 3 × 70 A, **17 circuitos** |
+| Pastillas | Alumbrado 1 × 10 A (cable 14) · contactos 1 × 20 A (cable 12, con falla a tierra en baños, cocina y terraza) · horno, secadora y clima 2 × 30 A (cable 10) · parrilla de inducción 2 × 50 A (cable 8) |
+| Piso | Tablero de 225 A con cuatro pastillas de 3 × 70 A · 54.8 kVA |
+| Departamentos (T1) | 362 kVA de demanda · 72 % del transformador |
+| Servicios (T2) | 374 kVA: elevadores, montacoches, bombas, agua caliente, 48 cargadores de auto, albercas y luz común · 75 % |
+| Edificio | **736 kVA de 1,000** |
+| Baterías | 2 gabinetes de 125 kW / 261 kWh: 4 horas de elevador, agua, luz común e internet |
+
+**Por dónde va el cable en el departamento.** Del tablero del piso llega un alimentador por el plafón del pasillo al
+centro de carga, que está en el lobby privado, a un lado de la puerta y nunca debajo de un tubo de agua. De ahí salen
+tres carriles rectos por el plafón (uno al frente, uno a las recámaras, uno al fondo) y cada salida baja en vertical
+por su muro. Los apagadores están del lado de la manija de cada puerta. Las medidas de cada punto están en `CIRCUITOS`.
+
+**Internet.** 12 antenas satelitales en la azotea, sobre bases lastradas (la losa no se perfora), llegan al site de red.
+Un balanceador reparte la carga: si una antena falla, nadie lo nota. De ahí baja **fibra directa a cada departamento**
+(2 hilos, sin equipos encendidos en el camino) hasta su gabinete de red, y de ese gabinete salen por cable cinco tomas
+y **dos repetidores en el techo**. Son 88 repetidores en departamentos, más los de las áreas comunes. Con 150 Mb por antena
+dan 1,800 Mb: unos 41 Mb por departamento con todos conectados a la vez.
+
+**Qué falta confirmar**
+
+- **Un solo contrato con CFE.** El diseño mide todo el edificio en media tensión y reparte adentro con un medidor por
+  departamento. Es más barato y más limpio, pero el condominio se vuelve quien le cobra la luz a cada vecino. Si se prefiere
+  un recibo de CFE por departamento, cambia la acometida (transformadores y medidores de CFE), no el cableado interior.
+- Factores de demanda, corto circuito, caída de tensión y coordinación de protecciones: los calcula el ingeniero electricista.
+- Las baterías de litio y la planta de emergencia piden distancias y permisos de Protección Civil.
+- **Las antenas.** Los planes residenciales no permiten repartir el servicio a un edificio: se necesitan planes de negocio.
+  Conviene además una fibra terrestre como segundo enlace; el site ya tiene lugar para ella.
+- El zoclo técnico del muro entre vecinos (regla 5) es una pieza a diseñar con el carpintero o el proveedor.
+- Los cargadores de auto están calculados con administración de carga (no cargan los 48 al mismo tiempo).
 
 ## El parque elevado: dos miradores
 
@@ -212,6 +294,10 @@ de arriba: se quedaron, y el parque se acomodó a ellos. Todo está en `PARQUE` 
 - **Baños e instalaciones.** Los baños se reacomodaron contra un muro técnico, se agregaron ductos en medio baño,
   lavandería y cocina, un nivel de cisterna y la planta de agua caliente en la azotea (ver «Instalaciones»).
   Los planos no traen instalaciones; todo esto es propuesta.
+- **Electricidad.** Los planos no la traen. El «Cuarto de aseo» del lobby pasó a ser el cuarto eléctrico general; en
+  cada piso el cuarto de bicis cede 80 cm de fondo al ducto eléctrico; el patio de transformadores ocupa el jardín del
+  costado poniente (se quitaron dos árboles y una banca); un cuadro del lobby privado cambió de muro para dejar libre
+  el centro de carga. Todo es propuesta (ver «Electricidad e internet»).
 - **Parque elevado.** Mismo contorno y mismos muros; el acomodo de bancas, gradas, columpios y jardineras es propuesta.
 - **Costados.** Repisa de climas con celosía, puerta de registro en el vestidor y cortinas de Julietas: propuesta.
 - **Entorno.** Plaza, espejos de agua, barda, jardines y todo el barrio (calles, parque, casas) son propuesta; el terreno real mandará.

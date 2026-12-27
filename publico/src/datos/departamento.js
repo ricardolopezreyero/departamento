@@ -120,7 +120,7 @@ export const DEPARTAMENTO = {
     { t: 'premuro',   r: [4.75, 10.79, 5.69, 10.94], cara: 'S' },                           // media altura: esconde el tanque y el desagüe del WC
     { t: 'wc',        r: [5.11, 10.23, 5.49, 10.79], cara: 'S', suspendido: true },
     { t: 'consola',   r: [5.82, 9.55, 6.10, 10.70], cara: 'O' },
-    { t: 'cuadro',    r: [6.80, 10.88, 7.30, 10.94], cara: 'S', z0: 1.10, z1: 2.05 },                      // lobby privado: lo primero que ves al llegar
+    { t: 'cuadro',    r: [5.80, 9.75, 5.86, 10.50], cara: 'O', z0: 1.25, z1: 2.05 },                      // lobby privado: lo primero que ves al llegar
   ],
 
   // La habitación multiusos cambia por departamento (plano A107)
@@ -164,7 +164,7 @@ export const DEPARTAMENTO = {
 export const NUCLEO = {
   cuartos: [
     { id: 'corredor', nombre: 'Corredor',         r: [5.80, 11.09, 11.05, 13.59], piso: 'piedra' },
-    { id: 'bicis',    nombre: 'Biciparqueaderos', r: [0.80, 11.09, 4.15, 13.59],  piso: 'concreto' },
+    { id: 'bicis',    nombre: 'Biciparqueaderos', r: [0.80, 11.09, 4.15, 13.59],  piso: 'concreto', nota: 'Al fondo, el ducto eléctrico y el de red: tablero del piso, un medidor por departamento y la fibra' },
     { id: 'aseo',     nombre: 'Medidores y aseo', r: [4.20, 11.94, 5.69, 13.59],  piso: 'azulejo', nota: 'Una reductora y cuatro medidores por piso: cada departamento se cierra desde aquí, sin entrar' },
     { id: 'esc',      nombre: 'Escalera',         r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
   ],
@@ -174,7 +174,7 @@ export const NUCLEO = {
     [4.20, 12.85, 4.85, 12.90], [4.80, 12.90, 4.85, 13.59],     // ducto del núcleo: columnas de agua, drenaje y ventilación
   ],
   muebles: [
-    { t: 'bicis',   r: [1.70, 12.70, 4.10, 13.55], cara: 'S' },
+    { t: 'bicis',   r: [1.70, 12.70, 2.85, 13.55], cara: 'S' },                // el resto del muro es de los ductos eléctrico y de red
     { t: 'tarja',   r: [5.05, 13.02, 5.55, 13.57], cara: 'S' },
     { t: 'medidores', r: [4.20, 12.05, 4.34, 12.85], cara: 'O' },
     { t: 'extintor', r: [8.20, 11.10, 8.60, 11.25], cara: 'N' },

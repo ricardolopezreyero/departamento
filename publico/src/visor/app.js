@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { E } from '../datos/edificio.js';
 import { AGUA, CELDAS, calculo, riego } from '../datos/instalaciones.js';
+import { calculo as calculoLuz, MARCAS, BATERIAS, INTERNET, CIRCUITOS, DATOS_DEPTO, internet, autonomia } from '../datos/electricidad.js';
 import { crearMateriales } from '../motor/materiales.js';
 import { construir, cuartosDe, CUADRANTES } from '../motor/construir.js';
 import { construirEntorno } from '../motor/entorno.js';
@@ -21,8 +22,8 @@ const estado = {
   solo: false,            // mostrar solo ese nivel
   separar: 0,             // metros de separación entre pisos
   cortes: { alto: { on: false, v: 30 }, x: { on: false, v: 0 }, z: { on: false, v: 0 } },
-  capas: { fachada: true, muebles: true, instalaciones: false, vegetacion: true, entorno: true, etiquetas: true, cotas: false },
-  rayos: false,           // rayos X: el edificio se vuelve cristal y quedan a la vista tuberías, equipos y agua
+  capas: { fachada: true, muebles: true, instalaciones: false, cables: false, vegetacion: true, entorno: true, etiquetas: true, cotas: false },
+  rayos: false,           // rayos X: false · 'agua' · 'luz'. El edificio se vuelve cristal y queda a la vista un solo tema: las tuberías o los cables
   hora: 10.5,
 };
 
@@ -143,11 +144,12 @@ function aplicar() {
       const capa = o.userData.capa, k = capa === 'equipos' ? 'muebles' : capa;         // los equipos se apagan con los muebles
       if (o.userData.tapa) { o.visible = hayCorte && !estado.rayos; continue; }
       const cuerpo = capa === 'estructura' || capa === 'pisos', fantasma = estado.rayos && cuerpo;
-      o.visible = estado.rayos ? cuerpo || capa === 'instalaciones' || capa === 'equipos' || capa === 'agua' : k in estado.capas ? estado.capas[k] : true;
+      o.visible = estado.rayos ? cuerpo || capa === 'equipos' || (estado.rayos === 'agua' ? capa === 'instalaciones' || capa === 'agua' : capa === 'cables' || capa === 'luces') : k in estado.capas ? estado.capas[k] : true;
       o.material = fantasma ? mats._fantasma : o.userData.mat;
       o.castShadow = !fantasma && o.userData.sombra;
     }
   }
+  mats._fantasma.opacity = estado.rayos && estado.solo && act ? 0.19 : 0.085;      // un nivel solo: sus muros se marcan más, como en un plano
   const c = estado.cortes;
   planos[0].constant = c.alto.on ? c.alto.v : LEJOS;
   planos[1].constant = c.x.on ? c.x.v : LEJOS;
@@ -256,14 +258,9 @@ const VISTAS = {
     estado.nivel = null; estado.cortes.x.on = true; estado.cortes.x.v = 0.6; aplicar();
     encuadrar([1, 0.05, 0.12], cajaEdificio(true));
   },
-  // Rayos X: el edificio entero, de la cisterna a la azotea, con sus tuberías a la vista
-  instalaciones: () => {
-    estado.rayos = true; estado.nivel = null; estado.solo = false; estado.separar = 0;
-    for (const c of Object.values(estado.cortes)) c.on = false;
-    aplicar();
-    encuadrar([0.72, 0.16, -0.68], cajaEdificio(true), lienzo.clientWidth < 700 ? 1.25 : 1.06);
-    fichaInstalaciones();
-  },
+  // Rayos X: el edificio entero, de la cisterna a la azotea, con un solo tema a la vista
+  agua: () => rayosX('agua'),
+  luz: () => rayosX('luz'),
   // Acércate al entrepiso: el corte deja ver las cinco capas que separan a un vecino de otro
   acustica: () => {
     estado.nivel = null; estado.solo = false; estado.separar = 0;
@@ -275,12 +272,36 @@ const VISTAS = {
   },
 };
 
-// Rayos X: lo que normalmente va escondido en muros, plafones y sótanos
-const SISTEMAS = () => {
-  const c = calculo(), m3 = v => Math.round(v) + ' m³';
+// Rayos X: lo que normalmente va escondido en muros, plafones y sótanos. Dos planos: el del agua y el de la electricidad.
+function rayosX(modo) {
+  salirRayos();
+  estado.rayos = modo; estado.nivel = null; estado.solo = false; estado.separar = 0;
+  for (const c of Object.values(estado.cortes)) c.on = false;
+  aplicar();
+  const caja = cajaEdificio(true);
+  if (modo === 'luz') caja.min.x = PLANO_PATIO[0] - P.cx;                 // que entre el patio de transformadores
+  encuadrar([modo === 'luz' ? -0.72 : 0.72, 0.16, -0.68], caja, lienzo.clientWidth < 700 ? 1.25 : 1.06);
+  fichaRayos();
+}
+const PLANO_PATIO = [-11.6, -4.2, P.ancho + 0.6, P.largo + 0.9];           // planta baja con el patio y la acometida
+const SISTEMAS = (modo = estado.rayos || 'agua') => {
+  const m3 = v => Math.round(v) + ' m³';
+  if (modo === 'luz') {
+    const k = calculoLuz(), red = internet();
+    return [
+      ['eMedia', 'Media tensión', '13.2 kV', 'De la calle a dos transformadores de 500 kVA, por abajo'],
+      ['eAlim', 'Alimentadores', '1,200 A', 'Un electroducto sube a los pisos · tablero por piso y por departamento'],
+      ['eFza', 'Fuerza', '30 y 50 A', 'Parrilla, horno, secadora, clima, bombas y cargadores · cable 10 y 8'],
+      ['eCont', 'Contactos', '20 A', 'Cable 12 · con falla a tierra en baños, cocina y terraza'],
+      ['eLuz', 'Alumbrado', '10 A', 'Cable 14 · todo LED'],
+      ['eTierra', 'Tierras y pararrayos', '6 puntas', 'Malla bajo el patio · dos bajadas tras la celosía'],
+      ['eDatos', 'Internet', red.total.toLocaleString('es-MX') + ' Mb', `${INTERNET.antenas} antenas · fibra a cada departamento · ${red.repetidores} repetidores`],
+    ];
+  }
+  const c = calculo();
   return [
-    ['aguaFria', 'Agua fría', m3(c.total), `Cisterna para ${c.dias.toFixed(0)} días · medidor por depto en el pasillo`],
-    ['aguaCaliente', 'Agua caliente', '60 °C', `${AGUA.bombasCalor} bombas de calor en la azotea · sin gas ni boiler en casa`, 'retorno'],
+    ['aguaFria', 'Agua fría', m3(c.total), `Cisterna para ${c.dias.toFixed(0)} días · sube directo, nunca pasa por la azotea`],
+    ['aguaCaliente', 'Agua caliente', AGUA.entrega + ' °C', `Se guarda a ${AGUA.guarda} °C · el retorno la tiene lista: sale en ${Math.round(c.espera)} segundos`, 'retorno'],
     ['drenaje', 'Drenaje', 'Ø 110', 'Bajantes rectas · sale a la calle por gravedad'],
     ['ventila', 'Ventilación', 'Ø 50', 'Cada bajante respira: sin olores'],
     ['pluvial', 'Lluvia', '× 4', 'Dentro de las pilastras de la fachada'],
@@ -288,18 +309,87 @@ const SISTEMAS = () => {
     ['riego', 'Riego', '× ' + riego().cortinas, 'El goteo de los climas y el agua de las albercas riegan las Julietas'],
   ];
 };
-function fichaInstalaciones() {
-  const el = $('#ficha');
-  el.innerHTML = `<span class="sobre">Instalaciones · rayos X</span><h3>Todo baja derecho y se arregla desde afuera.</h3><ul class="acustica sistemas">`
+const botonesPlano = () => {
+  const nv = estado.nivel ? porId[estado.nivel] : null;
+  return `<div class="pareja"><button data-plano="piso">Descargar plano${nv ? '' : ' · piso 6'}</button>`
+    + (!nv || nv.tipo === 'depto' ? `<button data-plano="depto">Plano de un depto</button>` : '') + `</div>`
+    + (estado.rayos === 'luz' ? `<a class="boton" href="/cuadros.html" target="_blank" rel="noopener">Tableros, pastillas y calibres</a>` : '');
+};
+function fichaRayos() {
+  const el = $('#ficha'), luz = estado.rayos === 'luz';
+  el.innerHTML = `<span class="sobre">${luz ? 'Electricidad e internet' : 'Agua'} · rayos X</span><h3>${luz ? 'Cada cable, por donde va.' : 'Todo baja derecho y se arregla desde afuera.'}</h3><ul class="acustica sistemas">`
     + SISTEMAS().map(([k, n, v, t, k2]) => `<li data-sis="${k}${k2 ? ' ' + k2 : ''}" class="${mats[k].visible ? '' : 'apagado'}"><i style="background:#${mats[k].color.getHexString()}"></i><span><b>${n}</b>${t}</span><em>${v}</em></li>`).join('')
-    + `</ul><p class="nota">Toca un sistema para apagarlo o encenderlo.</p><button data-salir>Volver al edificio</button>`;
+    + `</ul><p class="nota">Toca un sistema para apagarlo. Elige un nivel para verlo en planta.</p>${botonesPlano()}<button data-salir class="suave">Volver al edificio</button>`;
   el.hidden = false; fichaNivel = null;
 }
 function salirRayos() {
   if (!estado.rayos) return false;
+  for (const modo of ['agua', 'luz']) for (const [k, , , , k2] of SISTEMAS(modo)) { mats[k].visible = true; if (k2) mats[k2].visible = true; }
   estado.rayos = false;
-  for (const [k, , , , k2] of SISTEMAS()) { mats[k].visible = true; if (k2) mats[k2].visible = true; }
   return true;
+}
+
+// Cuartos de máquinas: dónde vive cada cosa. [nivel, zona de la planta, desde dónde se mira, plano de rayos X]
+const MAQUINAS = {
+  bombas: ['CT', [0.5, 10.9, 16.4, 24.6], [0.22, 1, -0.5]],
+  electrico: ['L', [-11.2, 7.4, 5.4, 17.6], [-0.28, 1, -0.5]],
+  ducto: ['P6', [1.4, 11.3, 6.4, 13.9], [0.1, 1, 0.5], 'luz'],
+  site: ['RT', [0.6, 10.4, 8.6, 14.2], [-0.12, 1, -0.5]],
+  azotea: ['CU', [0.3, 6.6, 16.6, 18.2], [0.18, 1, -0.55]],
+};
+function verMaquinas(k) {
+  const [id, r, dir, rayos = false] = MAQUINAS[k];
+  salirRayos();
+  estado.rayos = rayos; estado.nivel = id; estado.solo = !!rayos; estado.separar = 0;
+  for (const c of Object.values(estado.cortes)) c.on = false;
+  aplicar();
+  encuadrar(dir, cajaNivel(porId[id], r), lienzo.clientWidth < 700 ? 1.0 : 1.08);
+  const a = calculo(), e = calculoLuz(), red = internet(), pct = v => Math.round(v * 100) + ' %', kVA = v => Math.round(v / 1000) + ' kVA';
+  const T = {
+    bombas: ['Nivel C · bajo el último sótano', 'El cuarto de bombas.', [
+      ['Cisterna', `${Math.round(a.total)} m³`, `Tres celdas: dos de consumo (${a.dias.toFixed(0)} días) y la de incendio`],
+      ['Equipo de presión', `${AGUA.bombas} × ${AGUA.hp} HP`, `Dos trabajan y una descansa · ${a.gasto.toFixed(0)} litros por segundo a ${a.bombeo.toFixed(1)} kg/cm²`],
+      ['Filtro y suavizador', 'Entrada', 'El agua se trata antes de guardarse'],
+      ['Bomba contra incendio', '30 HP', 'Con su propia reserva y su propio alimentador'],
+      ['Cárcamo', '2 bombas', 'Sube a la calle el agua de los sótanos'],
+      ['Tablero de bombas', '125 A', 'En cuarto aparte, seco, junto a la escalera'],
+    ]],
+    electrico: ['Planta baja · costado poniente', 'La luz entra por aquí.', [
+      ['Acometida', '13.2 kV', 'Una sola para todo el edificio, medida en la barda'],
+      ['Transformador T1', '500 kVA', `Departamentos · trabaja al ${pct(e.usoT1)}`],
+      ['Transformador T2', '500 kVA', `Servicios comunes · trabaja al ${pct(e.usoT2)}`],
+      ['Cuarto eléctrico', '2 × 1,600 A', 'Dos tableros generales, a 5 m de los transformadores'],
+      ['Baterías', `${BATERIAS.instalados} de ${BATERIAS.gabinetes}`, `${BATERIAS.instalados * BATERIAS.kW} kW: ${autonomia().toFixed(0)} horas de elevador, agua, luz común e internet`],
+      ['Sin baterías', 'Funciona', 'Entran por una sola pastilla: el edificio trabaja igual sin ellas'],
+    ]],
+    ducto: ['Cada piso · junto a las bicis', 'El ducto del piso.', [
+      ['Electroducto', '1,200 A', 'Barras de cobre: cada piso se enchufa, sin empalmes'],
+      ['Tablero de piso', '225 A', `Cuatro pastillas de 70 A · demanda del piso ${kVA(e.piso)}`],
+      ['Medidores', '× 4', 'Uno por departamento, de luz y de agua, se leen a distancia'],
+      ['Centro de carga', '30 espacios', 'En el lobby privado de cada departamento · 17 circuitos'],
+      ['Fibra', '2 hilos', 'Directa del site a cada departamento, en su propio ducto'],
+      ['Agua', 'Aparte', 'Sube por el ducto de al lado, con un muro de por medio'],
+    ]],
+    site: ['Rooftop · primera bodega', 'El site de red.', [
+      ['Antenas', `× ${INTERNET.antenas}`, `En la azotea · ${red.total.toLocaleString('es-MX')} Mb entre todas`],
+      ['Balanceador', '1', 'Reparte la carga: si una antena falla, nadie lo nota'],
+      ['Fibra', `${red.fibras} hilos`, 'Dos por departamento, sin equipos encendidos en el camino'],
+      ['Repetidores', `× ${red.repetidores}`, 'Dos por departamento, cableados; más los de áreas comunes'],
+      ['Respaldo', 'Baterías', 'El site va en el tablero que respaldan las baterías'],
+    ]],
+    azotea: ['Azotea técnica · +52.96 m', 'Agua caliente e internet.', [
+      ['Bombas de calor', `× ${AGUA.bombasCalor}`, `Tres trabajan ${a.horasCalor.toFixed(0)} horas al día y una descansa`],
+      ['Tanques', `${AGUA.tanques} × ${AGUA.tanque.toLocaleString('es-MX')} L`, `Guardan a ${AGUA.guarda} °C: ahí no vive ninguna bacteria`],
+      ['Mezcladora', AGUA.entrega + ' °C', 'A esa temperatura llega a la llave: caliente, sin quemar'],
+      ['Recirculación', '2 bombas', `El agua caliente da vueltas: sale en ${Math.round(a.espera)} segundos`],
+      ['Antenas', `× ${INTERNET.antenas}`, 'Sobre bases lastradas: la losa no se perfora'],
+      ['Pararrayos', '6 puntas', 'Anillo en el borde y dos bajadas a tierra'],
+    ]],
+  }[k];
+  const el = $('#ficha');
+  el.innerHTML = `<span class="sobre">${T[0]}</span><h3>${T[1]}</h3><ul class="acustica">`
+    + T[2].map(([n, v, t]) => `<li><i style="background:var(--oro)"></i><span><b>${n}</b>${t}</span><em>${v}</em></li>`).join('') + `</ul>`;
+  el.hidden = false; fichaNivel = null;
 }
 
 function fichaAcustica() {
@@ -320,6 +410,12 @@ function fichaAcustica() {
 
 function verNivel(id) {
   estado.nivel = estado.nivel === id ? null : id;
+  if (estado.rayos) {                              // en rayos X un nivel se ve solo y en planta: es el plano
+    estado.solo = !!estado.nivel;
+    if (!estado.nivel) return rayosX(estado.rayos);
+    aplicar(); fichaRayos();
+    return encuadrar([0.02, 1, 0.16], cajaNivel(porId[id], id === 'L' && estado.rayos === 'luz' ? PLANO_PATIO : undefined), 1.04);
+  }
   aplicar();
   if (!estado.nivel) return VISTAS.edificio();
   const d = camara.position.clone().sub(control.target); d.y = 0;
@@ -453,8 +549,156 @@ $('#ficha').addEventListener('click', e => {
   const id = e.target.dataset?.ver, sis = e.target.closest('[data-sis]');
   if (id) { verNivel(id); $('#ficha').hidden = true; }
   else if (sis) { const ks = sis.dataset.sis.split(' '), ver = !mats[ks[0]].visible; for (const k of ks) mats[k].visible = ver; sis.classList.toggle('apagado', !ver); pedir(); }
-  else if ('salir' in (e.target.dataset || {})) { salirRayos(); estado.nivel = null; aplicar(); ficha(null); VISTAS.edificio(); }
+  else if (e.target.dataset?.plano) descargarPlano(e.target.dataset.plano, e.target);
+  else if ('salir' in (e.target.dataset || {})) { salirRayos(); estado.nivel = null; estado.solo = false; aplicar(); ficha(null); VISTAS.edificio(); }
 });
+
+// ── Plano descargable ────────────────────────────────────────────────────────
+// Un nivel visto a plomo, sin perspectiva y a escala, con un solo tema resaltado. Sale del mismo modelo: no se dibuja aparte.
+const MARCAS_AGUA = {
+  depto: [[4.5, 13.25, 'Ducto de agua'], [4.95, 12.45, 'Medidores'], [7.2, 9.3, 'Colector A'], [9.65, 9.3, 'Colector B'], [7.2, 15.4, 'Colector C'], [9.65, 15.4, 'Colector D']],
+  cisterna: [[5.5, 16.4, 'Equipo de presión'], [3.85, 20.9, 'Celda 1'], [9.9, 20.9, 'Celda 2'], [14.45, 20.9, 'Reserva de incendio'], [1.4, 16.0, 'Suavizador'], [1.85, 12.9, 'Cárcamo'], [14.5, 16.25, 'Bomba de incendio']],
+  cubierta: [[4.35, 15.3, 'Tanques a 60 °C'], [5.0, 9.2, 'Bombas de calor'], [7.65, 12.75, 'Riego']],
+};
+const papel = new THREE.MeshBasicMaterial({ color: '#FFFFFF', clippingPlanes: planos, toneMapped: false });
+// Sobre papel blanco los colores se oscurecen un poco para que se lean impresos
+const TINTA = { eMedia: '#B000D8', eAlim: '#9A6A00', eFza: '#E0153C', eCont: '#F07A1A', eLuz: '#D2AE00', eTierra: '#00A152', eDatos: '#1E88E5',
+  aguaFria: '#1F78D1', aguaCaliente: '#E8501A', retorno: '#F0A030', drenaje: '#7A5238', ventila: '#8FA0AD', pluvial: '#1E9E6C', incendio: '#C2182B', riego: '#8A45E0' };
+const tintas = new Map(Object.entries(TINTA).map(([k, c]) => [mats[k], new THREE.MeshBasicMaterial({ color: c, toneMapped: false })]));
+function armarPlano(id = estado.nivel || 'P6', modo = estado.rayos || 'luz', zona = 'piso') {
+  const nv = porId[id], g = nv.grupo, y0 = g.position.y, hora = estado.hora;
+  const r = zona === 'depto' ? [0.2, -0.25, 8.52, 11.35] : id === 'L' && modo === 'luz' ? PLANO_PATIO : [-0.6, -0.9, P.ancho + 0.6, P.largo + 0.9];
+  const ancho = r[2] - r[0], largo = r[3] - r[1], chico = matchMedia('(pointer: coarse)').matches;      // en el celular la hoja es más ligera
+  const e = Math.min(150, Math.floor(Math.min((chico ? 1600 : 2300) / ancho, (chico ? 2100 : 2900) / largo)));
+  const W = Math.round(ancho * e), H = Math.round(largo * e), u = Math.max(1, W / 1300);                 // u: los rótulos crecen con la hoja
+  const M = { l: Math.round(50 * u), t: Math.round(170 * u), r: Math.round(50 * u), b: Math.round(250 * u) };
+  const cam = new THREE.OrthographicCamera(-ancho / 2, ancho / 2, largo / 2, -largo / 2, 1, 400);
+  cam.position.set((r[0] + r[2]) / 2 - P.cx, y0 + 80, (r[1] + r[3]) / 2 - P.cy); cam.up.set(0, 0, -1); cam.lookAt(cam.position.x, y0, cam.position.z);   // AMANECER arriba, como en los planos
+
+  // Se guarda cómo estaba todo, para dejarlo igual
+  const antes = { grupos: niveles.map(n => n.grupo.visible), hijos: g.children.map(o => [o.visible, o.material]), cortes: planos.map(pl => pl.constant), terreno: terreno.visible, cotas: cotas.visible, marca: marca.visible, pr: renderer.getPixelRatio() };
+  estado.hora = 12; ponerSol();
+  for (const n of niveles) n.grupo.visible = n === nv;
+  terreno.visible = boveda.malla.visible = cotas.visible = marca.visible = false;
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+
+  // 1 · La arquitectura, cortada a 1.20 m del piso: los muros salen llenos y las puertas, abiertas
+  planos[0].constant = y0 + 1.20; planos[1].constant = planos[2].constant = LEJOS;
+  for (const o of g.children) {
+    const capa = o.userData.capa, cuerpo = capa === 'estructura' || capa === 'pisos';
+    o.visible = cuerpo; if (cuerpo && !o.userData.tapa) o.material = papel;
+  }
+  renderer.render(escena, cam);
+  // 2 · Encima, sin cortar, el tema del plano: tubos o cables, con sus equipos
+  planos[0].constant = LEJOS;
+  for (const o of g.children) {
+    const capa = o.userData.capa;
+    o.visible = !o.userData.tapa && (capa === 'equipos' || (modo === 'agua' ? capa === 'instalaciones' || capa === 'agua' : capa === 'cables'));
+    if (o.visible && tintas.has(o.userData.mat)) o.material = tintas.get(o.userData.mat);
+  }
+  renderer.autoClear = false; renderer.clearDepth(); renderer.render(escena, cam); renderer.autoClear = true;
+
+  const lz = document.createElement('canvas'); lz.width = W + M.l + M.r; lz.height = H + M.t + M.b;
+  const c = lz.getContext('2d');
+  c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, lz.width, lz.height);
+  c.drawImage(renderer.domElement, M.l, M.t);
+  // Todo vuelve a como estaba
+  niveles.forEach((n, i) => { n.grupo.visible = antes.grupos[i]; });
+  g.children.forEach((o, i) => { [o.visible, o.material] = antes.hijos[i]; });
+  planos.forEach((pl, i) => { pl.constant = antes.cortes[i]; });
+  terreno.visible = antes.terreno; cotas.visible = antes.cotas; marca.visible = antes.marca; boveda.malla.visible = true;
+  renderer.setPixelRatio(antes.pr); estado.hora = hora; ponerSol(); medir();
+
+  // Rótulos: cuartos, equipos, rumbo, escala y leyenda. Se dibujan en una hoja de 1 300 de ancho y se escalan con ella.
+  c.scale(u, u);
+  const LW = lz.width / u, LH = lz.height / u, eu = e / u, Wu = W / u, Hu = H / u, ML = 50, MT = 170, luz = modo === 'luz';
+  const X = x => ML + (x - r[0]) * eu, Y = y => MT + (y - r[1]) * eu, dentro = (x, y) => x > r[0] && x < r[2] && y > r[1] && y < r[3];
+  const txt = (t, x, y, tam, color = '#111', peso = 500, al = 'center', fam = 'Inter') => { c.font = `${peso} ${tam}px '${fam}', sans-serif`; c.fillStyle = color; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(t, x, y); };
+  c.strokeStyle = '#111'; c.lineWidth = 1.5; c.strokeRect(ML - 12, MT - 12, Wu + 24, Hu + 24);
+  for (const q of cuartosDe(nv)) {
+    const [x1, y1, x2, y2] = q.r, cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, tam = Math.max(8.5, Math.min(14, eu * 0.2));
+    if ((x2 - x1) * (y2 - y1) < 2.2 || !dentro(cx, cy)) continue;
+    c.font = `600 ${tam}px 'Inter', sans-serif`;
+    if (c.measureText(q.nombre.toUpperCase()).width > (x2 - x1) * eu * 0.98) continue;
+    txt(q.nombre.toUpperCase(), X(cx), Y(cy) + tam * 1.5, tam, 'rgba(20,24,30,.6)', 600);
+  }
+  if (zona !== 'depto' && (nv.tipo === 'depto' || nv.tipo === 'rooftop')) for (const [n, x, y] of [['A', 4.2, -0.5], ['B', 12.65, -0.5], ['C', 4.2, P.largo + 0.5], ['D', 12.65, P.largo + 0.5]])
+    txt((nv.tipo === 'depto' ? 'DEPTO ' : 'TERRAZA ') + n, X(x), Y(y), 13, '#B8973A', 700);
+  // Símbolos: cada salida del departamento, con el número de su circuito
+  const k = Math.max(0.5, Math.min(1, eu / 115));
+  const simbolo = (px, py, t, n) => {
+    const a = 6 * k; c.lineWidth = 1.5 * k; c.strokeStyle = '#fff';
+    c.beginPath();
+    if (t === 'f') { c.fillStyle = TINTA.eFza; c.rect(px - a, py - a, 2 * a, 2 * a); }
+    else if (t === 'a') { c.fillStyle = '#111'; c.moveTo(px, py - a * 1.2); c.lineTo(px + a * 1.1, py + a * 0.8); c.lineTo(px - a * 1.1, py + a * 0.8); c.closePath(); }
+    else if (t === 'd') { c.fillStyle = TINTA.eDatos; c.moveTo(px, py - a * 1.25); c.lineTo(px + a * 1.25, py); c.lineTo(px, py + a * 1.25); c.lineTo(px - a * 1.25, py); c.closePath(); }
+    else { c.fillStyle = t === 'l' ? '#fff' : t === 'w' ? TINTA.eDatos : t === 'g' ? '#B93A0A' : TINTA.eCont; c.arc(px, py, t === 'w' ? a * 1.6 : a, 0, 7); if (t === 'l') c.strokeStyle = TINTA.eLuz; }
+    c.fill(); c.stroke();
+    if (t === 'w') txt('wifi', px, py + 0.5, 7.5 * k + 1, '#fff', 700);
+    if (n && eu >= 90 && t !== 'l' && t !== 'a') txt(n, px + a + 7, py - a - 3, 10, '#333', 700);
+  };
+  if (luz && nv.tipo === 'depto') for (const q of CUADRANTES) {
+    const en = ([x, y]) => { const m = q.f([x, y, x, y]); return [m[0], m[1]]; };
+    for (const ci of CIRCUITOS) for (const pt of ci.puntos) { const [x, y] = en(pt); if (dentro(x, y)) simbolo(X(x), Y(y), pt[3], ci.n); }
+    for (const pt of DATOS_DEPTO) { const [x, y] = en(pt); if (dentro(x, y)) simbolo(X(x), Y(y), pt[3]); }
+  }
+  for (const [x, y, t] of (luz ? MARCAS : MARCAS_AGUA)[nv.tipo] || []) {
+    if (!dentro(x, y)) continue;
+    const tam = Math.max(9.5, Math.min(14, eu * 0.22)); c.font = `600 ${tam}px 'Inter', sans-serif`;
+    const w = c.measureText(t).width + 12, h = tam + 9;
+    c.fillStyle = 'rgba(255,255,255,.94)'; c.strokeStyle = '#B8973A'; c.lineWidth = 1.2;
+    c.beginPath(); c.roundRect(X(x) - w / 2, Y(y) - h / 2, w, h, 4); c.fill(); c.stroke();
+    txt(t, X(x), Y(y) + 0.5, tam, '#111', 600);
+  }
+  // Encabezado
+  txt('Departamento Ideal', ML - 12, 48, 40, '#111', 700, 'left', 'Playfair Display');
+  txt('SL01 · EL MOLDE', ML - 10, 88, 12, '#B8973A', 700, 'left');
+  txt(luz ? 'Electricidad e internet' : 'Agua, drenaje y contra incendio', LW - 38, 44, 25, '#111', 600, 'right');
+  txt(`${nv.nombre}${zona === 'depto' ? ' · Departamento A (B, C y D son su espejo)' : ''} · cota ${(nv.y0 >= 0 ? '+' : '') + nv.y0.toFixed(2)} m`, LW - 38, 80, 14, '#555', 500, 'right');
+  txt('AMANECER · CALLE', LW / 2, MT - 34, 12, '#111', 700);
+  txt('ATARDECER', LW / 2, MT + Hu + 34, 12, '#111', 700);
+  // Leyenda
+  const filas = SISTEMAS(modo), yl = MT + Hu + 70, col = (LW - 100 - 290) / 3;
+  filas.forEach(([m, n, v], i) => {
+    const x = ML - 12 + (i % 3) * col, y = yl + Math.floor(i / 3) * 30;
+    c.fillStyle = TINTA[m] || '#' + mats[m].color.getHexString(); c.fillRect(x, y - 4, 32, 8);
+    txt(n, x + 42, y, 14, '#111', 600, 'left'); c.font = "600 14px 'Inter', sans-serif"; const w = c.measureText(n).width;
+    txt(v, x + 50 + w, y, 12, '#777', 500, 'left');
+  });
+  if (luz && nv.tipo === 'depto') {
+    let x = ML - 12; const ys = yl + 102;
+    for (const [t, n] of [['c', 'Contacto'], ['g', 'Con falla a tierra'], ['f', 'Toma a 220 V'], ['a', 'Apagador'], ['l', 'Luz'], ['d', 'Toma de red'], ['w', 'Repetidor']]) {
+      simbolo(x + 9, ys, t); txt(n, x + 24, ys, 12, '#333', 500, 'left'); c.font = "500 12px 'Inter', sans-serif"; x += 24 + c.measureText(n).width + 22;
+    }
+    if (eu >= 90) txt('El número junto a cada salida es su circuito en el centro de carga.', x + 4, ys, 12, '#777', 500, 'left');
+  }
+  // Escala gráfica
+  const m = eu >= 90 ? 2 : 5, xe = LW - 38 - m * eu, ye = yl + 6;
+  c.fillStyle = '#111'; c.fillRect(xe, ye, m * eu, 5); c.fillStyle = '#fff'; c.fillRect(xe + eu, ye + 1, eu, 3);
+  txt('0', xe, ye - 11, 11, '#111', 600); txt('1', xe + eu, ye - 11, 11, '#111', 600); txt(m + ' m', xe + m * eu, ye - 11, 11, '#111', 600);
+  txt('Escala gráfica · cotas en metros', LW - 38, ye + 22, 11, '#777', 500, 'right');
+  txt(luz ? 'Prediseño. Antes de construir lo firman un ingeniero electricista y una unidad de verificación (NOM-001-SEDE), y la acometida se acuerda con CFE.'
+    : 'Prediseño. Antes de construir lo revisa un ingeniero hidrosanitario; el contra incendio, con Protección Civil.', ML - 12, LH - 50, 12, '#555', 500, 'left');
+  txt(`departamento.capitaltorreon.com · ${new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}`, ML - 12, LH - 26, 12, '#999', 500, 'left');
+  return { lienzo: lz, nombre: `SL01-${luz ? 'electricidad' : 'agua'}-${id}${zona === 'depto' ? '-departamento' : ''}.png` };
+}
+async function descargarPlano(zona, boton) {
+  const t = boton?.textContent;
+  if (boton) { boton.textContent = 'Dibujando…'; boton.disabled = true; }
+  await document.fonts.ready; await new Promise(r => setTimeout(r, 30));
+  try {
+    const { lienzo: lz, nombre } = armarPlano(undefined, undefined, zona);
+    const blob = await new Promise(r => lz.toBlob(r, 'image/png'));
+    // En el celular se abre la hoja de compartir (guardar en Fotos, mandar por WhatsApp); en la computadora se descarga
+    const archivo = new File([blob], nombre, { type: 'image/png' });
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [archivo] })) {
+      try { await navigator.share({ files: [archivo], title: 'Departamento Ideal · plano' }); return; }
+      catch (err) { if (err.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  } finally { if (boton) { boton.textContent = t; boton.disabled = false; } }
+}
 
 // ── Panel ────────────────────────────────────────────────────────────────────
 const lista = $('#niveles');
@@ -467,12 +711,13 @@ for (const n of [...niveles].reverse()) {
   lista.append(b);
 }
 document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => {
-  const v = b.dataset.vista, salio = v !== 'instalaciones' && salirRayos();
+  const v = b.dataset.vista, esRayos = v === 'agua' || v === 'luz', salio = !esRayos && salirRayos();
   if (v === 'edificio') { estado.nivel = null; estado.solo = false; for (const c of Object.values(estado.cortes)) c.on = false; estado.separar = 0; aplicar(); }
-  else if (salio) aplicar();
-  if (v !== 'acustica' && v !== 'instalaciones') ficha(null);
+  else if (salio) { estado.solo = false; aplicar(); }
+  if (v !== 'acustica' && !esRayos) ficha(null);
   VISTAS[b.dataset.vista]();
 }));
+document.querySelectorAll('[data-maquina]').forEach(b => b.addEventListener('click', () => verMaquinas(b.dataset.maquina)));
 document.querySelectorAll('[data-capa]').forEach(c => c.addEventListener('change', () => { estado.capas[c.dataset.capa] = c.checked; aplicar(); }));
 document.querySelectorAll('[data-corte]').forEach(c => {
   const k = c.dataset.corte, r = $(`[data-corte-v="${k}"]`);
@@ -490,7 +735,7 @@ $('#abrir').addEventListener('click', () => document.body.classList.toggle('pane
 // En teléfono el panel es un cajón: se cierra al elegir vista o nivel, o al tocar el modelo
 const cerrarCajon = () => document.body.classList.remove('panel-abierto');
 renderer.domElement.addEventListener('pointerdown', cerrarCajon);
-document.querySelectorAll('[data-vista], #niveles .fila').forEach(b => b.addEventListener('click', cerrarCajon));
+document.querySelectorAll('[data-vista], [data-maquina], #niveles .fila').forEach(b => b.addEventListener('click', cerrarCajon));
 
 function pintarPanel() {
   lista.querySelectorAll('.fila').forEach(b => {
@@ -553,4 +798,4 @@ requestAnimationFrame(ciclo);
 document.body.classList.add('listo');
 
 // Para inspeccionar y modificar en vivo desde la consola
-window.SL01 = { E, estado, niveles, aplicar, ponerSol, VISTAS, verNivel, escena, camara, control, renderer, mats, entorno, boveda };
+window.SL01 = { E, estado, niveles, aplicar, ponerSol, VISTAS, verNivel, verMaquinas, armarPlano, encuadrar, cajaNivel, porId, escena, camara, control, renderer, mats, entorno, boveda, pedir };

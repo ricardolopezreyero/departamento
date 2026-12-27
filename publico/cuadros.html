@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tableros, pastillas y calibres · Departamento Ideal SL01</title>
+<meta name="description" content="Cuadros de carga del edificio SL01: cada tablero con sus pastillas, calibres, tubos y cargas.">
+<meta name="theme-color" content="#111111">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --tinta: #151515; --crema: #F6F2EA; --oro: #B8973A; --oro-claro: #D4B25A; --gris: #6F6A63; --linea: #E2DBCE; }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter', system-ui, sans-serif; color: var(--tinta); background: var(--crema); display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; font-size: 15px; line-height: 1.5; }
+  nav { background: #111; color: #fff; padding: 26px 20px; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  nav .sobre { font-size: .6rem; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--oro-claro); }
+  nav .nombre { font-family: 'Playfair Display', serif; font-size: 1.45rem; font-weight: 700; margin: 2px 0 18px; } nav .nombre em { color: var(--oro-claro); }
+  nav a, nav button { display: flex; gap: 10px; align-items: baseline; padding: 9px 10px; border-radius: 8px; color: rgba(255,255,255,.82); text-decoration: none; font: inherit; font-size: .82rem; background: none; border: 0; text-align: left; cursor: pointer; }
+  nav a:hover, nav button:hover { background: rgba(255,255,255,.08); color: #fff; }
+  nav a b { color: var(--oro-claro); font-weight: 600; min-width: 42px; font-variant-numeric: tabular-nums; }
+  nav .fin { margin-top: auto; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.12); display: grid; gap: 6px; }
+  nav .fin a, nav .fin button { justify-content: center; border: 1px solid rgba(255,255,255,.22); border-radius: 40px; font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  nav .fin a.oro { background: var(--oro); border-color: var(--oro); color: #fff; }
+  main { padding: 44px clamp(18px, 4vw, 56px) 80px; max-width: 1180px; }
+  h1 { font-family: 'Playfair Display', serif; font-size: clamp(1.9rem, 4vw, 2.8rem); line-height: 1.12; }
+  .bajada { color: var(--gris); max-width: 62ch; margin: 12px 0 28px; font-size: 1.02rem; }
+  .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .cifras div { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 14px 16px; }
+  .cifras b { display: block; font-family: 'Playfair Display', serif; font-size: 1.55rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .cifras span { font-size: .76rem; color: var(--gris); }
+  section { margin-top: 44px; scroll-margin-top: 20px; }
+  section > .sobre { font-size: .64rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--oro); }
+  h2 { font-family: 'Playfair Display', serif; font-size: 1.5rem; margin: 2px 0 2px; }
+  .donde { color: var(--gris); font-size: .88rem; margin-bottom: 10px; }
+  ul.datos { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  ul.datos li { background: #fff; border: 1px solid var(--linea); border-radius: 40px; padding: 4px 12px; font-size: .78rem; }
+  .tabla { overflow-x: auto; background: #fff; border: 1px solid var(--linea); border-radius: 12px; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-size: .82rem; min-width: 760px; }
+  th { text-align: left; font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gris); font-weight: 600; padding: 10px 12px; border-bottom: 1px solid var(--linea); white-space: nowrap; }
+  td { padding: 8px 12px; border-bottom: 1px solid #F0EBE1; vertical-align: top; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  td.pastilla { white-space: nowrap; } td.pastilla span { display: inline-block; padding: 2px 9px; border-radius: 40px; color: #fff; font-weight: 600; font-size: .74rem; }
+  td.num { white-space: nowrap; }
+  .reglas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; counter-reset: r; }
+  .reglas p { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 14px 16px 14px 46px; position: relative; font-size: .86rem; }
+  .reglas p::before { counter-increment: r; content: counter(r); position: absolute; left: 14px; top: 12px; font-family: 'Playfair Display', serif; font-size: 1.3rem; color: var(--oro); font-weight: 700; }
+  .aviso { margin-top: 44px; background: #111; color: rgba(255,255,255,.86); border-radius: 14px; padding: 20px 24px; font-size: .86rem; } .aviso b { color: var(--oro-claro); }
+  @media (max-width: 860px) {
+    body { display: block; }
+    nav { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 16px; gap: 6px; align-items: center; }
+    nav .sobre { display: none; } nav .nombre { width: 100%; margin: 0 0 6px; font-size: 1.2rem; }
+    nav a, nav button { padding: 6px 10px; border: 1px solid rgba(255,255,255,.18); border-radius: 40px; font-size: .74rem; } nav a span { display: none; } nav a b { min-width: 0; }
+    nav .fin { margin: 0; padding: 0; border: 0; display: flex; }
+    main { padding: 26px 16px 60px; }
+  }
+  @media print {
+    body { display: block; background: #fff; font-size: 11px; } nav { display: none; } main { padding: 0; max-width: none; }
+    section { break-inside: avoid-page; margin-top: 22px; } .tabla, .cifras div, .reglas p, ul.datos li { border-color: #bbb; } table { min-width: 0; }
+    .aviso { background: #fff; color: #111; border: 1px solid #111; } .aviso b { color: #111; }
+    td.pastilla span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<nav aria-label="Tableros">
+  <span class="sobre">SL01 · Electricidad</span>
+  <span class="nombre">Departamento <em>Ideal</em></span>
+  <div id="indice" style="display:contents"></div>
+  <div class="fin">
+    <a class="oro" href="/">Ver el modelo 3D</a>
+    <button onclick="print()">Imprimir o guardar PDF</button>
+  </div>
+</nav>
+<main>
+  <h1>Tableros, pastillas y calibres</h1>
+  <p class="bajada">Cada tablero del edificio, con la pastilla, el cable y el tubo de cada circuito. Sale de los mismos datos con los que se traza el cableado en el modelo 3D: si cambia allá, cambia aquí.</p>
+  <div class="cifras" id="cifras"></div>
+  <section id="reglas"><span class="sobre">Criterio</span><h2>Ocho reglas para que dure</h2><p class="donde">Con ellas se decidió dónde va cada cosa.</p>
+    <div class="reglas">
+      <p>La luz llega en media tensión y se baja afuera, en el patio del costado: el cable grueso recorre menos de 8 m hasta el tablero.</p>
+      <p>Dos transformadores: uno para los departamentos y otro para lo común. Si uno falla, el enlace deja al otro con lo indispensable.</p>
+      <p>A los pisos sube un electroducto de cobre, no un mazo de cables. Cada piso se enchufa: nada que jalar ni que empalmar.</p>
+      <p>Luz y agua nunca comparten ducto. En el plafón, los tubos eléctricos van pegados a la losa, arriba del agua.</p>
+      <p>En los departamentos ningún tubo va ahogado en el piso ni ranura el muro del vecino.</p>
+      <p>Cada aparato grande tiene su propio circuito, y cada circuito su pastilla. Quedan 13 espacios libres por departamento.</p>
+      <p>Todo se corta, se mide y se repara desde el ducto del pasillo, sin entrar al departamento.</p>
+      <p>El edificio funciona sin baterías. Con ellas, aguanta los picos y los apagones: su lugar ya está, junto a los transformadores.</p>
+    </div>
+  </section>
+  <div id="cuadros"></div>
+  <p class="aviso"><b>Esto es un prediseño.</b> Los calibres salen de la capacidad del cobre THHW-LS a 75 °C y de una caída de tensión máxima de 3 %. Antes de construir lo calcula y lo firma un ingeniero electricista, lo dictamina una unidad de verificación (NOM-001-SEDE) y la acometida se acuerda con CFE. Lo que más puede moverse: el tamaño de los transformadores, la corriente de corto circuito de los tableros y si Protección Civil pide planta de emergencia.</p>
+</main>
+<script type="module">
+import { cuadros, calculo, internet, autonomia, BATERIAS, INTERNET, CIRCUITOS } from '/src/datos/electricidad.js';
+const k = calculo(), red = internet(), $ = s => document.querySelector(s);
+const kVA = v => (v / 1000).toLocaleString('es-MX', { maximumFractionDigits: 0 }) + ' kVA';
+$('#cifras').innerHTML = [
+  ['1,000 kVA', 'en dos transformadores de 500'],
+  [kVA(k.total), 'demanda máxima del edificio'],
+  [kVA(k.demanda), `por departamento · ${Math.round(k.ampDepto)} A`],
+  [CIRCUITOS.length + ' circuitos', 'en cada departamento'],
+  [(BATERIAS.instalados * BATERIAS.kWh) + ' kWh', `en baterías · ${autonomia().toFixed(0)} h de lo indispensable`],
+  [red.total.toLocaleString('es-MX') + ' Mb', `${INTERNET.antenas} antenas · ${Math.round(red.porDepto)} Mb por departamento`],
+].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
+// El color de cada pastilla es el del cable en el modelo
+const color = p => { const a = +(/-(\d[\d,]*) A/.exec(p)?.[1] || '0').replace(',', ''); return !a ? null : a <= 10 ? '#B59B00' : a <= 20 ? '#E0702A' : a <= 60 ? '#E0153C' : '#C28F00'; };
+const lista = cuadros();
+$('#indice').innerHTML = `<a href="#reglas"><b>8</b><span>Reglas de diseño</span></a>` + lista.map(c => `<a href="#${c.id}"><b>${c.id}</b><span>${c.nombre}</span></a>`).join('');
+$('#cuadros').innerHTML = lista.map(c => `<section id="${c.id}"><span class="sobre">${c.id} · ${c.cuantos}</span><h2>${c.nombre}</h2><p class="donde">${c.donde}</p>
+  <ul class="datos">${c.datos.map(d => `<li>${d}</li>`).join('')}</ul>
+  <div class="tabla"><table><thead><tr>${c.cols.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
+  ${c.filas.map(f => `<tr>${f.map((v, i) => i === 2 && color(String(v)) ? `<td class="pastilla"><span style="background:${color(String(v))}">${v}</span></td>` : `<td${i > 4 ? ' class="num"' : ''}>${v}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div></section>`).join('');
+</script>
+</body>
+</html>

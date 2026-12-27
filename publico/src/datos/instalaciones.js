@@ -29,6 +29,10 @@ export const AGUA = {
   bombasCalor: 4, kW: 18,            // bombas de calor (una siempre de reserva)
   presion: 3.0,         // kg/cm² que recibe cada departamento, del piso 1 al 11
   residual: 2.0,        // kg/cm² que debe sobrar arriba, antes de la reductora
+  muebles: 20,          // unidades mueble por departamento: dos baños y medio, cocina y lavandería
+  bombas: 3, hp: 15,    // equipo de presión: dos trabajan (con variador) y una descansa
+  guarda: 60, entrega: 50, calle: 22,   // °C: el tanque, la llave y la cisterna
+  cop: 3.5,             // lo que rinde una bomba de calor: 3.5 de calor por 1 de luz
 };
 
 // Cisterna: tres celdas independientes. Se vacía y se lava una mientras las otras dan servicio.
@@ -40,6 +44,19 @@ export const CELDAS = [
 const m3 = c => (c.r[2] - c.r[0]) * (c.r[3] - c.r[1]) * AGUA.tirante;
 
 // Los números del prediseño
+// Hora pico: cuánta agua pide el edificio a la vez (método de Hunter) y qué bombas hacen falta para subirla
+function pico(deptos, kg) {
+  const um = deptos * AGUA.muebles + 120, gasto = 0.1163 * um ** 0.6875;               // litros por segundo
+  const kW = 9.81 * gasto * kg * 10 / 0.65 / 1000;                                     // potencia en la flecha, con bombas al 65 %
+  return { um, gasto, kWBombeo: kW, kWBomba: AGUA.hp * 0.746, bombasNecesarias: Math.ceil(kW / (AGUA.hp * 0.746)) };
+}
+// Agua caliente: cuántas horas al día trabajan las bombas de calor (con una de reserva) y cuánto tarda en salir caliente
+function calor(hab) {
+  const kWh = l => l * 4.186 * (AGUA.guarda - AGUA.calle) / 3600, kW = (AGUA.bombasCalor - 1) * AGUA.kW;
+  const ramal = 10.5 * 0.113;                                                           // litros en la línea más larga, del colector a la regadera (PEX de 16 mm)
+  return { horasCalor: kWh(hab * AGUA.caliente) / kW, recuperacion: kWh(AGUA.tanques * AGUA.tanque) / kW, kWLuzCalor: kW / AGUA.cop, espera: ramal / 0.13 };
+}
+
 export function calculo(e = E) {
   const deptos = e.pisos * 4, hab = deptos * AGUA.habitantes;
   const diario = (hab * AGUA.dotacion + AGUA.servicios) / 1000;                       // m³ al día
@@ -53,6 +70,7 @@ export function calculo(e = E) {
     area, reservaMinima: area * AGUA.incendio / 1000,
     columna, bombeo: columna / 10 + AGUA.residual + 1.0,                              // kg/cm² a la salida de las bombas (1 de pérdidas)
     caliente: hab * AGUA.caliente, almacenCaliente: AGUA.tanques * AGUA.tanque,
+    ...pico(deptos, columna / 10 + AGUA.residual + 1.0), ...calor(hab),
   };
 }
 

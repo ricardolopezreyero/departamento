@@ -21,6 +21,7 @@ const R = {
   piso: 0.018,    // del medidor al departamento
   fria: 0.050, cal: 0.038, ret: 0.022, inc: 0.050, llen: 0.030, imp: 0.038,
   tronco: 0.10, tronco2: 0.08,
+  reto: 0.011,    // retorno de agua caliente de cada departamento
   rie: 0.014,     // riego
   gota: 0.009,    // goteo de un clima
 };
@@ -87,6 +88,9 @@ function depto(l, h) {
   const ym = 9.08, linea = (mat, x, z0, z, pts) => l.ruta(mat, [[x, ym, z0], [x, ym, z], ...pts.map(([a, b, c = z]) => [a, b, c])], R.pex);
   l.ruta(F, [[7.20, 11.20, zf], [7.20, 9.10, zf], [7.20, 9.10, 1.10]], R.piso);
   l.ruta(Q, [[7.26, 11.20, zq], [7.26, 9.10, zq], [7.26, 9.10, 1.38]], R.piso);
+  // Retorno: el agua caliente no se queda quieta en el ramal. Da la vuelta por el colector y regresa al pasillo,
+  // así llega caliente al abrir la llave, sin tirar la fría que estaba en el tubo.
+  l.ruta(RET, [[7.32, 9.10, 1.52], [7.32, 9.10, zq], [7.32, 11.20, zq]], R.reto);
   // · baños
   linea(F, 7.04, 1.24, zf, [[7.04, 8.93], [4.30, 8.93], [4.30, by - 0.03], [2.76, by - 0.03]]);
   linea(Q, 7.10, 1.52, zq, [[7.10, 8.88], [4.25, 8.88], [4.25, by + 0.03], [2.82, by + 0.03]]);
@@ -122,11 +126,13 @@ function nucleoDepto(l, h) {
   const { zf, zq } = camara(h);
   l.ruta(F, [[...N.fria, 1.70], [4.24, N.fria[1], 1.70], [4.24, 12.84, 1.70]], R.ret);
   l.ruta(Q, [[...N.caliente, 1.90], [4.24, N.caliente[1], 1.90], [4.24, 12.84, 1.90]], R.ret);
-  l.ruta(RET, [[...N.retorno, 2.02], [4.22, N.retorno[1], 2.02], [4.22, 12.84, 2.02]], R.pex);
+  l.ruta(RET, [[...N.retorno, 2.02], [4.22, N.retorno[1], 2.02], [4.22, 12.21, 2.02]], R.pex);
   //            fx      fy     carril
   for (const [fx, fy, c] of [[igual, igual, 12.15], [mx, igual, 12.25], [mx, my, 12.55], [igual, my, 12.65]]) {
     l.ruta(F, [[4.27, c, 1.70], [4.27, c, zf], [fx(7.20), c, zf], [fx(7.20), fy(11.20), zf]], R.piso);
     l.ruta(Q, [[4.27, c + 0.03, 1.90], [4.27, c + 0.03, zq], [fx(7.26), c + 0.03, zq], [fx(7.26), fy(11.20), zq]], R.piso);
+    const cr = c + (fy === igual ? 0.06 : -0.03);                        // el retorno de cada departamento vuelve por fuera de sus dos líneas: no las cruza
+    l.ruta(RET, [[fx(7.32), fy(11.20), zq], [fx(7.32), cr, zq], [4.30, cr, zq], [4.30, cr, 2.02], [4.22, cr, 2.02]], R.reto);
   }
   l.tubo(D, [5.30, 13.40, 0.45], [N.drenaje[0] + 0.05, N.drenaje[1], 0.42], R.r40);     // tarja del cuarto de aseo
 }
@@ -187,6 +193,8 @@ function azoteaTubos(l0) {
   l.ruta(RG, [[7.65, by, 0.06], [mx(bx), by, 0.06], [mx(bx), by, 0]], R.rie);
   l.ruta(F, [[N.fria[0], N.fria[1], 0.35], [N.fria[0], 12.75, 0.35], [7.12, 12.75, 0.35]], R.ret);       // relleno de respaldo, con flotador
   l.caja('equipoAzul', 4.46, 13.78, 4.64, 14.02, 0.78, 1.02, 'equipos');     // bomba de recirculación
+  l.caja('equipoAzul', 4.46, 14.14, 4.64, 14.38, 0.78, 1.02, 'equipos');     // …y su gemela de reserva
+  l.caja('inox', N.caliente[0] - 0.09, 13.86, N.caliente[0] + 0.09, 14.04, 2.53, 2.71, 'equipos');   // válvula mezcladora: guarda a 60 °C, entrega a 50 °C
   sube(l, A, N.ventila, 0, 1.10, R.ven); l.cilindro('inox', ...N.ventila, 0.06, 1.10, 1.16, 'equipos', null, 10);   // por aquí respira todo el drenaje
 }
 
@@ -227,6 +235,7 @@ export function tubosCentro(l, tipo, ctx) {
     if (tipo !== 'lobby') {                                              // agua caliente: baja de la azotea y regresa por el retorno
       const z0 = tipo === 'amenidades' ? 0.40 : 0;
       sube(l, Q, N.caliente, z0, h, R.cal); sube(l, RET, N.retorno, z0, h, R.ret);
+      l.caja('lana', 4.27, N.caliente[1] - 0.078, 4.47, N.caliente[1] - 0.062, z0, h, 'instalaciones');   // mampara aislante: la fría sube de un lado y la caliente del otro
       if (z0) l.tubo(RET, [...N.caliente, z0], [...N.retorno, z0], R.ret);
     }
   }

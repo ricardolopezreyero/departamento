@@ -72,7 +72,7 @@ export const PALETA = {
   julieta2:  ['#6FA544', 0.90, 0, { side: THREE.DoubleSide }],
   julieta3:  ['#A4C257', 0.90, 0, { side: THREE.DoubleSide }],
   tronco:    ['#6A4D38', 0.95, 0],
-  tierra:    ['#5B4A3B', 1.00, 0],
+  tierra:    ['#5B4A3B', 1.00, 0, { tapa: '#D8CFBD' }],
   agua:      ['#49B3CF', 0.05, 0.20, { transparent: true, opacity: 0.70 }],
   espejoAgua: ['#3F6C74', 0.03, 0.45, { transparent: true, opacity: 0.84 }],          // espejos de agua de la plaza
   autoA:     ['#E9E7E2', 0.30, 0.55],
@@ -100,6 +100,16 @@ export const PALETA = {
   pluvial:      ['#2FAE7C', 0.45, 0.10, { emissive: '#2FAE7C', emissiveIntensity: 0.45, transparent: true }],
   incendio:     ['#C2182B', 0.40, 0.20, { emissive: '#C2182B', emissiveIntensity: 0.45, transparent: true }],
   riego:        ['#9B5DE5', 0.45, 0.10, { emissive: '#9B5DE5', emissiveIntensity: 0.50, transparent: true }],   // agua recuperada: climas y albercas
+  // Electricidad e internet: cada color es un tipo de circuito (se ven en el plano de Electricidad)
+  eMedia:       ['#E040FB', 0.45, 0.10, { emissive: '#E040FB', emissiveIntensity: 0.55, transparent: true }],   // media tensión, 13.2 kV
+  eAlim:        ['#FFC400', 0.45, 0.10, { emissive: '#FFC400', emissiveIntensity: 0.55, transparent: true }],   // alimentadores, electroducto y charolas
+  eFza:         ['#FF1744', 0.45, 0.10, { emissive: '#FF1744', emissiveIntensity: 0.55, transparent: true }],   // fuerza: 30 A o más
+  eCont:        ['#FF8A3D', 0.45, 0.10, { emissive: '#FF8A3D', emissiveIntensity: 0.50, transparent: true }],   // contactos, 20 A
+  eLuz:         ['#FFF176', 0.45, 0.10, { emissive: '#FFF176', emissiveIntensity: 0.50, transparent: true }],   // alumbrado, 10 A
+  eTierra:      ['#00E676', 0.45, 0.10, { emissive: '#00E676', emissiveIntensity: 0.50, transparent: true }],   // tierras y pararrayos
+  eDatos:       ['#40C4FF', 0.45, 0.10, { emissive: '#40C4FF', emissiveIntensity: 0.55, transparent: true }],   // internet: fibra y red
+  trafo:        ['#3F5A4A', 0.55, 0.35],                                                 // transformadores de pedestal
+  cobre:        ['#B87333', 0.35, 0.90],
   equipo:       ['#E4E7EA', 0.45, 0.30],                                                 // gabinetes y motores
   equipoAzul:   ['#2B6CB0', 0.40, 0.35],                                                 // tanques a presión y bombas
 };
