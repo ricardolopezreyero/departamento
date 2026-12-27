@@ -17,26 +17,45 @@ export const E = {
   planta: { ancho: 16.85, largo: 24.60, cx: 8.425, cy: 12.345 },
 
   // Alturas (A108 · fachadas)
-  entrepiso: 3.53,      // piso a piso en departamentos → 3.33 m libres
-  losa: 0.20,
+  entrepiso: 3.53,      // piso a piso en departamentos
   hLobby: 3.55,         // 0.00 → 3.55
   hAmenidades: 3.55,    // 3.55 → 7.10
   hParque: 4.53,        // 45.93 → 50.46 (incluye el podio de albercas)
   hRooftop: 2.50,       // 50.46 → 52.96 (cubierta)
   terreno: -0.45,       // banqueta respecto al lobby
 
+  // Entrepiso acústico, de arriba hacia abajo. El piso a piso no cambia (3.53 m):
+  // lo que crece es el entrepiso, y quedan 3.00 m libres de piso a plafón.
+  //   firme flotante  → corta el ruido de impacto (tacones, muebles que se arrastran)
+  //   manta acústica  → desacopla el firme de la losa
+  //   losa maciza     → masa contra voces y música
+  //   cámara + lana   → amortigua lo que alcance a pasar
+  //   plafón          → colgado con soportes elásticos, no toca los muros
+  piso: { firme: 0.08, manta: 0.02, losa: 0.25, camara: 0.15, plafon: 0.03 },
+  losa: 0.35,           // firme + manta + losa (lo que hay bajo el piso terminado)
+
   // Programa
   pisos: 11,            // 11 pisos × 4 departamentos = 44
   sotanos: 3,
 
   // Envolvente (un cuadrante; los otros tres son espejo)
-  aleta: [0.00, 0.09, 0.50, 3.19],        // caja vertical de esquina
+  aleta: [0.00, 0.09, 0.50, 3.19],        // torreón de esquina (ladrillo, toda la altura)
   muroLateral: [0.50, 0.65],              // x del muro lateral
   frente: 1.04,                           // y del paño de fachada (grosor 0.15)
   volado: 0.09,                           // y del borde de la terraza
   ventanasLaterales: [[3.49, 4.20], [10.09, 10.79]],  // y1,y2 de cada ventana
   antepecho: 0.60,
   dintel: 2.70,
+
+  // Fachada "Portales": marco de ladrillo con logias, arcos en la base y en el remate
+  fachada: {
+    eje: 4.445,           // eje entre recámara y estancia: ahí va una pilastra
+    pila: 0.35,           // ancho de esa pilastra
+    medianera: 0.225,     // media pilastra sobre el muro medianero (con su espejo suma 0.45)
+    portal: 0.45,         // fondo de las arquerías de la base y del parque
+    clave: 0.45,          // ladrillo que queda sobre la clave de los arcos de la base
+    celosias: [2, 1],     // celosías corredizas por crujía: recámara, estancia
+  },
 
   // Núcleo
   cubos: [[7.47, 9.34, 9.37, 10.94], [7.47, 13.75, 9.37, 15.35]],   // elevadores

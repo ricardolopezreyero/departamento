@@ -31,7 +31,6 @@ export const DEPARTAMENTO = {
 
   // Muros interiores (los de fachada y núcleo viven en edificio.js / construir.js)
   muros: [
-    [4.39, 0.74, 4.50, 1.04],                              // mocheta en la terraza
     [4.39, 1.19, 4.50, 3.53], [4.39, 4.34, 4.50, 7.79],    // eje recámaras | estancia
     [4.39, 8.61, 4.50, 10.94],
     [4.50, 6.96, 4.81, 7.79],                              // ducto
@@ -67,7 +66,7 @@ export const DEPARTAMENTO = {
     { t: 'camastro',  c: [5.33, 0.64], tam: [0.70, 0.62], rot: 20 },
     { t: 'mesaRedonda', c: [6.53, 0.64], tam: [0.56, 0.56] },
     { t: 'bebedero',  r: [7.09, 0.22, 7.48, 0.50], cara: 'N' },
-    { t: 'maceta',    c: [8.05, 0.62], tam: [0.42, 0.42] },
+    { t: 'maceta',    c: [7.92, 0.62], tam: [0.42, 0.42] },
 
     // Habitación principal
     { t: 'cama',        r: [0.68, 2.04, 2.58, 3.54], cara: 'O' },
@@ -75,6 +74,9 @@ export const DEPARTAMENTO = {
     { t: 'buro',        r: [0.68, 3.65, 1.23, 4.22], cara: 'O' },
     { t: 'escritorio',  r: [2.79, 1.22, 4.37, 1.83], cara: 'N' },
     { t: 'librero',     r: [4.17, 1.95, 4.39, 3.45], cara: 'E' },
+    { t: 'tapete',      r: [1.35, 1.80, 3.35, 3.80], liso: true },
+    { t: 'cortina',     r: [0.70, 1.19, 4.34, 1.30], cara: 'N' },
+    { t: 'cuadro',      r: [0.65, 2.30, 0.70, 3.28], cara: 'O', z0: 1.40, z1: 2.02 },
 
     // Vestidores y baños (suite por habitación: recámara → vestidor → baño)
     { t: 'closet',   r: [0.67, 4.47, 2.27, 4.87], cara: 'N' },
@@ -100,6 +102,9 @@ export const DEPARTAMENTO = {
     { t: 'sillon',     c: [5.62, 5.05], tam: [0.80, 0.78], rot: -55 },
     { t: 'sillon',     c: [5.62, 7.70], tam: [0.80, 0.78], rot: -125 },
     { t: 'tv',         r: [4.50, 5.30, 4.60, 6.70], cara: 'O' },
+    { t: 'cuadro',     r: [8.29, 5.62, 8.35, 7.19], cara: 'E', z0: 1.28, z1: 2.08, k: 1 },
+    { t: 'planta',     c: [4.80, 4.78], tam: [0.42, 0.42] },
+    { t: 'lamparaPie', c: [8.12, 4.84], tam: [0.30, 0.30] },
 
     // Servicios
     { t: 'lavadoras', r: [7.70, 8.22, 8.33, 8.86], cara: 'E' },

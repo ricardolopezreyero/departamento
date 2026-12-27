@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { E } from '../datos/edificio.js';
 import { crearMateriales } from '../motor/materiales.js';
 import { construir, cuartosDe } from '../motor/construir.js';
+import { construirEntorno } from '../motor/entorno.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const P = E.planta;
@@ -18,7 +19,7 @@ const estado = {
   solo: false,            // mostrar solo ese nivel
   separar: 0,             // metros de separación entre pisos
   cortes: { alto: { on: false, v: 30 }, x: { on: false, v: 0 }, z: { on: false, v: 0 } },
-  capas: { fachada: true, muebles: true, vegetacion: true, etiquetas: true, cotas: false },
+  capas: { fachada: true, muebles: true, vegetacion: true, entorno: true, etiquetas: true, cotas: false },
   hora: 10.5,
 };
 
@@ -50,7 +51,7 @@ control.screenSpacePanning = true;
 const cielo = new THREE.HemisphereLight('#FFFFFF', '#B9AE9E', 0.75);
 const sol = new THREE.DirectionalLight('#FFF4E2', 3.0);
 sol.castShadow = true;
-sol.shadow.mapSize.set(4096, 4096);
+sol.shadow.mapSize.setScalar(matchMedia('(max-width: 800px)').matches ? 2048 : 4096);   // en teléfono, sombras más ligeras
 Object.assign(sol.shadow.camera, { left: -46, right: 46, top: 52, bottom: -52, near: 10, far: 320 });
 sol.shadow.bias = -0.0005; sol.shadow.normalBias = 0.06;
 escena.add(cielo, sol, sol.target);
@@ -88,6 +89,8 @@ const porId = Object.fromEntries(niveles.map(n => [n.id, n]));
 const iLobby = niveles.findIndex(n => n.id === 'L');
 const ALTO = niveles.at(-1).y0, FONDO = niveles[0].y0;
 ponerTerreno(FONDO - 0.6);
+const entorno = construirEntorno(mats);
+terreno.add(entorno);
 
 // Resaltado del cuarto elegido
 const marca = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
@@ -118,21 +121,34 @@ function aplicar() {
   planos[1].constant = c.x.on ? c.x.v : LEJOS;
   planos[2].constant = c.z.on ? c.z.v : LEJOS;
   terreno.visible = !(estado.separar > 0 || (act && act.y0 < 0));
+  for (const o of entorno.children) o.visible = estado.capas.entorno && (o.userData.capa !== 'vegetacion' || estado.capas.vegetacion);
   marca.visible = false;
   armarEtiquetas();
   pintarPanel();
   pedir(true);
 }
 
+// Al caer el sol se encienden las luminarias y los interiores toman un tono cálido.
+// No hay una sola lámpara de verdad: es brillo propio de los materiales, así que no cuesta nada.
+const BRILLO = { luz: ['#FFC878', 5.2], vidrio: ['#FFB66A', 1.0], muroInt: ['#FFD3A0', 0.40], plafon: ['#FFD9B0', 0.46], muro: ['#FFD3A0', 0.14], madera: ['#D89A5E', 0.14], piedra: ['#F3D2A8', 0.12], plafonMadera: ['#E0A060', 0.26] };
+for (const [k, [c]] of Object.entries(BRILLO)) mats[k].emissive.set(c);
+const CIELO = [['#FBFAF7', '#F8DDBE'], ['#EFEBE4', '#DDB9A6'], ['#DDD7CC', '#8C8799']].map(([dia, tarde]) => [new THREE.Color(dia), new THREE.Color(tarde)]);
+const tinta = new THREE.Color();
+
 function ponerSol() {
-  const a = THREE.MathUtils.clamp((estado.hora - 6) / 13, 0.02, 0.98) * Math.PI;
+  const a = THREE.MathUtils.clamp((estado.hora - 6) / 13.5, 0.02, 0.985) * Math.PI;
   const dir = new THREE.Vector3(0.42, Math.sin(a) * 1.0 + 0.06, -Math.cos(a)).normalize();
   sol.position.copy(dir).multiplyScalar(170).add(new THREE.Vector3(0, 20, 0));
   sol.target.position.set(0, 20, 0);
-  const k = Math.sin(a);
-  sol.intensity = 1.2 + 2.2 * k;
-  sol.color.set('#FFB26B').lerp(new THREE.Color('#FFF6EA'), Math.min(1, k * 1.25));
-  cielo.intensity = 0.45 + 0.4 * k;
+  const k = Math.sin(a), tarde = 1 - THREE.MathUtils.smoothstep(k, 0.10, 0.58);
+  sol.intensity = 0.35 + 3.0 * k;
+  sol.color.set('#FF9A55').lerp(tinta.set('#FFF6EA'), Math.min(1, k * 1.25));
+  cielo.intensity = 0.30 + 0.52 * k;
+  cielo.color.set('#9AA6CC').lerp(tinta.set('#FFFFFF'), 1 - tarde);
+  escena.environmentIntensity = 0.27 + 0.17 * k;
+  for (const [k2, [, v]] of Object.entries(BRILLO)) mats[k2].emissiveIntensity = v * tarde + (k2 === 'luz' ? 0.18 : 0);
+  mats.vidrio.opacity = 0.30 + 0.22 * tarde;
+  CIELO.forEach(([dia, noche], i) => lienzo.style.setProperty('--cielo-' + (i + 1), '#' + tinta.copy(dia).lerp(noche, tarde).getHexString()));
   pedir(true);
 }
 
@@ -177,7 +193,32 @@ const VISTAS = {
     estado.nivel = null; estado.cortes.x.on = true; estado.cortes.x.v = 0.6; aplicar();
     encuadrar([1, 0.05, 0.12], cajaEdificio(true));
   },
+  // Acércate al entrepiso: el corte deja ver las cinco capas que separan a un vecino de otro
+  acustica: () => {
+    estado.nivel = null; estado.solo = false; estado.separar = 0;
+    estado.cortes.alto.on = estado.cortes.z.on = false; estado.cortes.x.on = true; estado.cortes.x.v = -2.0; aplicar();
+    const y = porId.P7.y0, z = -7.5;
+    const baja = lienzo.clientWidth < 700 ? 0.75 : 0;          // en teléfono la ficha tapa media pantalla: sube el corte
+    volar([1.6, y + 0.25 - baja * 0.4, z], [-2.0, y - 0.25 - baja, z]);
+    fichaAcustica();
+  },
 };
+
+function fichaAcustica() {
+  const p = E.piso, cm = v => Math.round(v * 100) + ' cm', total = p.firme + p.manta + p.losa + p.camara + p.plafon;
+  const filas = [
+    ['firme', 'Firme flotante', p.firme, 'No toca los muros: ahí mueren los tacones y el arrastre de muebles'],
+    ['manta', 'Manta acústica', p.manta, 'Separa el firme de la losa'],
+    ['losa', 'Losa maciza', p.losa, 'Masa contra voces y música'],
+    ['lana', 'Cámara con lana mineral', p.camara, 'Amortigua lo que alcance a pasar'],
+    ['plafon', 'Plafón colgado', p.plafon, 'Con soportes elásticos, separado de los muros'],
+  ];
+  const el = $('#ficha');
+  el.innerHTML = `<span class="sobre">Entrepiso acústico · ${cm(total)}</span><h3>Arriba hay reunión. Abajo no se oye.</h3><ul class="acustica">`
+    + filas.map(([k, n, v, t]) => `<li><i style="background:#${mats[k].userData.tapa.color.getHexString()}"></i><span><b>${n}</b>${t}</span><em>${cm(v)}</em></li>`).join('')
+    + `</ul><p class="nota">Piso a piso ${E.entrepiso.toFixed(2)} m · quedan <b>${(E.entrepiso - total).toFixed(2)} m</b> libres de piso a plafón.</p>`;
+  el.hidden = false; fichaNivel = null;
+}
 
 function verNivel(id) {
   estado.nivel = estado.nivel === id ? null : id;
@@ -220,7 +261,7 @@ function armarEtiquetas() {
         etiqueta(`<b>${n.etiqueta}</b>${n.nombre}`, 'nivel', new THREE.Vector3(0, yNivel(n) + n.h / 2, 0), { nivel: n.id });
       }
     }
-    const yr = act ? yNivel(act) : E.terreno, dr = act ? 3.2 : 9;
+    const yr = act ? yNivel(act) : E.terreno + 0.2, dr = act ? 3.2 : 15;
     etiqueta('☀ AMANECER', 'rumbo', new THREE.Vector3(0, yr, -P.cy - dr), {});
     etiqueta('ATARDECER ☾', 'rumbo', new THREE.Vector3(0, yr, P.cy + dr), {});
   }
@@ -324,6 +365,7 @@ for (const n of [...niveles].reverse()) {
 }
 document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => {
   if (b.dataset.vista === 'edificio') { estado.nivel = null; estado.solo = false; for (const c of Object.values(estado.cortes)) c.on = false; estado.separar = 0; aplicar(); }
+  if (b.dataset.vista !== 'acustica') ficha(null);
   VISTAS[b.dataset.vista]();
 }));
 document.querySelectorAll('[data-capa]').forEach(c => c.addEventListener('change', () => { estado.capas[c.dataset.capa] = c.checked; aplicar(); }));
@@ -394,4 +436,4 @@ requestAnimationFrame(ciclo);
 document.body.classList.add('listo');
 
 // Para inspeccionar y modificar en vivo desde la consola
-window.SL01 = { E, estado, niveles, aplicar, VISTAS, verNivel, escena, camara, control, renderer };
+window.SL01 = { E, estado, niveles, aplicar, ponerSol, VISTAS, verNivel, escena, camara, control, renderer, mats, entorno };

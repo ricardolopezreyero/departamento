@@ -1,76 +1,121 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  PIEZAS · mobiliario y equipamiento hecho con cajas y cilindros
+//  PIEZAS · mobiliario y equipamiento hecho con cajas, cilindros y esferas
 //  Cada pieza recibe (p, L, D, m, ctx):
 //    p   → pluma para dibujar en coordenadas locales
 //    L   → largo (a lo largo del muro)   u: 0 → L
 //    D   → fondo (hacia el cuarto)       v: 0 → D   (v = 0 es el respaldo)
 //    m   → el renglón de datos (por si trae opciones)
+//    ctx → datos del nivel (H = alto de muros, techo = altura del plafón)
 //  Para agregar un mueble nuevo: una función aquí y un renglón en los datos.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const patas = (p, mat, L, D, h, g = 0.04, m = 0.04) => {
   for (const [u, v] of [[m, m], [L - m - g, m], [m, D - m - g], [L - m - g, D - m - g]]) p.c(mat, u, v, u + g, v + g, 0, h);
 };
+const techo = ctx => (ctx && ctx.techo) || 3.0;
 
-// Silla mirando hacia −v (hacia una mesa que está "atrás")
+// Silla. giro: 0 mira a −v, 1 mira a +v, 2 mira a −u, 3 mira a +u
 function silla(p, u, v, mat = 'telaGris', giro = 0) {
-  // giro: 0 mira a −v, 1 mira a +v, 2 mira a −u, 3 mira a +u
-  const s = 0.44, a = 0.44;
-  p.c(mat, u - s / 2, v - s / 2, u + s / 2, v + s / 2, a - 0.05, a);
-  for (const [du, dv] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.c('negro', u + du * 0.19 - 0.015, v + dv * 0.19 - 0.015, u + du * 0.19 + 0.015, v + dv * 0.19 + 0.015, 0, a - 0.05);
+  const s = 0.44, a = 0.45;
+  p.c(mat, u - s / 2, v - s / 2, u + s / 2, v + s / 2, a - 0.06, a);
+  p.c('nogal', u - s / 2 + 0.01, v - s / 2 + 0.01, u + s / 2 - 0.01, v + s / 2 - 0.01, a - 0.085, a - 0.06);
+  for (const [du, dv] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.c('nogal', u + du * 0.19 - 0.015, v + dv * 0.19 - 0.015, u + du * 0.19 + 0.015, v + dv * 0.19 + 0.015, 0, a - 0.085);
   const r = [[u - s / 2, v + s / 2 - 0.04, u + s / 2, v + s / 2], [u - s / 2, v - s / 2, u + s / 2, v - s / 2 + 0.04],
     [u + s / 2 - 0.04, v - s / 2, u + s / 2, v + s / 2], [u - s / 2, v - s / 2, u - s / 2 + 0.04, v + s / 2]][giro];
-  p.c(mat, r[0], r[1], r[2], r[3], a, a + 0.42);
+  p.c(mat, r[0], r[1], r[2], r[3], a + 0.10, a + 0.42);
+  p.c('nogal', r[0], r[1], r[2], r[3], a, a + 0.10);
 }
 
 function banco(p, u, v) {
-  p.cil('negro', u, v, 0.15, 0, 0.02);
-  p.cil('inox', u, v, 0.025, 0.02, 0.64, 8);
-  p.cil('nogal', u, v, 0.17, 0.64, 0.69);
+  p.cil('marco', u, v, 0.15, 0, 0.02, 10);
+  p.cil('marco', u, v, 0.022, 0.02, 0.64, 6);
+  p.cil('telaTerra', u, v, 0.17, 0.64, 0.70, 12);
 }
 
-function arbol(p, u, v, z, alto = 2.2, copa = 0.85) {
-  const q = p.capa('vegetacion');
-  q.cil('tronco', u, v, 0.07, z, z + alto * 0.7, 8, 0.05);
-  q.esf('hoja', u, v, z + alto, copa, [1, 0.85, 1]);
-  q.esf('hoja2', u + copa * 0.45, v + copa * 0.2, z + alto - 0.25, copa * 0.62);
-  q.esf('hoja2', u - copa * 0.4, v - copa * 0.3, z + alto + 0.15, copa * 0.55);
+// Lámpara colgante: cable desde el plafón, pantalla y foco
+function colgante(p, u, v, zTecho, zLuz, r = 0.13, mat = 'marco') {
+  p.c('negro', u - 0.004, v - 0.004, u + 0.004, v + 0.004, zLuz + 0.16, zTecho);
+  p.cil(mat, u, v, r, zLuz, zLuz + 0.17, 10, r * 0.35);
+  p.capa('luces').cil('luz', u, v, r * 0.72, zLuz - 0.012, zLuz + 0.004, 8);
 }
 
-const COLORES_ROPA = ['telaAzul', 'tela', 'telaTerra', 'telaGris', 'blanco', 'negro'];
-const COLORES_PRODUCTO = ['telaTerra', 'hoja2', 'telaAzul', 'oro', 'blanco', 'fuego'];
+// Árbol: tronco, dos ramas y una copa de varias masas en tres verdes
+function arbol(p, u, v, z, alto = 2.2, copa = 0.85, k = 0) {
+  const q = p.capa('vegetacion'), h = alto * 0.72, r = 0.045 + copa * 0.045;
+  q.cil('tronco', u, v, r, z, z + h, 8, r * 0.6);
+  const masas = [[0, 0, 1.0, 1.0], [0.52, 0.18, 0.80, 0.66], [-0.46, -0.30, 0.92, 0.62], [0.12, -0.52, 0.84, 0.56], [-0.22, 0.50, 0.78, 0.60], [0.05, 0.08, 1.30, 0.50], [-0.50, 0.25, 0.70, 0.45]];
+  masas.forEach(([du, dv, dz, f], i) => q.esf(['hoja', 'hoja2', 'hoja', 'hoja3', 'hoja2', 'hoja2', 'hoja3'][(i + k) % 7], u + du * copa, v + dv * copa, z + alto * dz, copa * f, [1, 0.86, 1]));
+}
+
+// Mata baja para jardineras y macetas
+function mata(q, u, v, z, r, k = 0) {
+  q.esf(k % 3 === 0 ? 'hoja2' : k % 3 === 1 ? 'hoja' : 'hoja3', u, v, z + r * 0.55, r, [1, 0.8, 1]);
+}
+
+const COLORES_ROPA = ['telaAzul', 'tela', 'telaTerra', 'telaGris', 'blanco', 'telaVerde'];
+const COLORES_PRODUCTO = ['telaTerra', 'hoja2', 'telaAzul', 'oro', 'blanco', 'telaVerde'];
+const LOMOS = ['telaTerra', 'telaAzul', 'tela', 'telaVerde', 'nogal', 'blanco', 'telaGris', 'oro'];
 
 export const PIEZAS = {
   // ── Recámara ──────────────────────────────────────────────────────────────
-  cama(p, L, D) {
-    p.c('nogal', 0, 0, L, 0.07, 0, 1.05);                        // cabecera
-    p.c('nogal', 0.03, 0.07, L - 0.03, D, 0.08, 0.30);           // base
-    p.c('blanco', 0.05, 0.09, L - 0.05, D - 0.02, 0.30, 0.52);   // colchón
-    p.c('tela', 0.02, D * 0.42, L - 0.02, D - 0.01, 0.50, 0.565);// edredón
-    p.c('telaTerra', 0.02, D - 0.42, L - 0.02, D - 0.18, 0.565, 0.585);
-    const n = L > 1.2 ? 2 : 1, w = (L - 0.16) / n;
-    for (let i = 0; i < n; i++) p.c('blanco', 0.10 + i * w, 0.13, 0.04 + (i + 1) * w, 0.50, 0.52, 0.65);
+  cama(p, L, D, m) {
+    p.c('nogal', -0.10, 0, L + 0.10, 0.05, 0, 1.18);                 // cabecera de madera
+    p.c('tela', 0.03, 0.05, L - 0.03, 0.12, 0.44, 1.08);             // respaldo tapizado
+    p.c('nogal', 0.02, 0.10, L - 0.02, D, 0.10, 0.28);               // base
+    patas(p, 'negro', L, D, 0.10, 0.05, 0.06);
+    p.c('blanco', 0.04, 0.12, L - 0.04, D - 0.02, 0.28, 0.50);       // colchón
+    p.c('blanco', 0.03, 0.50, L - 0.03, D - 0.01, 0.49, 0.555);      // sábana doblada
+    p.c('tela', 0.005, D * 0.40, L - 0.005, D + 0.005, 0.30, 0.575); // edredón que cae a los lados
+    p.c(m.manta || 'telaTerra', 0.0, D - 0.52, L, D - 0.16, 0.30, 0.595);   // pie de cama
+    const n = L > 1.2 ? 2 : 1, w = (L - 0.14) / n;
+    for (let i = 0; i < n; i++) {
+      p.c('blanco', 0.09 + i * w, 0.14, 0.05 + (i + 1) * w, 0.50, 0.50, 0.63);                 // almohada
+      p.c(i % 2 ? 'telaAzul' : 'telaVerde', 0.16 + i * w, 0.40, (i + 1) * w - 0.02, 0.56, 0.555, 0.80);   // cojín
+    }
+    for (const u of [0.02, L - 0.10]) {                                // lámparas de lectura en la cabecera
+      p.c('marco', u, 0.05, u + 0.08, 0.09, 1.02, 1.10);
+      p.capa('luces').c('luz', u + 0.01, 0.09, u + 0.07, 0.15, 1.035, 1.085);
+    }
   },
   buro(p, L, D) {
-    p.c('nogal', 0, 0, L, D, 0.10, 0.50);
-    patas(p, 'negro', L, D, 0.10, 0.03, 0.03);
-    p.cil('inox', L / 2, D / 2, 0.02, 0.50, 0.78, 8);
-    p.cil('tela', L / 2, D / 2, 0.13, 0.76, 0.98, 14, 0.09);
+    p.c('nogal', 0, 0, L, D, 0.12, 0.50);
+    p.c('roble', -0.01, 0, L + 0.01, D + 0.01, 0.50, 0.525);
+    patas(p, 'negro', L, D, 0.12, 0.03, 0.03);
+    p.c('marco', L / 2 - 0.08, D, L / 2 + 0.08, D + 0.012, 0.30, 0.315);          // jaladera
+    p.cil('marco', L / 2, D * 0.42, 0.07, 0.525, 0.545, 8);
+    p.c('marco', L / 2 - 0.008, D * 0.42 - 0.008, L / 2 + 0.008, D * 0.42 + 0.008, 0.545, 0.80);
+    p.capa('luces').cil('luz', L / 2, D * 0.42, 0.125, 0.78, 0.98, 10, 0.085);    // pantalla
+    p.c('telaAzul', 0.05, D * 0.70, 0.26, D - 0.05, 0.525, 0.555);                // un libro
   },
   escritorio(p, L, D) {
     p.c('roble', 0, 0, L, D, 0.72, 0.76);
-    patas(p, 'negro', L, D, 0.72);
-    p.c('inox', L / 2 - 0.17, 0.20, L / 2 + 0.17, 0.43, 0.76, 0.775);   // laptop
-    p.c('negro', L / 2 - 0.17, 0.17, L / 2 + 0.17, 0.19, 0.775, 0.99);
+    p.c('roble', 0.02, 0.02, 0.46, D - 0.04, 0.42, 0.72);                         // cajonera
+    for (const z of [0.52, 0.62]) p.c('marco', 0.14, D - 0.04, 0.34, D - 0.03, z, z + 0.012);
+    for (const [u, v] of [[L - 0.08, 0.04], [L - 0.08, D - 0.08], [0.04, 0.04], [0.04, D - 0.08]]) p.c('negro', u, v, u + 0.04, v + 0.04, 0, 0.72);
+    p.c('negro', L / 2 - 0.11, 0.08, L / 2 + 0.11, 0.22, 0.76, 0.775);            // monitor
+    p.c('negro', L / 2 - 0.02, 0.13, L / 2 + 0.02, 0.17, 0.775, 0.90);
+    p.c('pantalla', L / 2 - 0.30, 0.13, L / 2 + 0.30, 0.155, 0.88, 1.24);
+    p.c('inox', L / 2 - 0.20, 0.32, L / 2 + 0.20, 0.46, 0.76, 0.772);             // teclado
+    p.cil('marco', L - 0.20, 0.16, 0.06, 0.76, 0.775, 12);                        // lámpara de escritorio
+    p.cil('marco', L - 0.20, 0.16, 0.010, 0.775, 1.12, 6);
+    p.capa('luces').cil('luz', L - 0.20, 0.16, 0.09, 1.08, 1.17, 12, 0.05);
+    for (let i = 0; i < 3; i++) p.c(LOMOS[i * 2], 0.52 + i * 0.035, 0.05, 0.55 + i * 0.035, 0.22, 0.76, 0.96 - i * 0.02);   // libros
     silla(p, L / 2, D + 0.30, 'telaGris', 0);
   },
   librero(p, L, D) {
     p.c('nogal', 0, 0, L, 0.02, 0, 2.0);
     p.c('nogal', 0, 0, 0.03, D, 0, 2.0); p.c('nogal', L - 0.03, 0, L, D, 0, 2.0);
     for (let i = 0; i < 6; i++) p.c('nogal', 0.03, 0, L - 0.03, D, i * 0.394, i * 0.394 + 0.03);
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
-      const u = 0.08 + j * (L - 0.16) / 3 + (i % 2) * 0.05;
-      p.c(COLORES_PRODUCTO[(i * 3 + j) % 6], u, 0.04, u + 0.22, D - 0.03, i * 0.394 + 0.03, i * 0.394 + 0.22 + (j % 2) * 0.06);
+    for (let i = 0; i < 5; i++) {
+      const z = i * 0.394 + 0.03;
+      let u = 0.06;
+      for (let j = 0; u < L - 0.16; j++) {                      // los libros van en bloques de dos o tres lomos
+        const k = (i * 7 + j * 3) % 11, w = 0.07 + (k % 4) * 0.022;
+        if (k === 9) { p.cil('cantera', u + 0.08, D / 2, 0.055, z, z + 0.16, 8, 0.035); u += 0.20; continue; }       // un florero
+        if (k === 5) { u += 0.12; continue; }
+        p.c(LOMOS[k % 8], u, 0.05, u + w, D - 0.03, z, z + 0.20 + (k % 3) * 0.045);
+        u += w + 0.005;
+      }
     }
   },
   closet(p, L, D) {
@@ -78,47 +123,66 @@ export const PIEZAS = {
     for (const u of [0, L / 2 - 0.01, L - 0.02]) p.c('blanco', u, 0, u + 0.02, D, 0, 2.4);
     for (const z of [0.0, 0.42, 1.95, 2.38]) p.c('blanco', 0, 0, L, D, z, z + 0.02);
     p.c('inox', 0.02, D / 2 - 0.01, L - 0.02, D / 2 + 0.01, 1.82, 1.84);
-    const n = Math.floor((L - 0.1) / 0.11);
+    const n = Math.floor((L - 0.1) / 0.15);
     for (let i = 0; i < n; i++) {
       if (i % 7 === 6) continue;
-      const u = 0.05 + i * 0.11, largo = 0.75 + ((i * 37) % 5) * 0.09;
-      p.c(COLORES_ROPA[(i * 5) % 6], u, 0.06, u + 0.07, D - 0.04, 1.80 - largo, 1.80);
+      const u = 0.05 + i * 0.15, largo = 0.75 + ((i * 37) % 5) * 0.09;
+      p.c(COLORES_ROPA[(i * 5) % 6], u, 0.06, u + 0.10, D - 0.04, 1.80 - largo, 1.80);
     }
     for (let i = 0; i < 3; i++) p.c(COLORES_ROPA[(i + 2) % 6], 0.10 + i * (L / 3.3), 0.06, 0.10 + i * (L / 3.3) + 0.32, D - 0.06, 0.44, 0.58);
+    for (let i = 0; i < 4; i++) p.c(i % 2 ? 'nogal' : 'negro', 0.08 + i * 0.30, 0.08, 0.30 + i * 0.30, D - 0.06, 0.02, 0.12);   // zapatos
+    for (let i = 0; i < 3; i++) p.c(['tela', 'roble', 'telaGris'][i], 0.08 + i * (L / 3.2), 0.06, 0.08 + i * (L / 3.2) + 0.36, D - 0.06, 1.97, 2.20);   // cajas
   },
   cuna(p, L, D) {
-    for (const [u, v] of [[0, 0], [L - 0.05, 0], [0, D - 0.05], [L - 0.05, D - 0.05]]) p.c('blanco', u, v, u + 0.05, v + 0.05, 0, 0.95);
+    for (const [u, v] of [[0, 0], [L - 0.05, 0], [0, D - 0.05], [L - 0.05, D - 0.05]]) p.c('roble', u, v, u + 0.05, v + 0.05, 0, 0.95);
     p.c('blanco', 0.03, 0.03, L - 0.03, D - 0.03, 0.38, 0.44);
     p.c('tela', 0.05, 0.05, L - 0.05, D - 0.05, 0.44, 0.52);
+    p.c('telaVerde', 0.05, D * 0.45, L * 0.6, D - 0.05, 0.52, 0.535);
     for (let i = 1; i < 9; i++) { const u = i * L / 9; p.c('blanco', u, 0, u + 0.02, 0.03, 0.44, 0.92); p.c('blanco', u, D - 0.03, u + 0.02, D, 0.44, 0.92); }
-    p.c('blanco', 0, 0, L, 0.04, 0.90, 0.95); p.c('blanco', 0, D - 0.04, L, D, 0.90, 0.95);
+    p.c('roble', 0, 0, L, 0.04, 0.90, 0.95); p.c('roble', 0, D - 0.04, L, D, 0.90, 0.95);
     p.c('blanco', 0, 0, 0.03, D, 0.44, 0.95); p.c('blanco', L - 0.03, 0, L, D, 0.44, 0.95);
   },
   comoda(p, L, D) {
     p.c('nogal', 0, 0, L, D, 0.08, 0.86); p.c('roble', -0.01, 0, L + 0.01, D + 0.01, 0.86, 0.89);
-    for (let i = 0; i < 3; i++) p.c('negro', L / 2 - 0.12, D, L / 2 + 0.12, D + 0.012, 0.22 + i * 0.25, 0.235 + i * 0.25);
+    patas(p, 'negro', L, D, 0.08, 0.04, 0.04);
+    for (let i = 0; i < 3; i++) { p.c('negro', 0.02, D, L - 0.02, D + 0.004, 0.10 + i * 0.25, 0.105 + i * 0.25); p.c('marco', L / 2 - 0.12, D, L / 2 + 0.12, D + 0.014, 0.22 + i * 0.25, 0.235 + i * 0.25); }
+    p.capa('luces').cil('luz', L - 0.22, D / 2, 0.11, 1.05, 1.23, 12, 0.07); p.cil('marco', L - 0.22, D / 2, 0.012, 0.89, 1.06, 6);
   },
 
   // ── Baño ──────────────────────────────────────────────────────────────────
   regadera(p, L, D) {
     p.c('piedra', 0, 0, L, D, 0.0, 0.03);
-    p.c('vidrio', 0, D - 0.02, L * 0.62, D, 0.03, 2.05);
-    p.c('inox', L / 2 - 0.015, 0.02, L / 2 + 0.015, 0.05, 0.9, 2.15);
-    p.c('inox', L / 2 - 0.11, 0.02, L / 2 + 0.11, 0.26, 2.13, 2.16);
-    p.c('inox', L / 2 - 0.3, 0.0, L / 2 + 0.3, 0.02, 1.05, 1.10);
+    p.c('azulejo', 0, 0, L, 0.012, 0.03, 2.30);                        // lambrín al fondo
+    p.c('negro', L / 2 - 0.30, D / 2 - 0.035, L / 2 + 0.30, D / 2 + 0.035, 0.03, 0.034);   // coladera lineal
+    p.c('vidrio', 0, D - 0.015, L * 0.62, D - 0.005, 0.03, 2.05);
+    p.c('marco', 0, D - 0.02, L * 0.62, D, 2.05, 2.08); p.c('marco', L * 0.62 - 0.02, D - 0.02, L * 0.62, D, 0.03, 2.05);
+    p.c('marco', L / 2 - 0.012, 0.012, L / 2 + 0.012, 0.04, 1.0, 2.18);
+    p.c('marco', L / 2 - 0.012, 0.012, L / 2 + 0.012, 0.30, 2.16, 2.18);
+    p.cil('marco', L / 2, 0.30, 0.11, 2.13, 2.16, 16);                 // regadera de lluvia
+    p.c('marco', L / 2 - 0.05, 0.012, L / 2 + 0.05, 0.03, 1.02, 1.12);
+    p.c('cantera', 0.06, 0.012, 0.36, 0.09, 1.15, 1.19);               // repisa
+    p.c('blanco', 0.10, 0.03, 0.15, 0.08, 1.19, 1.36); p.c('telaVerde', 0.19, 0.03, 0.24, 0.08, 1.19, 1.33);
   },
   lavabo(p, L, D) {
-    p.c('nogal', 0.02, 0.02, L - 0.02, D - 0.03, 0.28, 0.80);
+    p.c('nogal', 0.02, 0.02, L - 0.02, D - 0.03, 0.30, 0.80);
+    p.c('negro', 0.02, D - 0.03, L - 0.02, D - 0.026, 0.55, 0.555);
     p.c('cuarzo', 0, 0, L, D, 0.80, 0.84);
-    p.c('blanco', L / 2 - 0.20, 0.10, L / 2 + 0.20, D - 0.06, 0.84, 0.94);
-    p.c('inox', L / 2 - 0.012, 0.04, L / 2 + 0.012, 0.16, 0.84, 1.02);
-    p.c('inox', 0.04, 0, L - 0.04, 0.015, 1.08, 1.90);            // espejo
+    p.cil('blanco', L / 2, D * 0.55, 0.18, 0.84, 0.96, 12, 0.20);      // ovalín sobre cubierta
+    p.cil('cuarzo', L / 2, D * 0.55, 0.165, 0.945, 0.962, 12);
+    p.c('marco', L / 2 - 0.012, 0.05, L / 2 + 0.012, 0.075, 0.84, 1.10);   // monomando
+    p.c('marco', L / 2 - 0.012, 0.05, L / 2 + 0.012, 0.22, 1.08, 1.10);
+    p.c('marco', 0.03, 0, L - 0.03, 0.02, 1.10, 1.95);                 // espejo con marco de bronce
+    p.c('espejo', 0.05, 0.02, L - 0.05, 0.026, 1.12, 1.93);
+    p.capa('luces').c('luz', 0.05, 0.0, L - 0.05, 0.05, 1.96, 1.99);
+    p.c('tela', L - 0.14, D - 0.02, L - 0.02, D + 0.01, 0.42, 0.78);   // toalla de manos
   },
   wc(p, L, D) {
-    p.c('blanco', L / 2 - 0.19, 0, L / 2 + 0.19, 0.18, 0.36, 0.80);
-    p.c('blanco', L / 2 - 0.17, 0.16, L / 2 + 0.17, D - 0.18, 0.05, 0.41);
-    p.cil('blanco', L / 2, D - 0.20, 0.19, 0.05, 0.41, 18);
-    p.cil('cuarzo', L / 2, D - 0.24, 0.20, 0.41, 0.44, 18);
+    p.c('blanco', L / 2 - 0.19, 0, L / 2 + 0.19, 0.17, 0.38, 0.82);
+    p.c('marco', L / 2 - 0.04, 0.06, L / 2 + 0.04, 0.11, 0.82, 0.83);
+    p.c('blanco', L / 2 - 0.16, 0.15, L / 2 + 0.16, D - 0.20, 0.06, 0.40);
+    p.cil('blanco', L / 2, D - 0.21, 0.185, 0.06, 0.40, 12);
+    p.cil('cuarzo', L / 2, D - 0.24, 0.195, 0.40, 0.43, 12);
+    p.cil('marco', L / 2 + 0.30, 0.05, 0.05, 0.62, 0.74, 10);          // papel
   },
 
   // ── Cocina ────────────────────────────────────────────────────────────────
@@ -126,149 +190,269 @@ export const PIEZAS = {
     p.c('negro', 0, 0, L, D - 0.03, 0, 0.08);
     p.c('roble', 0, 0, L, D, 0.08, 2.40);
     const n = Math.round(L / 0.56);
-    for (let i = 1; i < n; i++) p.c('negro', i * L / n - 0.004, D, i * L / n + 0.004, D + 0.004, 0.08, 2.40);
+    for (let i = 1; i < n; i++) p.c('negro', i * L / n - 0.003, D, i * L / n + 0.003, D + 0.003, 0.08, 2.40);
+    for (let i = 0; i < n; i++) p.c('marco', (i + 0.5) * L / n + 0.20, D, (i + 0.5) * L / n + 0.215, D + 0.02, 0.95, 1.35);
+    p.c('negro', 0, D, L, D + 0.003, 1.42, 1.426);
+    // horno y microondas empotrados en el primer módulo
+    p.c('pantalla', 0.04, D, L / n - 0.04, D + 0.012, 0.50, 1.00); p.c('inox', 0.06, D + 0.012, L / n - 0.06, D + 0.03, 0.94, 0.955);
+    p.c('pantalla', 0.04, D, L / n - 0.04, D + 0.012, 1.06, 1.38);
   },
   cocina(p, L, D) {
     const b = L - 0.62;                                        // tramo bajo; el resto es el refrigerador
     p.c('negro', 0, 0.06, b, D - 0.07, 0, 0.10);
     p.c('nogal', 0, 0.02, b, D - 0.03, 0.10, 0.86);
+    const n = Math.max(2, Math.round(b / 0.5));
+    for (let i = 0; i < n; i++) {                              // frentes: puertas y jaladeras de bronce
+      if (i) p.c('negro', i * b / n - 0.003, D - 0.03, i * b / n + 0.003, D - 0.027, 0.10, 0.86);
+      p.c('marco', (i + 0.5) * b / n - 0.10, D - 0.03, (i + 0.5) * b / n + 0.10, D - 0.014, 0.775, 0.79);
+    }
     p.c('cuarzo', 0, 0, b, D, 0.86, 0.90);
-    p.c('cuarzo', 0, 0, b, 0.015, 0.90, 1.50);                 // salpicadero
-    p.c('nogal', 0, 0, b, 0.34, 1.50, 2.25);                   // alacenas altas
+    p.c('azulejo', 0, 0, b, 0.012, 0.90, 1.50);                // salpicadero
+    p.c('nogal', 0, 0, b, 0.34, 1.50, 2.30);                   // alacenas altas
+    for (let i = 1; i < n; i++) p.c('negro', i * b / n - 0.003, 0.34, i * b / n + 0.003, 0.343, 1.50, 2.30);
+    p.capa('luces').c('luz', 0.05, 0.05, b - 0.05, 0.10, 1.488, 1.50);   // luz bajo alacena
     p.c('inox', 0.35, 0.14, 1.12, D - 0.12, 0.895, 0.906);     // tarja doble
     p.c('negro', 0.37, 0.16, 0.72, D - 0.14, 0.900, 0.908); p.c('negro', 0.75, 0.16, 1.10, D - 0.14, 0.900, 0.908);
-    p.c('inox', 0.73, 0.06, 0.75, 0.10, 0.90, 1.16); p.c('inox', 0.73, 0.06, 0.75, 0.24, 1.14, 1.16);
+    p.c('marco', 0.725, 0.06, 0.745, 0.085, 0.90, 1.20); p.c('marco', 0.725, 0.06, 0.745, 0.26, 1.18, 1.20);
     p.c('inox', 1.25, D - 0.035, 1.85, D - 0.02, 0.13, 0.85);  // lavavajillas
+    p.cil('inox', 1.45, 0.22, 0.075, 0.90, 1.08, 14, 0.06); p.cil('negro', 1.45, 0.22, 0.03, 1.08, 1.11, 8);   // hervidor
+    p.c('roble', 1.62, 0.10, 1.90, 0.14, 0.90, 1.18);          // tabla de picar recargada
+    for (let i = 0; i < 3; i++) p.cil(['telaVerde', 'cantera', 'telaTerra'][i], 0.10 + i * 0.09, 0.14, 0.035, 0.90, 1.02 + i * 0.03, 10);   // frascos
     p.c('inox', b + 0.01, 0, L, D + 0.04, 0, 1.92);            // refrigerador
     p.c('negro', b + 0.30, D + 0.04, b + 0.315, D + 0.05, 0.10, 1.90);
+    p.c('marco', b + 0.25, D + 0.04, b + 0.265, D + 0.075, 0.75, 1.45); p.c('marco', b + 0.35, D + 0.04, b + 0.365, D + 0.075, 0.75, 1.45);
   },
-  isla(p, L, D) {
+  isla(p, L, D, m, ctx) {
     p.c('nogal', 0, 0.14, L, D - 0.14, 0, 0.88);
+    p.c('negro', 0.02, 0.16, L - 0.02, D - 0.16, 0, 0.07);
     p.c('cuarzo', -0.02, 0, L, D, 0.88, 0.93);
-    p.c('negro', L / 2 - 0.40, D / 2 - 0.26, L / 2 + 0.40, D / 2 + 0.26, 0.93, 0.938);   // parrilla
-    for (const [du, dv] of [[-0.2, -0.12], [0.2, -0.12], [-0.2, 0.12], [0.2, 0.12]]) p.cil('inox', L / 2 + du, D / 2 + dv, 0.085, 0.938, 0.946, 16);
+    p.c('pantalla', L / 2 - 0.10, D / 2 - 0.26, L / 2 + 0.66, D / 2 + 0.26, 0.93, 0.938);   // parrilla de inducción
+    for (const [du, dv] of [[0.08, -0.12], [0.48, -0.12], [0.08, 0.12], [0.48, 0.12]]) p.cil('inox', L / 2 + du, D / 2 + dv, 0.085, 0.938, 0.942, 10);
+    p.cil('cantera', 0.42, D / 2, 0.15, 0.93, 0.99, 12, 0.20);                              // frutero
+    for (let i = 0; i < 5; i++) p.esf(['fuego', 'oro', 'hoja2', 'telaTerra', 'oro'][i], 0.42 + Math.cos(i * 1.26) * 0.08, D / 2 + Math.sin(i * 1.26) * 0.08, 1.02, 0.045, undefined, 0);
     for (const u of [0.42, 1.07, 1.72]) { if (u < L - 0.2) { banco(p, u, -0.26); banco(p, u, D + 0.26); } }
+    const t = techo(ctx);
+    for (const u of [L * 0.22, L * 0.5, L * 0.78]) colgante(p, u, D / 2, t, 1.78, 0.12, 'marco');
   },
   lavadoras(p, L, D) {
     for (const z of [0, 0.87]) {
       p.c('blanco', 0, 0, L, D, z, z + 0.85);
-      p.disco('negro', L / 2, D + 0.005, z + 0.42, 0.19, 0.02, 'v');
-      p.c('inox', 0.06, D, L - 0.06, D + 0.008, z + 0.72, z + 0.80);
+      p.disco('inox', L / 2, D + 0.005, z + 0.40, 0.20, 0.02, 'v');
+      p.disco('pantalla', L / 2, D + 0.012, z + 0.40, 0.155, 0.02, 'v');
+      p.c('pantalla', 0.06, D, L - 0.06, D + 0.008, z + 0.72, z + 0.80);
     }
+    p.c('roble', -0.72, 0, -0.04, D, 1.75, 1.78);                      // repisa con canastos
+    p.c('tela', -0.66, 0.08, -0.38, D - 0.08, 1.78, 1.98); p.c('telaGris', -0.34, 0.08, -0.08, D - 0.08, 1.78, 1.95);
   },
 
   // ── Estancia ──────────────────────────────────────────────────────────────
-  tapete(p, L, D, m) { p.c(m.color || 'tela', 0, 0, L, D, 0.012, 0.022); },
-  sofa(p, L, D) {
-    p.c('telaGris', 0, 0, L, D, 0.08, 0.40);
-    p.c('telaGris', 0, 0, L, 0.20, 0.40, 0.80);
-    p.c('telaGris', 0, 0, 0.16, D, 0.40, 0.62); p.c('telaGris', L - 0.16, 0, L, D, 0.40, 0.62);
+  tapete(p, L, D, m) {
+    p.c(m.color || 'tela', 0, 0, L, D, 0.012, 0.020);
+    if (!m.liso) { const o = m.orilla || 'telaGris'; p.c(o, 0.14, 0.14, L - 0.14, 0.19, 0.020, 0.023); p.c(o, 0.14, D - 0.19, L - 0.14, D - 0.14, 0.020, 0.023); p.c(o, 0.14, 0.19, 0.19, D - 0.19, 0.020, 0.023); p.c(o, L - 0.19, 0.19, L - 0.14, D - 0.19, 0.020, 0.023); }
+  },
+  sofa(p, L, D, m) {
+    const t = m.tela || 'telaGris';
+    p.c('nogal', 0.02, 0.02, L - 0.02, D - 0.02, 0.06, 0.12);
+    patas(p, 'marco', L, D, 0.06, 0.05, 0.05);
+    p.c(t, 0, 0, L, D, 0.12, 0.38);
+    p.c(t, 0, 0, L, 0.20, 0.38, 0.82);
+    p.c(t, 0, 0, 0.16, D, 0.38, 0.64); p.c(t, L - 0.16, 0, L, D, 0.38, 0.64);
     const n = Math.max(1, Math.round((L - 0.32) / 0.8)), w = (L - 0.36) / n;
     for (let i = 0; i < n; i++) {
-      p.c('tela', 0.18 + i * w, 0.22, 0.16 + (i + 1) * w, D - 0.02, 0.40, 0.50);
-      p.c('tela', 0.20 + i * w, 0.20, 0.14 + (i + 1) * w, 0.36, 0.50, 0.78);
+      p.c('tela', 0.18 + i * w, 0.22, 0.16 + (i + 1) * w, D - 0.01, 0.38, 0.50);            // asiento
+      p.c('tela', 0.20 + i * w, 0.20, 0.14 + (i + 1) * w, 0.37, 0.50, 0.80);                // respaldo
     }
-    p.c('telaTerra', 0.22, 0.30, 0.56, 0.44, 0.50, 0.82);
-    patas(p, 'negro', L, D, 0.08, 0.05, 0.05);
+    p.c('telaTerra', 0.20, 0.34, 0.58, 0.46, 0.50, 0.84);                                   // cojines
+    p.c('telaVerde', L - 0.62, 0.34, L - 0.22, 0.46, 0.50, 0.82);
+    if (n > 2) p.c('telaAzul', L / 2 - 0.18, 0.35, L / 2 + 0.18, 0.46, 0.50, 0.78);
+    p.c('telaVerde', L - 0.17, 0.30, L + 0.005, D - 0.10, 0.50, 0.655);                     // manta sobre el brazo
   },
   sillon(p, L, D) {
-    p.c('tela', 0, 0, L, D, 0.14, 0.40);
-    p.c('tela', 0, 0, L, 0.16, 0.40, 0.78);
-    p.c('tela', 0, 0, 0.12, D, 0.40, 0.60); p.c('tela', L - 0.12, 0, L, D, 0.40, 0.60);
-    p.c('telaTerra', 0.14, 0.18, L - 0.14, D - 0.02, 0.40, 0.47);
-    patas(p, 'nogal', L, D, 0.14, 0.05, 0.05);
+    p.c('telaVerde', 0, 0, L, D, 0.16, 0.40);
+    p.c('telaVerde', 0, 0, L, 0.16, 0.40, 0.80);
+    p.c('nogal', 0, 0, 0.07, D, 0.16, 0.62); p.c('nogal', L - 0.07, 0, L, D, 0.16, 0.62);   // brazos de madera
+    p.c('tela', 0.09, 0.18, L - 0.09, D - 0.02, 0.40, 0.48);
+    p.c('tela', 0.12, 0.16, L - 0.12, 0.29, 0.48, 0.76);
+    patas(p, 'nogal', L, D, 0.16, 0.05, 0.05);
   },
   mesaCentro(p, L, D) {
     p.c('roble', 0, 0, L, D, 0.36, 0.40);
-    patas(p, 'negro', L, D, 0.36, 0.03, 0.05);
-    p.c('telaAzul', L * 0.2, D * 0.3, L * 0.55, D * 0.6, 0.40, 0.43);
+    p.c('roble', 0.06, 0.06, L - 0.06, D - 0.06, 0.12, 0.14);
+    patas(p, 'marco', L, D, 0.36, 0.03, 0.05);
+    p.c('telaAzul', L * 0.16, D * 0.56, L * 0.56, D * 0.82, 0.40, 0.425); p.c('tela', L * 0.20, D * 0.60, L * 0.52, D * 0.80, 0.425, 0.445);
+    p.cil('cantera', L * 0.70, D * 0.28, 0.06, 0.40, 0.58, 12, 0.04);                       // florero
+    const q = p.capa('vegetacion'); q.esf('hoja2', L * 0.70, D * 0.28, 0.70, 0.12); q.esf('hoja3', L * 0.70 + 0.05, D * 0.28 - 0.04, 0.80, 0.08);
   },
   tv(p, L, D) {
-    p.c('nogal', 0, 0, L, 0.36, 0.22, 0.52);
-    p.c('negro', 0.08, 0.015, L - 0.08, 0.05, 0.95, 1.72);
+    p.c('nogal', 0, 0, L, 0.40, 0.22, 0.52);                                                // credenza flotada
+    for (let i = 1; i < 3; i++) p.c('negro', i * L / 3 - 0.003, 0.40, i * L / 3 + 0.003, 0.403, 0.22, 0.52);
+    p.c('nogal', 0.04, 0, L - 0.04, 0.025, 0.60, 2.05);                                     // panel de madera
+    p.c('pantalla', 0.08, 0.025, L - 0.08, 0.055, 0.95, 1.72);
+    p.c('negro', L / 2 - 0.40, 0.10, L / 2 + 0.40, 0.19, 0.52, 0.60);                       // barra de sonido
+    p.c('telaTerra', 0.10, 0.10, 0.32, 0.30, 0.52, 0.55); p.c('tela', 0.12, 0.12, 0.30, 0.28, 0.55, 0.575);
+    p.cil('cantera', L - 0.18, 0.20, 0.07, 0.52, 0.72, 12, 0.05);
   },
   consola(p, L, D) {
     p.c('roble', 0, 0, L, D, 0.80, 0.84);
-    patas(p, 'negro', L, D, 0.80, 0.03, 0.02);
-    p.c('roble', 0.10, 0.03, 0.45, D - 0.03, 0.84, 1.05);          // un paquete esperando
-    p.c('tela', 0.55, 0.05, 0.80, D - 0.05, 0.84, 0.98);
+    patas(p, 'marco', L, D, 0.80, 0.03, 0.02);
+    p.c('marco', 0.06, 0, L - 0.06, 0.015, 1.05, 1.95); p.c('espejo', 0.08, 0.015, L - 0.08, 0.02, 1.07, 1.93);   // espejo de entrada
+    p.c('roble', 0.10, 0.03, 0.45, D - 0.03, 0.84, 1.03);          // un paquete esperando
+    p.cil('cantera', L - 0.22, D / 2, 0.09, 0.84, 0.87, 14);       // charola de llaves
+    p.capa('luces').cil('luz', L - 0.52, D / 2, 0.08, 1.02, 1.16, 12, 0.05); p.cil('marco', L - 0.52, D / 2, 0.010, 0.84, 1.03, 6);
+  },
+  cortina(p, L, D, m) {
+    const alto = m.alto || 2.82, n = m.pliegues || 6;
+    p.c('marco', 0, 0.03, L, 0.05, alto, alto + 0.025);
+    for (const lado of m.doble ? [0, 1] : [0]) for (let i = 0; i < n; i++) {
+      const u = lado ? L - 0.03 - (i + 1) * 0.055 : 0.03 + i * 0.055;
+      p.c(m.tela || 'tela', u, i % 2 ? 0.015 : 0.045, u + 0.05, i % 2 ? 0.055 : 0.085, 0.03, alto);
+    }
+  },
+  cuadro(p, L, D, m) {
+    const z0 = m.z0 || 1.25, z1 = m.z1 || 1.95, k = m.k || 0;
+    p.c(m.marco || 'nogal', 0, 0, L, 0.03, z0, z1);
+    p.c('tela', 0.035, 0.03, L - 0.035, 0.034, z0 + 0.035, z1 - 0.035);
+    const c = [['telaTerra', 'telaAzul', 'oro'], ['telaVerde', 'telaTerra', 'tela'], ['telaAzul', 'telaVerde', 'oro']][k % 3], h = z1 - z0;
+    p.c(c[0], L * 0.12, 0.034, L * 0.52, 0.037, z0 + h * 0.18, z0 + h * 0.62);
+    p.c(c[1], L * 0.40, 0.037, L * 0.86, 0.040, z0 + h * 0.36, z0 + h * 0.82);
+    p.disco(c[2], L * 0.30, 0.039, z0 + h * 0.72, h * 0.10, 0.004, 'v');
+  },
+  planta(p, L, D, m) {
+    const alto = m.alto || 1.45, r = Math.min(L, D) / 2;
+    p.cil(m.maceta || 'cantera', L / 2, D / 2, r * 0.72, 0, 0.42, 16, r * 0.92);
+    p.cil('tierra', L / 2, D / 2, r * 0.84, 0.40, 0.425, 14);
+    const q = p.capa('vegetacion');
+    q.cil('tronco', L / 2, D / 2, 0.018, 0.42, alto * 0.62, 6);
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.05, rr = r * (0.9 + (i % 3) * 0.25);
+      q.esf(i % 2 ? 'hoja' : 'hoja2', L / 2 + Math.cos(a) * rr * 0.75, D / 2 + Math.sin(a) * rr * 0.75, alto * (0.55 + (i % 3) * 0.16), r * 0.95, [1, 0.55, 1], 0);
+    }
+    q.esf('hoja2', L / 2, D / 2, alto, r * 0.8, [1, 0.7, 1]);
+  },
+  lamparaPie(p, L, D) {
+    p.cil('marco', L / 2, D / 2, 0.14, 0, 0.025, 16);
+    p.cil('marco', L / 2, D / 2, 0.012, 0.025, 1.50, 6);
+    p.capa('luces').cil('luz', L / 2, D / 2, 0.19, 1.42, 1.72, 16, 0.13);
+  },
+  espejo(p, L, D, m) {
+    p.c('marco', 0, 0, L, 0.02, m.z0 || 0.25, m.z1 || 2.05);
+    p.c('espejo', 0.025, 0.02, L - 0.025, 0.026, (m.z0 || 0.25) + 0.025, (m.z1 || 2.05) - 0.025);
   },
 
   // ── Terraza y exterior ────────────────────────────────────────────────────
   camastro(p, L, D) {
-    p.c('tela', 0.04, 0.04, L - 0.04, D - 0.04, 0.30, 0.38);
-    p.c('tela', 0.04, 0, L - 0.04, 0.10, 0.38, 0.76);
-    patas(p, 'nogal', L, D, 0.30, 0.04, 0.04);
+    p.c('nogal', 0.02, 0.02, L - 0.02, D - 0.02, 0.26, 0.30);
+    p.c('tela', 0.04, 0.06, L - 0.04, D - 0.04, 0.30, 0.39);
+    p.c('nogal', 0.02, 0, L - 0.02, 0.04, 0.30, 0.78);
+    p.c('tela', 0.05, 0.04, L - 0.05, 0.12, 0.39, 0.74);
+    p.c('telaTerra', L * 0.25, 0.10, L * 0.75, 0.20, 0.39, 0.66);
+    p.c('nogal', 0.0, 0.04, 0.04, D - 0.04, 0.30, 0.56); p.c('nogal', L - 0.04, 0.04, L, D - 0.04, 0.30, 0.56);
+    patas(p, 'nogal', L, D, 0.26, 0.04, 0.03);
   },
   mesaRedonda(p, L, D) {
-    p.cil('negro', L / 2, D / 2, L * 0.3, 0, 0.02);
-    p.cil('negro', L / 2, D / 2, 0.025, 0.02, 0.52, 8);
-    p.cil('roble', L / 2, D / 2, L / 2, 0.52, 0.55, 22);
+    p.cil('marco', L / 2, D / 2, L * 0.3, 0, 0.02, 10);
+    p.cil('marco', L / 2, D / 2, 0.025, 0.02, 0.52, 6);
+    p.cil('roble', L / 2, D / 2, L / 2, 0.52, 0.55, 16);
+    p.cil('blanco', L / 2 + 0.08, D / 2 - 0.05, 0.04, 0.55, 0.64, 10);
   },
   bebedero(p, L, D) {
     p.c('inox', 0, 0, L, D, 0, 0.16);
     p.c('agua', 0.03, 0.03, L - 0.03, D - 0.03, 0.16, 0.165);
   },
   maceta(p, L, D) {
-    p.cil('blanco', L / 2, D / 2, L * 0.36, 0, 0.48, 16, L * 0.46);
+    p.cil('cantera', L / 2, D / 2, L * 0.36, 0, 0.48, 16, L * 0.46);
     const q = p.capa('vegetacion');
     q.esf('hoja', L / 2, D / 2, 0.82, L * 0.62, [1, 1.15, 1]);
     q.esf('hoja2', L / 2 + 0.12, D / 2 - 0.08, 1.05, L * 0.42);
+    q.esf('hoja3', L / 2 - 0.10, D / 2 + 0.08, 1.12, L * 0.30);
   },
   jardinera(p, L, D, m) {
     const h = m.alto || 0.45;
-    p.c('concreto', 0, 0, L, D, 0, h - 0.06);
+    p.c('cantera', 0, 0, L, D, 0, h - 0.06);
     p.c('tierra', 0.06, 0.06, L - 0.06, D - 0.06, h - 0.06, h - 0.02);
     const q = p.capa('vegetacion');
-    const largo = Math.max(L, D), alLargo = L >= D, n = Math.max(1, Math.floor(largo / 0.62));
+    const largo = Math.max(L, D), alLargo = L >= D, n = Math.max(1, Math.floor(largo / 0.5));
     for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n, r = 0.24 + ((i * 53) % 7) * 0.022, lado = Math.min(L, D);
+      const t = (i + 0.5) / n, r = 0.22 + ((i * 53) % 7) * 0.024, lado = Math.min(L, D);
       const u = alLargo ? t * L : lado / 2 + ((i % 2) - 0.5) * lado * 0.25, v = alLargo ? lado / 2 + ((i % 2) - 0.5) * lado * 0.25 : t * D;
-      q.esf(i % 3 === 0 ? 'hoja2' : 'hoja', u, v, h + r * 0.55, r, [1, 0.8, 1]);
+      mata(q, u, v, h - 0.04, r, i);
     }
-    if (m.arbol) arbol(p, alLargo ? L * 0.5 : L / 2, alLargo ? D / 2 : D * 0.5, h - 0.02, 2.1, 0.8);
+    if (m.arbol) arbol(p, L / 2, D / 2, h - 0.02, 2.2, 0.85, Math.round(L * 7 + D * 3));
+  },
+  arbol(p, L, D, m) { arbol(p, L / 2, D / 2, 0, m.alto || 5.5, m.copa || 2.0, m.k || 0); },
+  seto(p, L, D, m) {
+    const h = m.alto || 1.5, q = p.capa('vegetacion');
+    q.c('hoja', 0, 0, L, D, 0, h);
+    const n = Math.max(1, Math.round(Math.max(L, D) / 1.1));
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; q.esf(i % 2 ? 'hoja2' : 'hoja', L >= D ? t * L : L / 2, L >= D ? D / 2 : t * D, h - 0.05, Math.min(L, D) * 0.62, [1.5, 0.55, 1.5]); }
+  },
+  farola(p, L, D, m) {
+    const h = m.alto || 3.4;
+    p.cil('marco', L / 2, D / 2, 0.07, 0, 0.30, 10); p.cil('marco', L / 2, D / 2, 0.035, 0.30, h, 8);
+    p.cil('marco', L / 2, D / 2, 0.16, h, h + 0.05, 14, 0.05);
+    p.capa('luces').cil('luz', L / 2, D / 2, 0.11, h - 0.16, h, 12, 0.14);
   },
   banca(p, L, D) {
-    p.c('roble', 0, 0.04, L, D, 0.40, 0.46);
-    p.c('roble', 0, 0, L, 0.05, 0.46, 0.82);
-    for (const u of [0.08, L - 0.14]) p.c('negro', u, 0.02, u + 0.06, D - 0.02, 0, 0.40);
+    for (let i = 0; i < 4; i++) p.c('roble', 0, 0.05 + i * (D - 0.05) / 4, L, 0.05 + (i + 0.8) * (D - 0.05) / 4, 0.42, 0.46);
+    for (let i = 0; i < 3; i++) p.c('roble', 0, 0, L, 0.035, 0.52 + i * 0.11, 0.60 + i * 0.11);
+    for (const u of [0.08, L - 0.14]) { p.c('marco', u, 0.0, u + 0.06, D - 0.02, 0, 0.42); p.c('marco', u, 0.0, u + 0.06, 0.04, 0.42, 0.84); }
   },
   tumbona(p, L, D) {
-    p.c('roble', 0, 0, L, D, 0.22, 0.28);
-    p.c('tela', 0.03, 0.55, L - 0.03, D - 0.03, 0.28, 0.36);
-    p.c('tela', 0.03, 0.02, L - 0.03, 0.55, 0.28, 0.52);
+    p.c('nogal', 0, 0, L, D, 0.22, 0.27);
+    p.c('tela', 0.03, 0.55, L - 0.03, D - 0.03, 0.27, 0.35);
+    p.c('tela', 0.03, 0.02, L - 0.03, 0.55, 0.27, 0.52);
+    p.c('telaAzul', 0.06, D - 0.55, L - 0.06, D - 0.20, 0.35, 0.39);   // toalla
+    p.c('blanco', 0.12, 0.08, L - 0.12, 0.30, 0.52, 0.60);
     patas(p, 'nogal', L, D, 0.22, 0.05, 0.05);
+  },
+  sombrilla(p, L, D) {
+    p.cil('cantera', L / 2, D / 2, 0.24, 0, 0.10, 16); p.cil('nogal', L / 2, D / 2, 0.03, 0.10, 2.55, 8);
+    p.cil('tela', L / 2, D / 2, Math.max(L, D) / 2, 2.25, 2.62, 8, 0.04);
   },
   mesaComedor(p, L, D) {
     p.c('nogal', 0, 0, L, D, 0.72, 0.77);
-    patas(p, 'negro', L, D, 0.72, 0.06, 0.12);
+    patas(p, 'marco', L, D, 0.72, 0.06, 0.12);
     const n = Math.max(2, Math.round(L / 0.85));
-    for (let i = 0; i < n; i++) { const u = (i + 0.5) * L / n; silla(p, u, -0.24, 'tela', 1); silla(p, u, D + 0.24, 'tela', 0); }
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) * L / n; silla(p, u, -0.24, 'tela', 1); silla(p, u, D + 0.24, 'tela', 0); p.cil('blanco', u, 0.20, 0.12, 0.77, 0.78, 14); p.cil('blanco', u, D - 0.20, 0.12, 0.77, 0.78, 14); }
     silla(p, -0.24, D / 2, 'tela', 3); silla(p, L + 0.24, D / 2, 'tela', 2);
+    p.c('telaVerde', L * 0.2, D / 2 - 0.12, L * 0.8, D / 2 + 0.12, 0.77, 0.775);
+    p.cil('cantera', L / 2, D / 2, 0.08, 0.775, 0.95, 12, 0.05); p.capa('vegetacion').esf('hoja2', L / 2, D / 2, 1.06, 0.16);
   },
   asador(p, L, D) {
-    p.c('concreto', 0, 0, L, D, 0, 0.86);
-    p.c('negro', 0.06, 0.06, L - 0.06, D - 0.06, 0.86, 0.90);
+    p.c('ladrillo', 0, 0, L, D, 0, 0.86);
+    p.c('cantera', -0.03, -0.03, L + 0.03, D + 0.03, 0.86, 0.90);
+    p.c('negro', 0.08, 0.08, L - 0.08, D - 0.08, 0.90, 0.93);
+    for (let i = 0; i < 6; i++) p.c('inox', 0.10 + i * (L - 0.2) / 6, 0.09, 0.12 + i * (L - 0.2) / 6, D - 0.09, 0.93, 0.94);
     p.c('inox', 0.04, 0.04, L - 0.04, D - 0.04, 1.75, 2.05);       // campana
-    p.c('concreto', L / 2 - 0.2, D / 2 - 0.2, L / 2 + 0.2, D / 2 + 0.2, 2.05, 3.60);   // chimenea
+    p.c('ladrillo', L / 2 - 0.2, D / 2 - 0.2, L / 2 + 0.2, D / 2 + 0.2, 2.05, 3.40);   // chimenea
+    p.c('cantera', L / 2 - 0.24, D / 2 - 0.24, L / 2 + 0.24, D / 2 + 0.24, 3.40, 3.48);
   },
   barra(p, L, D, m) {
     p.c('nogal', 0, 0, L, D - 0.06, 0, 1.04);
+    p.c('negro', 0, D - 0.06, L, D - 0.05, 0, 0.10);
     p.c('cuarzo', -0.03, -0.02, L + 0.03, D + 0.03, 1.04, 1.09);
+    p.c('oro', 0, D - 0.06, L, D - 0.052, 0.96, 0.985);
     if (m.bancos) { const n = Math.max(2, Math.floor(L / 0.7)); for (let i = 0; i < n; i++) banco(p, (i + 0.5) * L / n, D + 0.30); }
+    if (m.cafe) {                                                  // máquinas de espresso y vitrina de pan
+      p.c('inox', 0.15, 0.06, 0.75, 0.42, 1.09, 1.45); p.c('negro', 0.20, 0.42, 0.70, 0.43, 1.14, 1.30);
+      for (let i = 0; i < 3; i++) p.cil('blanco', 0.25 + i * 0.20, 0.24, 0.04, 1.45, 1.51, 10);
+      p.c('vidrio', L - 0.90, 0.06, L - 0.15, 0.44, 1.09, 1.42); p.c('roble', L - 0.88, 0.08, L - 0.17, 0.42, 1.22, 1.235);
+      for (let i = 0; i < 4; i++) p.cil('roble', L - 0.80 + i * 0.18, 0.25, 0.06, 1.235, 1.28, 10);
+    }
   },
   refri(p, L, D) {
     p.c('inox', 0, 0, L, D, 0, 1.95);
     p.c('vidrio', 0.04, D, L - 0.04, D + 0.01, 0.12, 1.85);
+    for (let i = 0; i < 4; i++) p.c(COLORES_PRODUCTO[i], 0.10, D - 0.10, L - 0.10, D - 0.03, 0.30 + i * 0.40, 0.48 + i * 0.40);
   },
 
   // ── Lobby y amenidades ────────────────────────────────────────────────────
   estante(p, L, D, m) {
     const h = m.doble ? 1.55 : 2.0;
-    p.c('blanco', 0, m.doble ? D / 2 - 0.015 : 0, L, m.doble ? D / 2 + 0.015 : 0.03, 0, h);
+    p.c('roble', 0, m.doble ? D / 2 - 0.015 : 0, L, m.doble ? D / 2 + 0.015 : 0.03, 0, h);
     for (let i = 0; i < 5; i++) {
       const z = 0.12 + i * (h - 0.25) / 4;
-      p.c('blanco', 0, 0, L, D, z, z + 0.025);
+      p.c('roble', 0, 0, L, D, z, z + 0.025);
       const n = Math.floor(L / 0.24);
       for (let j = 0; j < n; j++) {
         if ((i + j) % 9 === 8) continue;
@@ -276,50 +460,86 @@ export const PIEZAS = {
       }
     }
   },
-  mostrador(p, L, D) {
+  mostrador(p, L, D, m, ctx) {
     p.c('nogal', 0, 0, L, D, 0, 1.02);
-    p.c('cuarzo', -0.03, -0.03, L + 0.03, D + 0.03, 1.02, 1.07);
-    p.c('oro', 0, D, L, D + 0.008, 0.06, 0.10);
-    p.c('negro', L / 2 - 0.2, 0.1, L / 2 + 0.2, 0.14, 1.07, 1.40);
+    for (let i = 0; i < Math.round(L / 0.12); i++) p.c('roble', i * 0.12, D, i * 0.12 + 0.06, D + 0.02, 0.10, 1.02);   // frente de listones
+    p.c('cuarzo', -0.03, -0.03, L + 0.03, D + 0.05, 1.02, 1.07);
+    p.c('oro', 0, D, L, D + 0.022, 0.04, 0.10);
+    p.c('pantalla', L / 2 - 0.22, 0.10, L / 2 + 0.22, 0.13, 1.07, 1.40);
+    p.cil('cantera', L - 0.28, D / 2, 0.08, 1.07, 1.30, 12, 0.05); p.capa('vegetacion').esf('hoja2', L - 0.28, D / 2, 1.42, 0.18);
+    if (ctx) for (const u of [L * 0.3, L * 0.7]) colgante(p, u, D / 2, techo(ctx), 1.95, 0.16, 'oro');
   },
   mesaCafe(p, L, D) {
-    p.cil('negro', L / 2, D / 2, 0.22, 0, 0.02);
-    p.cil('negro', L / 2, D / 2, 0.035, 0.02, 0.72, 8);
-    p.c('roble', 0, 0, L, D, 0.72, 0.75);
+    p.cil('marco', L / 2, D / 2, 0.22, 0, 0.02);
+    p.cil('marco', L / 2, D / 2, 0.035, 0.02, 0.72, 8);
+    p.c('cuarzo', 0, 0, L, D, 0.72, 0.75);
+    p.cil('blanco', L / 2 - 0.15, D / 2, 0.04, 0.75, 0.81, 10); p.cil('blanco', L / 2 + 0.15, D / 2 + 0.1, 0.04, 0.75, 0.81, 10);
     silla(p, L / 2, -0.20, 'telaTerra', 1); silla(p, L / 2, D + 0.20, 'telaTerra', 0);
-    silla(p, -0.20, D / 2, 'telaTerra', 3); silla(p, L + 0.20, D / 2, 'telaTerra', 2);
+    silla(p, -0.20, D / 2, 'telaVerde', 3); silla(p, L + 0.20, D / 2, 'telaVerde', 2);
   },
-  mesaJuntas(p, L, D) {
+  mesaJuntas(p, L, D, m, ctx) {
     p.c('nogal', 0, 0, L, D, 0.72, 0.76);
-    p.c('negro', 0.3, D / 2 - 0.2, L - 0.3, D / 2 + 0.2, 0, 0.72);
+    p.c('marco', 0.3, D / 2 - 0.2, L - 0.3, D / 2 + 0.2, 0, 0.72);
+    p.c('negro', L / 2 - 0.25, D / 2 - 0.06, L / 2 + 0.25, D / 2 + 0.06, 0.76, 0.775);
     const n = Math.max(2, Math.round(L / 0.75));
-    for (let i = 0; i < n; i++) { const u = (i + 0.5) * L / n; silla(p, u, -0.26, 'telaGris', 1); silla(p, u, D + 0.26, 'telaGris', 0); }
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) * L / n; silla(p, u, -0.26, 'telaGris', 1); silla(p, u, D + 0.26, 'telaGris', 0); p.c('blanco', u - 0.10, 0.08, u + 0.10, 0.36, 0.76, 0.765); p.c('blanco', u - 0.10, D - 0.36, u + 0.10, D - 0.08, 0.76, 0.765); }
+    if (ctx) colgante(p, L / 2, D / 2, techo(ctx), 1.85, 0.30, 'marco');
   },
-  bancaTrabajo(p, L, D) {
+  bancaTrabajo(p, L, D, m, ctx) {
     p.c('roble', 0, 0, L, D, 0.72, 0.75);
-    for (const u of [0.05, L / 2 - 0.03, L - 0.11]) p.c('negro', u, 0.08, u + 0.06, D - 0.08, 0, 0.72);
-    p.c('telaAzul', 0, D / 2 - 0.015, L, D / 2 + 0.015, 0.75, 1.15);
+    for (const u of [0.05, L / 2 - 0.03, L - 0.11]) p.c('marco', u, 0.08, u + 0.06, D - 0.08, 0, 0.72);
+    p.c('telaVerde', 0, D / 2 - 0.015, L, D / 2 + 0.015, 0.75, 1.15);
     const n = Math.max(2, Math.round(L / 1.1));
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) * L / n;
       silla(p, u, -0.28, 'telaGris', 1); silla(p, u, D + 0.28, 'telaGris', 0);
-      p.c('negro', u - 0.26, D / 2 - 0.14, u + 0.26, D / 2 - 0.12, 0.82, 1.14);
-      p.c('negro', u - 0.26, D / 2 + 0.12, u + 0.26, D / 2 + 0.14, 0.82, 1.14);
+      p.c('pantalla', u - 0.26, D / 2 - 0.14, u + 0.26, D / 2 - 0.12, 0.82, 1.14);
+      p.c('pantalla', u - 0.26, D / 2 + 0.12, u + 0.26, D / 2 + 0.14, 0.82, 1.14);
+      p.c('inox', u - 0.18, 0.16, u + 0.18, 0.30, 0.75, 0.76); p.c('inox', u - 0.18, D - 0.30, u + 0.18, D - 0.16, 0.75, 0.76);
+    }
+    if (ctx) for (let i = 0; i < n; i++) colgante(p, (i + 0.5) * L / n, D / 2, techo(ctx), 2.05, 0.14, 'negro');
+  },
+  pantallaCine(p, L, D) {
+    p.c('negro', 0, 0, L, 0.04, 0.55, 2.35);
+    p.c('blanco', 0.05, 0.04, L - 0.05, 0.05, 0.60, 2.30);
+  },
+  butacas(p, L, D, m) {
+    const filas = m.filas || 2, n = Math.floor(L / 0.62);
+    for (let f = 0; f < filas; f++) {
+      const v0 = f * (D / filas), z = f * 0.18;
+      if (z) p.c('nogal', 0, v0, L, v0 + D / filas, 0, z);
+      for (let i = 0; i < n; i++) {
+        const u = (L - n * 0.62) / 2 + i * 0.62;
+        p.c('telaTerra', u + 0.04, v0 + 0.10, u + 0.58, v0 + 0.62, z + 0.20, z + 0.44);
+        p.c('telaTerra', u + 0.04, v0 + 0.54, u + 0.58, v0 + 0.68, z + 0.44, z + 1.02);
+        p.c('negro', u, v0 + 0.10, u + 0.05, v0 + 0.66, z + 0.20, z + 0.60); p.c('negro', u + 0.57, v0 + 0.10, u + 0.62, v0 + 0.66, z + 0.20, z + 0.60);
+      }
     }
   },
   caminadora(p, L, D) {
-    p.c('negro', 0.25, 0.10, L, D - 0.10, 0.10, 0.20);
-    p.c('caucho', 0.30, 0.16, L - 0.05, D - 0.16, 0.20, 0.215);
-    for (const v of [0.10, D - 0.16]) { p.c('inox', 0.25, v, 0.31, v + 0.06, 0.20, 1.20); p.c('inox', 0.25, v, 0.95, v + 0.05, 0.95, 1.00); }
-    p.c('negro', 0.16, 0.10, 0.34, D - 0.10, 1.15, 1.42);
+    p.c('negro', 0.30, 0.08, L, D - 0.08, 0.06, 0.18);                 // plataforma
+    p.c('caucho', 0.36, 0.14, L - 0.04, D - 0.14, 0.18, 0.19);         // banda
+    p.c('inox', 0.30, 0.08, L, 0.12, 0.18, 0.21); p.c('inox', 0.30, D - 0.12, L, D - 0.08, 0.18, 0.21);
+    for (const v of [0.08, D - 0.13]) { p.c('negro', 0.30, v, 0.36, v + 0.05, 0.18, 1.18); p.c('inox', 0.30, v, 0.95, v + 0.05, 0.98, 1.03); }
+    p.c('negro', 0.24, 0.08, 0.40, D - 0.08, 1.14, 1.20);
+    p.c('pantalla', 0.20, 0.16, 0.26, D - 0.16, 1.18, 1.46);           // consola
   },
   maquinaGym(p, L, D) {
     p.c('negro', 0, 0.05, 0.10, D - 0.05, 0, 1.95);
-    p.c('inox', 0.10, D / 2 - 0.16, 0.26, D / 2 + 0.16, 0.25, 1.35);       // pesas
+    for (let i = 0; i < 9; i++) p.c('inox', 0.10, D / 2 - 0.16, 0.26, D / 2 + 0.16, 0.25 + i * 0.12, 0.34 + i * 0.12);   // placas de peso
     p.c('negro', 0, D / 2 - 0.03, 0.90, D / 2 + 0.03, 1.90, 1.96);
+    p.c('negro', 0.86, D / 2 - 0.25, 0.90, D / 2 + 0.25, 1.50, 1.54);
     p.c('telaGris', 0.45, D / 2 - 0.18, L, D / 2 + 0.18, 0.42, 0.50);      // banca
     p.c('telaGris', 0.38, D / 2 - 0.18, 0.48, D / 2 + 0.18, 0.50, 1.05);
     p.c('negro', 0.55, D / 2 - 0.05, L - 0.1, D / 2 + 0.05, 0, 0.42);
+  },
+  rackPesas(p, L, D) {
+    for (const u of [0.04, L - 0.10]) p.c('negro', u, 0.04, u + 0.06, D - 0.04, 0, 1.0);
+    for (let f = 0; f < 3; f++) {
+      const z = 0.22 + f * 0.30;
+      p.c('negro', 0, 0.10, L, D - 0.06, z, z + 0.03);
+      for (let i = 0; i < Math.floor(L / 0.30); i++) { const u = 0.16 + i * 0.30; p.disco('negro', u, D / 2 - 0.10, z + 0.11, 0.07 + f * 0.012, 0.06, 'v', 12); p.disco('negro', u, D / 2 + 0.10, z + 0.11, 0.07 + f * 0.012, 0.06, 'v', 12); p.disco('inox', u, D / 2, z + 0.11, 0.018, 0.16, 'v', 8); }
+    }
   },
   biciFija(p, L, D) {
     p.c('negro', 0.04, 0.05, L - 0.04, 0.13, 0, 0.06); p.c('negro', 0.04, D - 0.13, L - 0.04, D - 0.05, 0, 0.06);
@@ -327,8 +547,17 @@ export const PIEZAS = {
     p.disco('inox', L / 2, 0.30, 0.34, 0.23, 0.05, 'u');
     p.c('negro', L / 2 - 0.02, 0.26, L / 2 + 0.02, 0.32, 0.14, 1.02);
     p.c('negro', L / 2 - 0.20, 0.22, L / 2 + 0.20, 0.27, 1.00, 1.05);
+    p.c('pantalla', L / 2 - 0.10, 0.17, L / 2 + 0.10, 0.20, 1.05, 1.20);
     p.c('negro', L / 2 - 0.02, 0.72, L / 2 + 0.02, 0.78, 0.14, 0.88);
-    p.c('telaGris', L / 2 - 0.09, 0.66, L / 2 + 0.09, 0.90, 0.88, 0.94);
+    p.c('telaTerra', L / 2 - 0.09, 0.66, L / 2 + 0.09, 0.90, 0.88, 0.94);
+  },
+  candil(p, L, D, m, ctx) {                                            // candil de aros para el lobby
+    const t = techo(ctx), z = m.z || 2.45;
+    for (const [du, dv, dz, r] of [[0, 0, 0, 0.55], [0.35, 0.2, 0.22, 0.38], [-0.3, -0.25, 0.36, 0.30]]) {
+      p.cil('oro', L / 2 + du, D / 2 + dv, r, z + dz, z + dz + 0.04, 28);
+      p.capa('luces').cil('luz', L / 2 + du, D / 2 + dv, r * 0.9, z + dz - 0.012, z + dz, 24);
+      p.c('negro', L / 2 + du - 0.004, D / 2 + dv - 0.004, L / 2 + du + 0.004, D / 2 + dv + 0.004, z + dz + 0.04, t);
+    }
   },
 
   // ── Núcleo y estacionamiento ──────────────────────────────────────────────
@@ -338,29 +567,45 @@ export const PIEZAS = {
       const u = 0.2 + i * 0.4;
       p.c('inox', u - 0.19, 0, u - 0.17, D, 0, 1.05);
       p.disco('negro', u, 0.24, 0.33, 0.31, 0.035, 'u'); p.disco('negro', u, D - 0.10, 0.33, 0.31, 0.035, 'u');
+      p.disco('inox', u, 0.24, 0.33, 0.25, 0.037, 'u', 12); p.disco('inox', u, D - 0.10, 0.33, 0.25, 0.037, 'u', 12);
       p.c(COLORES_PRODUCTO[i % 6], u - 0.015, 0.24, u + 0.015, D - 0.10, 0.50, 0.55);
       p.c('negro', u - 0.015, 0.50, u + 0.015, 0.54, 0.55, 0.82);
+      p.c('negro', u - 0.06, 0.44, u + 0.06, 0.60, 0.82, 0.86);
     }
   },
-  tarja(p, L, D) { p.c('inox', 0, 0, L, D, 0.3, 0.85); p.c('negro', 0.05, 0.05, L - 0.05, D - 0.05, 0.85, 0.855); },
+  tarja(p, L, D) { p.c('inox', 0, 0, L, D, 0.3, 0.85); p.c('negro', 0.05, 0.05, L - 0.05, D - 0.05, 0.85, 0.855); p.c('inox', L / 2 - 0.012, 0.03, L / 2 + 0.012, 0.06, 0.85, 1.10); },
   extintor(p, L) { p.cil('fuego', L / 2, 0.09, 0.07, 0.85, 1.35, 12); p.c('negro', L / 2 - 0.02, 0.07, L / 2 + 0.02, 0.11, 1.35, 1.44); },
   auto(p, L, D, m) {
     const c = m.color || 'autoA';
-    p.c(c, 0.02, 0.05, L - 0.02, D - 0.05, 0.30, 0.78);
-    p.c(c, 0.10, D * 0.30, L - 0.10, D * 0.80, 0.78, 0.86);
-    p.c('negro', 0.14, D * 0.27, L - 0.14, D * 0.83, 0.86, 1.30);
-    p.c(c, 0.20, D * 0.36, L - 0.20, D * 0.74, 1.30, 1.36);
-    for (const v of [0.82, D - 0.85]) for (const u of [0.10, L - 0.10]) p.disco('negro', u, v, 0.33, 0.33, 0.22, 'u');
-    p.c('blanco', 0.15, 0.03, 0.50, 0.06, 0.55, 0.68); p.c('blanco', L - 0.50, 0.03, L - 0.15, 0.06, 0.55, 0.68);
-    p.c('fuego', 0.15, D - 0.06, 0.50, D - 0.03, 0.58, 0.68); p.c('fuego', L - 0.50, D - 0.06, L - 0.15, D - 0.03, 0.58, 0.68);
+    p.c(c, 0.03, 0.10, L - 0.03, D - 0.08, 0.28, 0.80);                // carrocería
+    p.c(c, 0.06, 0.02, L - 0.06, 0.12, 0.34, 0.70); p.c(c, 0.06, D - 0.10, L - 0.06, D - 0.02, 0.36, 0.76);   // defensas
+    p.c(c, 0.10, D * 0.30, L - 0.10, D * 0.84, 0.80, 0.90);
+    p.c('pantalla', 0.13, D * 0.27, L - 0.13, D * 0.86, 0.90, 1.34);   // cabina de cristal
+    p.c(c, 0.16, D * 0.33, L - 0.16, D * 0.80, 1.34, 1.40);            // toldo
+    p.c(c, 0.10, D * 0.27, 0.15, D * 0.86, 0.90, 1.36); p.c(c, L - 0.15, D * 0.27, L - 0.10, D * 0.86, 0.90, 1.36);
+    for (const v of [0.82, D - 0.85]) for (const u of [0.11, L - 0.11]) { p.disco('negro', u, v, 0.33, 0.33, 0.22, 'u'); p.disco('inox', u, v, 0.33, 0.19, 0.225, 'u', 12); }
+    const q = p.capa('luces');
+    q.c('luz', 0.15, 0.01, 0.50, 0.03, 0.55, 0.66); q.c('luz', L - 0.50, 0.01, L - 0.15, 0.03, 0.55, 0.66);
+    p.c('fuego', 0.15, D - 0.03, 0.50, D - 0.01, 0.60, 0.70); p.c('fuego', L - 0.50, D - 0.03, L - 0.15, D - 0.01, 0.60, 0.70);
+    p.c('negro', -0.06, D * 0.34, 0.03, D * 0.38, 0.90, 0.98); p.c('negro', L - 0.03, D * 0.34, L + 0.06, D * 0.38, 0.90, 0.98);   // espejos
+    p.c('negro', 0.30, 0.01, L - 0.30, 0.025, 0.40, 0.52);             // parrilla
   },
   bodega(p, L, D) {
     p.c('inox', 0, 0, L, D, 0, 2.20);
     p.c('negro', L / 2 - 0.004, D, L / 2 + 0.004, D + 0.006, 0, 2.20);
+    p.c('linea', L / 2 - 0.12, D, L / 2 + 0.12, D + 0.006, 1.60, 1.72);
+  },
+  cargador(p, L, D) {                                                  // cargador para auto eléctrico
+    p.c('blanco', 0, 0, L, D, 0.75, 1.35); p.c('negro', L / 2 - 0.06, D, L / 2 + 0.06, D + 0.01, 0.95, 1.20);
+    p.capa('luces').c('luz', 0.03, D, L - 0.03, D + 0.008, 1.26, 1.30);
   },
   montacoches(p, L, D) {
     p.c('inox', 0, 0, L, D, 0.02, 0.10);
     for (const [u, v] of [[0, 0], [L - 0.12, 0], [0, D - 0.12], [L - 0.12, D - 0.12]]) p.c('linea', u, v, u + 0.12, v + 0.12, 0.10, 2.70);
+    for (let i = 0; i < 6; i++) p.c(i % 2 ? 'negro' : 'linea', 0, i * D / 6, 0.14, (i + 1) * D / 6, 0.10, 0.105);
   },
-  columna(p, L, D, m, ctx) { p.capa('estructura').c('concreto', 0, 0, L, D, 0, ctx.H); },
+  columna(p, L, D, m, ctx) {
+    const q = p.capa('estructura'); q.c('concreto', 0, 0, L, D, 0, ctx.H);
+    for (let i = 0; i < 4; i++) p.c(i % 2 ? 'negro' : 'linea', -0.005, -0.005, L + 0.005, D + 0.005, 0.10 + i * 0.22, 0.32 + i * 0.22);
+  },
 };

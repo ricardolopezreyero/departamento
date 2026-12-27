@@ -26,6 +26,7 @@ h2 { font-size: .62rem; font-weight: 600; letter-spacing: .22em; text-transform:
 .botones button { padding: 9px 8px; border: 1px solid var(--linea); border-radius: 8px; font-size: .74rem; color: rgba(255,255,255,.82); transition: .18s; }
 .botones button:first-child { grid-column: span 2; background: var(--oro); border-color: var(--oro); color: #fff; font-weight: 600; }
 .botones button:hover { border-color: var(--oro-claro); color: #fff; }
+.botones button.ancho { grid-column: span 2; }
 .botones button:first-child:hover { background: var(--oro-claro); }
 
 /* Lista de niveles, como en la página */
@@ -55,7 +56,7 @@ input[type=checkbox] { accent-color: var(--oro); width: 14px; height: 14px; curs
 .capas label { display: flex; gap: 9px; align-items: center; cursor: pointer; }
 
 /* ── Lienzo ── */
-#lienzo { position: relative; flex: 1; min-width: 0; height: 100%; background: radial-gradient(120% 90% at 50% 20%, #FBFAF7 0%, #EFEBE4 55%, #DDD7CC 100%); overflow: hidden; }
+#lienzo { position: relative; flex: 1; min-width: 0; height: 100%; background: radial-gradient(120% 90% at 50% 20%, var(--cielo-1, #FBFAF7) 0%, var(--cielo-2, #EFEBE4) 55%, var(--cielo-3, #DDD7CC) 100%); overflow: hidden; }
 #lienzo canvas { display: block; position: absolute; inset: 0; touch-action: none; }
 #etiquetas { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .etq { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; color: #2A2A2A; }
@@ -75,6 +76,12 @@ input[type=checkbox] { accent-color: var(--oro); width: 14px; height: 14px; curs
 #ficha .nota { font-size: .74rem; color: var(--gris); margin-top: 8px; line-height: 1.5; }
 #ficha button { margin-top: 13px; width: 100%; padding: 9px; border-radius: 40px; background: var(--oro); font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
 #ficha button:hover { background: var(--oro-claro); }
+#ficha .acustica { list-style: none; margin: 4px 0 2px; }
+#ficha .acustica li { display: grid; grid-template-columns: 10px 1fr auto; gap: 9px; align-items: start; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.09); font-size: .68rem; line-height: 1.4; color: var(--gris); }
+#ficha .acustica i { width: 10px; height: 10px; border-radius: 2px; margin-top: 3px; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+#ficha .acustica b { display: block; color: #fff; font-size: .76rem; font-weight: 500; }
+#ficha .acustica em { font-style: normal; color: var(--oro-claro); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#ficha .nota b { color: #fff; }
 
 #ayuda { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); font-size: .66rem; color: #6f695e; letter-spacing: .03em; white-space: nowrap; pointer-events: none; background: rgba(248,246,242,.86); padding: 7px 16px; border-radius: 40px; box-shadow: 0 2px 10px rgba(0,0,0,.06); transition: opacity .8s 1.2s; }
 .usado #ayuda { opacity: 0; }

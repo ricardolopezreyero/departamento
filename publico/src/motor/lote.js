@@ -3,13 +3,35 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+// Coordenadas de textura en metros reales, proyectadas según hacia dónde mira cada cara
+function uvCaja(g) {
+  const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    if (ay >= ax && ay >= az) { uv[2 * i] = p.getX(i); uv[2 * i + 1] = p.getZ(i); }
+    else if (ax >= az) { uv[2 * i] = p.getZ(i); uv[2 * i + 1] = p.getY(i); }
+    else { uv[2 * i] = p.getX(i); uv[2 * i + 1] = p.getY(i); }
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+
+// Invierte el sentido de los triángulos (hace falta después de un espejo)
+function voltear(g) {
+  for (const nombre of ['position', 'normal', 'uv']) {
+    const a = g.attributes[nombre]; if (!a) continue;
+    const v = a.array, k = a.itemSize;
+    for (let i = 0; i < v.length; i += 3 * k) for (let j = 0; j < k; j++) { const t = v[i + k + j]; v[i + k + j] = v[i + 2 * k + j]; v[i + 2 * k + j] = t; }
+  }
+}
+
 export class Lote {
   constructor() { this.partes = new Map(); }
 
   _agrega(mat, capa, g, M) {
     if (g.index) { const n = g.toNonIndexed(); g.dispose(); g = n; }
-    g.deleteAttribute('uv');
+    for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a);
     if (M) g.applyMatrix4(M);
+    uvCaja(g);
     const k = mat + '|' + capa;
     if (!this.partes.has(k)) this.partes.set(k, []);
     this.partes.get(k).push(g);
@@ -30,19 +52,35 @@ export class Lote {
     this._agrega(mat, capa, g, M);
   }
 
-  esfera(mat, cx, cy, cz, r, capa = 'vegetacion', M = null, esc = [1, 1, 1]) {
-    const g = new THREE.IcosahedronGeometry(r, 1);
+  esfera(mat, cx, cy, cz, r, capa = 'vegetacion', M = null, esc = [1, 1, 1], detalle = 1) {
+    const g = new THREE.IcosahedronGeometry(r, detalle);
     g.scale(esc[0], esc[1], esc[2]);
     g.translate(cx, cz, cy);
     this._agrega(mat, capa, g, M);
   }
 
   // Disco acostado (ruedas, rodillos): eje 'u' o 'v'
-  disco(mat, cx, cy, cz, r, g, eje = 'u', capa = 'muebles', M = null) {
-    const geo = new THREE.CylinderGeometry(r, r, g, 20);
+  disco(mat, cx, cy, cz, r, g, eje = 'u', capa = 'muebles', M = null, seg = 20) {
+    const geo = new THREE.CylinderGeometry(r, r, g, seg);
     if (eje === 'u') geo.rotateZ(Math.PI / 2); else geo.rotateX(Math.PI / 2);
     geo.translate(cx, cz, cy);
     this._agrega(mat, capa, geo, M);
+  }
+
+  // Perfil extruido (arcos). El perfil se dibuja en (t, altura):
+  //   eje 'x' → t corre a lo ancho (x) y se extruye en y, de d0 a d1
+  //   eje 'y' → t corre a lo largo (y) y se extruye en x, de d0 a d1
+  forma(mat, perfil, d0, d1, eje = 'x', capa = 'estructura', M = null) {
+    const g0 = new THREE.ExtrudeGeometry(perfil, { depth: d1 - d0, bevelEnabled: false, curveSegments: 14 });
+    const g = g0.index ? g0.toNonIndexed() : g0;
+    if (eje === 'x') g.translate(0, 0, d0);
+    else {
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const t = p.getX(i); p.setX(i, d0 + p.getZ(i)); p.setZ(i, t); }
+      voltear(g);
+    }
+    g.computeVertexNormals();
+    this._agrega(mat, capa, g, M);
   }
 
   // Pluma: dibuja en coordenadas locales (u a lo largo, v al fondo) de un mueble ya colocado
@@ -50,10 +88,23 @@ export class Lote {
     return {
       c: (mat, u1, v1, u2, v2, z0, z1) => this.caja(mat, u1, v1, u2, v2, z0, z1, capa, M),
       cil: (mat, u, v, r, z0, z1, seg, rTop) => this.cilindro(mat, u, v, r, z0, z1, capa, M, seg, rTop),
-      esf: (mat, u, v, z, r, esc) => this.esfera(mat, u, v, z, r, capa, M, esc),
-      disco: (mat, u, v, z, r, g, eje) => this.disco(mat, u, v, z, r, g, eje, capa, M),
+      esf: (mat, u, v, z, r, esc, detalle) => this.esfera(mat, u, v, z, r, capa, M, esc, detalle),
+      disco: (mat, u, v, z, r, g, eje, seg) => this.disco(mat, u, v, z, r, g, eje, capa, M, seg),
       capa: (otra) => this.pluma(M, otra),
     };
+  }
+
+  // Suma otro lote, espejado si hace falta (sx, sz = ±1 alrededor de los ejes 2·cx, 2·cz)
+  absorbe(otro, sx = 1, sz = 1, ancho = 0, largo = 0) {
+    const M = new THREE.Matrix4().makeTranslation(sx < 0 ? ancho : 0, 0, sz < 0 ? largo : 0).multiply(new THREE.Matrix4().makeScale(sx, 1, sz));
+    for (const [k, lista] of otro.partes) {
+      if (!this.partes.has(k)) this.partes.set(k, []);
+      for (const g0 of lista) {
+        const g = g0.clone();
+        if (sx < 0 || sz < 0) { g.applyMatrix4(M); if (sx * sz < 0) voltear(g); }
+        this.partes.get(k).push(g);
+      }
+    }
   }
 
   // Devuelve [{ mat, capa, geometry }]

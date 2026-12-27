@@ -42,6 +42,14 @@ export const LOBBY = {
     { t: 'mesaCentro', r: [9.97, 2.61, 10.67, 3.59] },
     { t: 'mesaCentro', r: [9.97, 7.20, 10.67, 8.18] },
     { t: 'maceta',  c: [11.70, 1.70], tam: [0.6, 0.6] },
+    { t: 'tapete',  r: [9.45, 2.00, 11.25, 4.20] },
+    { t: 'tapete',  r: [9.45, 6.60, 11.25, 8.80] },
+    { t: 'candil',  c: [10.40, 5.40], tam: [1.4, 1.4] },
+    { t: 'planta',  c: [11.90, 10.20], tam: [0.55, 0.55], alto: 1.9 },
+    { t: 'planta',  c: [8.95, 10.20], tam: [0.55, 0.55], alto: 1.7 },
+    // Enfermería y farmacia
+    { t: 'estante',   r: [12.50, 7.85, 12.90, 10.80], cara: 'O' },
+    { t: 'mostrador', r: [14.30, 8.40, 14.85, 10.30], cara: 'E' },
     // Recepción, administración, repartidores
     { t: 'mostrador', r: [13.90, 1.30, 14.40, 3.55], cara: 'E' },
     { t: 'escritorio', r: [14.30, 14.00, 15.90, 14.62], cara: 'N' },
@@ -50,7 +58,7 @@ export const LOBBY = {
     // Café (8 mesas, como en el plano)
     ...[[6.26, 17.95], [7.29, 19.85], [5.93, 21.27], [7.40, 22.58], [10.52, 17.95], [9.49, 19.85], [10.91, 21.27], [9.47, 22.58]]
       .map(c => ({ t: 'mesaCafe', c, tam: [0.8, 0.8] })),
-    { t: 'barra', r: [6.37, 15.56, 8.33, 16.10], cara: 'N' },
+    { t: 'barra', r: [6.37, 15.56, 8.33, 16.10], cara: 'N', cafe: true },
     { t: 'barra', r: [8.52, 15.56, 10.48, 16.10], cara: 'N' },
   ],
   // Banqueta: escalinata y jardineras al frente
@@ -94,8 +102,12 @@ export const AMENIDADES = {
     { t: 'mesaJuntas', r: [1.30, 14.80, 3.50, 15.90] },
     { t: 'mesaJuntas', r: [1.30, 21.40, 3.50, 22.50] },
     { t: 'mesaJuntas', r: [13.30, 14.80, 15.50, 15.90] },
-    { t: 'sofa',  r: [12.90, 22.55, 15.80, 23.40], cara: 'S' },
-    { t: 'tv',    r: [13.30, 20.40, 15.40, 20.50], cara: 'N' },
+    { t: 'pantallaCine', r: [12.70, 20.40, 15.95, 20.50], cara: 'N' },
+    { t: 'butacas', r: [12.95, 21.45, 15.75, 23.25], cara: 'N', filas: 2 },
+    { t: 'rackPesas', r: [4.30, 6.85, 6.30, 7.35], cara: 'S' },
+    { t: 'espejo', r: [12.47, 1.30, 12.52, 3.50], cara: 'O', z0: 0.15, z1: 2.25 },
+    { t: 'planta', c: [5.00, 16.10], tam: [0.5, 0.5], alto: 1.8 },
+    { t: 'planta', c: [11.85, 22.95], tam: [0.5, 0.5], alto: 1.6 },
     // Work space: bancas de trabajo dobles
     ...rep(3, i => ({ t: 'bancaTrabajo', r: [6.75, 17.10 + i * 2.40, 10.10, 18.40 + i * 2.40] })),
     { t: 'estante', r: [6.55, 15.60, 7.75, 16.00], cara: 'N' },
@@ -126,6 +138,7 @@ export const PARQUE = {
     { t: 'banca',     r: [3.32, 10.35, 5.15, 10.80], cara: 'S' },
     { t: 'banca',     r: [1.55, 6.60, 2.00, 8.40], cara: 'O' },
     { t: 'bebedero',  r: [3.80, 6.20, 4.20, 6.50], cara: 'N' },
+    { t: 'farola',    c: [4.45, 5.50], tam: [0.3, 0.3], alto: 2.6 },
   ],
 };
 
@@ -152,6 +165,8 @@ export const ROOFTOP = {
     { t: 'refri',    r: [0.67, 8.65, 1.25, 10.80], cara: 'O' },
     { t: 'barra',    r: [2.11, 8.60, 2.90, 10.85], cara: 'O', bancos: true },
     { t: 'barra',    r: [5.60, 0.30, 7.90, 0.85], cara: 'N' },
+    { t: 'maceta',   c: [4.95, 1.50], tam: [0.5, 0.5] },
+    { t: 'planta',   c: [0.95, 7.28], tam: [0.42, 0.42], alto: 1.5 },
   ],
   bodegas: rep(4, i => [1.90 + i * 1.00, 12.30, 2.85 + i * 1.00, 13.55]),
 };
@@ -171,6 +186,7 @@ export const ESTACIONAMIENTO = {
     ...[1.70, 4.38, 6.78, 9.66].map((x, i) => ({ t: 'auto', c: [x, 21.55], tam: [1.86, 4.50], rot: 180, color: ['autoB', 'autoC', 'autoA', 'autoB'][i] })),
     ...rep(3, i => ({ t: 'bodega', r: [0.70 + i * 2.60, 0.35, 3.20 + i * 2.60, 0.95], cara: 'N' })),
     ...rep(4, i => ({ t: 'bodega', r: [0.70 + i * 2.75, 23.90, 3.35 + i * 2.75, 24.50], cara: 'S' })),
+    { t: 'cargador', r: [0.70, 3.35, 0.82, 3.65], cara: 'O' }, { t: 'cargador', r: [0.70, 21.40, 0.82, 21.70], cara: 'O' },
     { t: 'montacoches', r: [12.70, 0.45, 14.35, 4.55] },
     { t: 'montacoches', r: [14.45, 0.45, 16.15, 4.55] },
     { t: 'columna', r: [4.36, 7.20, 4.76, 7.80] }, { t: 'columna', r: [11.93, 7.20, 12.33, 7.80] },
