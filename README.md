@@ -162,6 +162,22 @@ escurre a la de abajo por un tubito amarrado a un cable, y al final riega el jar
 - El clima dibujado (una unidad exterior por departamento) es un supuesto; el número lo fija el proyecto de aire acondicionado.
 - No están modelados: el cuarto de filtros de las albercas, el riego de los jardines ni la instalación eléctrica.
 
+## El parque elevado: dos miradores
+
+Las caras cortas del edificio dan al amanecer y al atardecer, así que cada mitad del parque es un mirador.
+Todo lo que tiene respaldo mira hacia afuera:
+
+- **Primera fila**, a un paso del barandal: bancas con respaldo recostado y descansabrazos, cada una centrada en su arco,
+  y un **columpio para dos** en cada esquina. El barandal lleva una barra de madera para el café o el teléfono.
+- **Gradas:** la segunda fila va 38 cm más arriba y ve por encima de la primera; el escalón le sirve de descansapiés.
+- **Árboles atrás**, contra los muros: dan fondo verde a las fotos y dejan el cielo libre al frente.
+- **Costados:** una banca por arco, viendo la ciudad.
+- **Jardín** (entre el mirador y los elevadores): sombra, mesas y bebederos para mascotas.
+- **Luz baja:** balizas y tiras bajo los asientos, nada que encandile o le compita al cielo.
+
+Son 36 bancas y 4 columpios (antes 16 bancas). Los muros que traen los planos en ese nivel cargan las albercas
+de arriba: se quedaron, y el parque se acomodó a ellos. Todo está en `PARQUE` (`niveles.js`).
+
 ## Luz, arte y barrio
 
 - **Iluminación.** Cada lámpara está puesta a mano en `iluminacion.js` o va pegada a su mueble en `piezas.js`:
@@ -196,6 +212,7 @@ escurre a la de abajo por un tubito amarrado a un cable, y al final riega el jar
 - **Baños e instalaciones.** Los baños se reacomodaron contra un muro técnico, se agregaron ductos en medio baño,
   lavandería y cocina, un nivel de cisterna y la planta de agua caliente en la azotea (ver «Instalaciones»).
   Los planos no traen instalaciones; todo esto es propuesta.
+- **Parque elevado.** Mismo contorno y mismos muros; el acomodo de bancas, gradas, columpios y jardineras es propuesta.
 - **Costados.** Repisa de climas con celosía, puerta de registro en el vestidor y cortinas de Julietas: propuesta.
 - **Entorno.** Plaza, espejos de agua, barda, jardines y todo el barrio (calles, parque, casas) son propuesta; el terreno real mandará.
 

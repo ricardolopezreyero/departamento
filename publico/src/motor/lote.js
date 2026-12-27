@@ -189,7 +189,7 @@ export function colocar(m) {
   if (m.c) {
     [L, D] = m.tam;
     const R = new THREE.Matrix4().makeRotationY(-(m.rot || 0) * Math.PI / 180);
-    M.makeTranslation(m.c[0], 0, m.c[1]).multiply(R).multiply(new THREE.Matrix4().makeTranslation(-L / 2, 0, -D / 2));
+    M.makeTranslation(m.c[0], m.z || 0, m.c[1]).multiply(R).multiply(new THREE.Matrix4().makeTranslation(-L / 2, 0, -D / 2));
     return { M, L, D };
   }
   const [x1, y1, x2, y2] = m.r;
@@ -199,6 +199,6 @@ export function colocar(m) {
   else if (cara === 'S') { ox = x2; oy = y2; rot = 180; L = x2 - x1; D = y2 - y1; }
   else if (cara === 'E') { ox = x2; oy = y1; rot = 90; L = y2 - y1; D = x2 - x1; }
   else { ox = x1; oy = y2; rot = 270; L = y2 - y1; D = x2 - x1; }
-  M.makeTranslation(ox, 0, oy).multiply(new THREE.Matrix4().makeRotationY(-rot * Math.PI / 180));
+  M.makeTranslation(ox, m.z || 0, oy).multiply(new THREE.Matrix4().makeRotationY(-rot * Math.PI / 180));
   return { M, L, D };
 }

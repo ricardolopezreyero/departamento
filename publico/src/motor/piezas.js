@@ -50,6 +50,18 @@ function arbol(p, u, v, z, alto = 2.2, copa = 0.85, k = 0) {
   masas.forEach(([du, dv, dz, f], i) => q.esf(['hoja', 'hoja2', 'hoja', 'hoja3', 'hoja2', 'hoja2', 'hoja3'][(i + k) % 7], u + du * copa, v + dv * copa, z + alto * dz, copa * f, [1, 0.86, 1]));
 }
 
+// Asiento y respaldo de una banca cómoda: el asiento cae un poco hacia atrás y el respaldo se recuesta unos 15°
+function asientoBanca(p, L, D) {
+  const r = Math.min(0.16, D * 0.26), n = 5, a0 = r + 0.02, paso = (D - a0) / n;
+  for (let i = 0; i < n; i++) { const z = 0.40 + i * 0.011 - (i === n - 1 ? 0.03 : 0); p.c('roble', 0.05, a0 + i * paso, L - 0.05, a0 + (i + 0.84) * paso, z, z + 0.035); }
+  for (let j = 0; j < 5; j++) {
+    const v = r * (1 - j / 4), z = 0.50 + j * 0.10;
+    p.c('roble', 0.05, v, L - 0.05, v + 0.03, z, z + 0.08);
+    for (const u of [0.06, L - 0.10]) p.c('marco', u, v - 0.03, u + 0.04, v, z - 0.02, z + 0.10);
+  }
+  for (const u of [0, L - 0.07]) p.c('roble', u, r * 0.55, u + 0.07, D - 0.02, 0.64, 0.675);     // descansabrazos
+}
+
 // Mata baja para jardineras y macetas
 function mata(q, u, v, z, r, k = 0) {
   q.esf(k % 3 === 0 ? 'hoja2' : k % 3 === 1 ? 'hoja' : 'hoja3', u, v, z + r * 0.55, r, [1, 0.8, 1]);
@@ -481,11 +493,26 @@ export const PIEZAS = {
     p.capa('luces').c('luzNeutra', L / 2 - 0.11, D / 2 + 1.30, L / 2 + 0.11, D / 2 + 1.80, h - 0.19, h - 0.16);
     p.charco('haloCalle', L / 2, D / 2 + 2.2, 0.04, 8.5);
   },
-  banca(p, L, D) {
-    for (let i = 0; i < 4; i++) p.c('roble', 0, 0.05 + i * (D - 0.05) / 4, L, 0.05 + (i + 0.8) * (D - 0.05) / 4, 0.42, 0.46);
-    for (let i = 0; i < 3; i++) p.c('roble', 0, 0, L, 0.035, 0.52 + i * 0.11, 0.60 + i * 0.11);
-    for (const u of [0.08, L - 0.14]) { p.c('marco', u, 0.0, u + 0.06, D - 0.02, 0, 0.42); p.c('marco', u, 0.0, u + 0.06, 0.04, 0.42, 0.84); }
-    p.capa('luces').c('luz', 0.16, D - 0.06, L - 0.16, D - 0.045, 0.395, 0.41); p.charco('haloCalido', L / 2, D / 2 + 0.1, 0.03, L / 2 + 0.25, 0.55);   // tira bajo el asiento
+  banca(p, L, D) {                                                     // banca de parque: respaldo recostado, descansabrazos y luz bajo el asiento
+    asientoBanca(p, L, D);
+    const r = Math.min(0.16, D * 0.26);
+    for (const u of [0.06, L - 0.10]) { p.c('marco', u, r - 0.01, u + 0.04, r + 0.04, 0, 0.50); p.c('marco', u, D - 0.09, u + 0.04, D - 0.04, 0, 0.64); p.c('marco', u, r, u + 0.04, D - 0.04, 0.36, 0.40); }
+    p.capa('luces').c('luz', 0.16, D - 0.06, L - 0.16, D - 0.045, 0.37, 0.385); p.charco('haloCalido', L / 2, D / 2 + 0.1, 0.03, L / 2 + 0.25, 0.55);   // tira bajo el asiento
+  },
+  columpio(p, L, D, m, ctx) {                                          // la misma banca, colgada del techo: se mece viendo salir o caer el sol
+    asientoBanca(p, L, D);
+    const r = Math.min(0.16, D * 0.26), H = techo(ctx);
+    for (const u of [0.03, L - 0.03]) for (const v of [r + 0.06, D - 0.07]) p.cil('inox', u, v, 0.009, 0.66, H - 0.06, 6);
+    for (const v of [r + 0.06, D - 0.07]) p.c('marco', -0.06, v - 0.03, L + 0.06, v + 0.03, H - 0.06, H);
+    for (const u of [0.0, L - 0.06]) p.c('marco', u, r, u + 0.06, D - 0.04, 0.36, 0.40);
+    p.capa('luces').c('luz', 0.16, D - 0.06, L - 0.16, D - 0.045, 0.37, 0.385); p.charco('haloCalido', L / 2, D / 2 + 0.1, 0.03, L / 2 + 0.25, 0.55);
+  },
+  tarima(p, L, D, m) {                                                 // grada de madera: la segunda fila ve por encima de la primera, y el escalón le sirve de descansapiés
+    const h = m.alto || 0.38, e = 0.34;
+    p.c('roble', 0, 0, L, D - e, 0, h); p.c('roble', 0, D - e, L, D, 0, h / 2);
+    const q = p.capa('luces');
+    q.c('luz', 0.06, D - e, L - 0.06, D - e + 0.012, h - 0.045, h - 0.03); q.c('luz', 0.06, D, L - 0.06, D + 0.012, h / 2 - 0.045, h / 2 - 0.03);
+    p.charco('haloCalido', L / 2, D + 0.25, 0.03, L / 2, 0.5);
   },
   tumbona(p, L, D) {
     p.c('nogal', 0, 0, L, D, 0.22, 0.27);

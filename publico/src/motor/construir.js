@@ -198,7 +198,10 @@ function envolvente(l, tipo, H) {
     for (const [a, b] of lado) barandal(l, MX1 + 0.055, a, MX1 + 0.055, b, 0.0, 1.10);
     const frente = VANOS.flatMap(([a, b]) => { const m = (a + b) / 2; return [[a, m - 0.12], [m + 0.12, b]]; });
     arqueria(l, 'ladrillo', 'x', MX2, P.cx, frente, 0, H, 0.30, vo, vo + F.portal);
-    for (const [a, b] of frente) barandal(l, a, vo + 0.20, b, vo + 0.20, 0.0, 1.10);
+    for (const [a, b] of frente) {
+      barandal(l, a, vo + 0.20, b, vo + 0.20, 0.0, 1.10);
+      l.caja('nogal', a + 0.04, vo + 0.17, b - 0.04, vo + 0.43, 1.10, 1.135, 'muebles');     // barra sobre el barandal: para el café, los codos o el teléfono
+    }
     repisa(false);
     nucleo(false);
     return;

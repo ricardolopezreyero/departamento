@@ -114,31 +114,51 @@ export const AMENIDADES = {
   ],
 };
 
+// Parque elevado. Las caras cortas del edificio dan al amanecer y al atardecer, así que cada mitad del parque es un mirador:
+// todo lo que tiene respaldo mira hacia afuera, y los árboles van atrás, donde enmarcan sin tapar.
+// Los muros que salen de los planos cargan las albercas de arriba: se quedan, y el parque se acomoda a ellos.
 export const PARQUE = {
   muros: MUROS_PARQUE,
   pisoGeneral: 'deck',
   cuartos: [
-    { id: 'jardin',  nombre: 'Parque elevado', r: [0.65, 0.19, 16.20, 10.94], nota: 'Árboles de la región, bancas y bebederos para mascotas' },
-    { id: 'jardin2', nombre: 'Parque elevado', r: [0.65, 13.74, 16.20, 24.50] },
+    { id: 'amanecer',  nombre: 'Mirador del amanecer',  r: [0.65, 0.19, 16.20, 7.02], nota: 'Bancas con respaldo, gradas y dos columpios para ver salir el sol' },
+    { id: 'jardin',    nombre: 'Jardín',                r: [0.65, 7.02, 16.20, 10.94], nota: 'Sombra, mesas y bebederos para mascotas' },
+    { id: 'jardin2',   nombre: 'Jardín',                r: [0.65, 13.74, 16.20, 17.67], nota: 'Sombra, mesas y bebederos para mascotas' },
+    { id: 'atardecer', nombre: 'Mirador del atardecer', r: [0.65, 17.67, 16.20, 24.50], nota: 'Bancas con respaldo, gradas y dos columpios para ver caer el sol' },
     { id: 'vest',    nombre: 'Vestíbulo',      r: [4.20, 11.09, 11.05, 13.59], piso: 'piedra' },
     { id: 'aseo',    nombre: 'Cuarto de aseo', r: [0.80, 11.09, 4.00, 13.59], piso: 'concreto' },
     { id: 'esc',     nombre: 'Escalera',       r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
   ],
-  // Un cuadrante; se espeja a los otros tres
+  // Un cuadrante; se espeja a los otros tres (dos miran al amanecer y dos al atardecer)
   cuadrante: [
-    { t: 'jardinera', r: [0.67, 0.81, 1.44, 4.96], alto: 0.45, arbol: 1 },
-    { t: 'jardinera', r: [0.67, 6.05, 1.44, 9.87], alto: 0.45 },
-    { t: 'jardinera', r: [2.53, 1.03, 3.25, 4.96], alto: 0.45, arbol: 1 },
-    { t: 'jardinera', r: [3.25, 3.90, 6.30, 4.96], alto: 0.45 },
-    { t: 'jardinera', r: [5.61, 1.03, 7.40, 3.20], alto: 0.45, arbol: 1 },
-    { t: 'jardinera', r: [2.53, 6.05, 3.58, 9.87], alto: 0.45, arbol: 1 },
-    { t: 'jardinera', r: [5.00, 6.05, 6.74, 7.68], alto: 0.45, arbol: 1 },
-    { t: 'banca',     r: [3.86, 1.10, 5.00, 1.55], cara: 'N' },
-    { t: 'banca',     r: [3.40, 3.25, 5.20, 3.70], cara: 'S' },
-    { t: 'banca',     r: [3.32, 10.35, 5.15, 10.80], cara: 'S' },
-    { t: 'banca',     r: [1.55, 6.60, 2.00, 8.40], cara: 'O' },
-    { t: 'bebedero',  r: [3.80, 6.20, 4.20, 6.50], cara: 'N' },
-    { t: 'farola',    c: [4.45, 5.50], tam: [0.3, 0.3], alto: 2.6 },
+    // Primera fila, a un paso del barandal: un columpio en la esquina y tres bancas, cada una centrada en su arco
+    { t: 'columpio',  r: [0.80, 0.98, 2.20, 1.70], cara: 'S' },
+    { t: 'banca',     r: [2.62, 0.98, 3.84, 1.70], cara: 'S' },
+    { t: 'banca',     r: [5.06, 0.98, 6.30, 1.70], cara: 'S' },
+    { t: 'banca',     r: [6.62, 0.98, 8.10, 1.70], cara: 'S' },
+    // Gradas: la segunda fila, 38 cm más arriba, ve por encima de la primera
+    { t: 'tarima',    r: [5.10, 2.75, 8.425, 4.45], cara: 'S', alto: 0.38 },
+    { t: 'banca',     r: [5.30, 3.20, 6.75, 3.92], cara: 'S', z: 0.38 },
+    { t: 'banca',     r: [6.95, 3.20, 8.30, 3.92], cara: 'S', z: 0.38 },
+    // Árboles atrás de las gradas y junto a los muros: fondo verde para las fotos, cielo libre al frente
+    { t: 'jardinera', r: [5.00, 6.05, 6.60, 6.92], alto: 0.45, arbol: 1 },
+    { t: 'jardinera', r: [6.75, 6.05, 8.35, 6.92], alto: 0.45, arbol: 1 },
+    { t: 'jardinera', r: [3.55, 1.95, 4.38, 3.10], alto: 0.45, arbol: 1 },
+    { t: 'jardinera', r: [3.40, 5.60, 4.38, 6.90], alto: 0.45, arbol: 1 },
+    // Costado: cuatro bancas viendo la ciudad, una por arco. El paso entre el mirador y el jardín queda libre.
+    { t: 'banca',     r: [1.08, 3.42, 1.80, 4.72], cara: 'E' },
+    { t: 'banca',     r: [1.08, 5.47, 1.80, 6.77], cara: 'E' },
+    { t: 'banca',     r: [1.08, 7.52, 1.80, 8.82], cara: 'E' },
+    { t: 'banca',     r: [1.08, 9.57, 1.80, 10.87], cara: 'E' },
+    // Jardín: sombra, una mesa y agua para las mascotas
+    { t: 'jardinera', r: [5.05, 7.15, 7.30, 7.95], alto: 0.45, arbol: 1 },
+    { t: 'jardinera', r: [3.20, 7.20, 4.36, 8.00], alto: 0.45, arbol: 1 },
+    { t: 'mesaCafe',  c: [3.70, 9.95], tam: [0.8, 0.8] },
+    { t: 'bebedero',  r: [5.00, 10.50, 5.40, 10.80], cara: 'N' },
+    // Luz baja, que no encandila ni le compite al cielo
+    { t: 'baliza',    c: [4.80, 2.20], tam: [0.2, 0.2] },
+    { t: 'baliza',    c: [4.80, 5.20], tam: [0.2, 0.2] },
+    { t: 'baliza',    c: [2.50, 8.60], tam: [0.2, 0.2] },
   ],
 };
 
