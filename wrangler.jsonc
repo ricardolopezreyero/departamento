@@ -1,0 +1,14 @@
+{
+  // Departamento Ideal · el molde 3D. Sitio estático, sin servidor.
+  // La cuenta de Cloudflare va en .env (CLOUDFLARE_ACCOUNT_ID), no aquí: el repo es público.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "departamento",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "departamento.capitaltorreon.com", "custom_domain": true }],
+  "assets": {
+    "directory": "./publico",
+    "not_found_handling": "404-page"
+  }
+}

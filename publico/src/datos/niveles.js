@@ -1,0 +1,184 @@
+// ─────────────────────────────────────────────────────────────────────────────
+//  LOS DEMÁS NIVELES (planos A100, A101, A104, A105, A106)
+//  Los muros salen de muros-planos.js. Aquí van los cuartos (nombre + piso)
+//  y lo que hay dentro. Mismo marco y mismas reglas que departamento.js.
+// ─────────────────────────────────────────────────────────────────────────────
+import { MUROS_LOBBY, MUROS_AMENIDADES, MUROS_PARQUE, MUROS_ROOFTOP, MUROS_ESTACIONAMIENTO } from './muros-planos.js';
+
+const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+
+export const LOBBY = {
+  muros: MUROS_LOBBY,
+  pisoGeneral: 'piedra',
+  cuartos: [
+    { id: 'repartidores', nombre: 'Área de repartidores', r: [0.65, 1.19, 4.39, 4.42], nota: 'Nunca saben el piso ni el departamento' },
+    { id: 'deposito',  nombre: 'Depósito',            r: [0.65, 4.52, 4.39, 7.61], piso: 'concreto' },
+    { id: 'tienda',    nombre: 'Tienda de básicos',   r: [4.49, 1.19, 8.35, 10.94] },
+    { id: 'acceso',    nombre: 'Lobby',               r: [8.50, 1.19, 12.35, 10.94] },
+    { id: 'recepcion', nombre: 'Recepción',           r: [12.45, 1.19, 16.20, 4.42] },
+    { id: 'banos',     nombre: 'Baños',               r: [12.45, 4.52, 16.20, 7.61], piso: 'azulejo' },
+    { id: 'farmacia',  nombre: 'Enfermería y farmacia', r: [12.45, 7.71, 16.20, 10.94] },
+    { id: 'aseo',      nombre: 'Cuarto de aseo',      r: [0.80, 11.09, 4.00, 13.59], piso: 'concreto' },
+    { id: 'vestibulo', nombre: 'Vestíbulo de elevadores', r: [4.20, 11.09, 11.05, 13.59] },
+    { id: 'esc',       nombre: 'Escalera',            r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
+    { id: 'banosPub',  nombre: 'Baños públicos',      r: [0.65, 13.74, 4.39, 18.81], piso: 'azulejo' },
+    { id: 'personal',  nombre: 'Zona de personal',    r: [0.65, 18.91, 4.39, 23.49] },
+    { id: 'cafe',      nombre: 'Café Nespresso',      r: [4.49, 15.54, 12.35, 23.49], piso: 'madera' },
+    { id: 'admin',     nombre: 'Administración',      r: [12.45, 13.74, 16.20, 17.00] },
+    { id: 'mtto',      nombre: 'Depósito y mantenimiento', r: [12.45, 18.67, 16.20, 23.49], piso: 'concreto' },
+  ],
+  muebles: [
+    // Tienda
+    { t: 'estante', r: [5.89, 3.96, 6.59, 7.85], cara: 'O', doble: true },
+    { t: 'estante', r: [4.50, 3.60, 4.89, 6.90], cara: 'O' },
+    { t: 'estante', r: [7.80, 3.70, 8.33, 9.05], cara: 'E' },
+    { t: 'mostrador', r: [6.59, 1.30, 7.90, 2.00], cara: 'N' },
+    { t: 'refri',   r: [0.67, 9.95, 1.90, 10.60], cara: 'O' },
+    // Lobby
+    { t: 'sofa',    r: [8.52, 1.85, 9.34, 4.47], cara: 'O' },
+    { t: 'sofa',    r: [8.52, 6.32, 9.34, 8.94], cara: 'O' },
+    { t: 'sillon',  c: [10.10, 4.85], tam: [0.80, 0.78], rot: 90 },
+    { t: 'sillon',  c: [10.10, 5.95], tam: [0.80, 0.78], rot: 90 },
+    { t: 'mesaCentro', r: [9.97, 2.61, 10.67, 3.59] },
+    { t: 'mesaCentro', r: [9.97, 7.20, 10.67, 8.18] },
+    { t: 'maceta',  c: [11.70, 1.70], tam: [0.6, 0.6] },
+    // Recepción, administración, repartidores
+    { t: 'mostrador', r: [13.90, 1.30, 14.40, 3.55], cara: 'E' },
+    { t: 'escritorio', r: [14.30, 14.00, 15.90, 14.62], cara: 'N' },
+    { t: 'banca',   r: [0.70, 1.30, 3.20, 1.75], cara: 'N' },
+    { t: 'mesaCafe', c: [2.55, 22.40], tam: [0.8, 0.8] },
+    // Café (8 mesas, como en el plano)
+    ...[[6.26, 17.95], [7.29, 19.85], [5.93, 21.27], [7.40, 22.58], [10.52, 17.95], [9.49, 19.85], [10.91, 21.27], [9.47, 22.58]]
+      .map(c => ({ t: 'mesaCafe', c, tam: [0.8, 0.8] })),
+    { t: 'barra', r: [6.37, 15.56, 8.33, 16.10], cara: 'N' },
+    { t: 'barra', r: [8.52, 15.56, 10.48, 16.10], cara: 'N' },
+  ],
+  // Banqueta: escalinata y jardineras al frente
+  exterior: [
+    { t: 'escalinata', r: [2.00, -1.30, 10.50, 0.09] },
+    { t: 'rampa',      r: [10.60, -4.20, 13.30, 0.09] },
+    { t: 'jardinera',  r: [13.46, -1.00, 16.35, 0.05], alto: 0.75 },
+    { t: 'jardinera',  r: [2.60, 24.62, 6.60, 25.40], alto: 0.75 },
+    { t: 'jardinera',  r: [10.25, 24.62, 14.25, 25.40], alto: 0.75 },
+  ],
+};
+
+export const AMENIDADES = {
+  muros: MUROS_AMENIDADES,
+  pisoGeneral: 'madera',
+  cuartos: [
+    { id: 'gym',     nombre: 'Gym 24/7',        r: [0.65, 1.19, 12.30, 7.90], piso: 'caucho' },
+    { id: 'yoga1',   nombre: 'Zona de yoga',    r: [12.45, 1.19, 16.20, 3.60] },
+    { id: 'banos',   nombre: 'Baños y vestidores', r: [12.45, 3.70, 16.20, 7.80], piso: 'azulejo' },
+    { id: 'yoga2',   nombre: 'Zona de yoga',    r: [0.65, 8.00, 4.39, 10.94] },
+    { id: 'spin',    nombre: 'Bicicletas',      r: [10.60, 8.00, 16.20, 10.94], piso: 'caucho' },
+    { id: 'vest',    nombre: 'Vestíbulo',       r: [4.20, 11.09, 11.05, 13.59], piso: 'piedra' },
+    { id: 'esc',     nombre: 'Escalera',        r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
+    { id: 'aseo',    nombre: 'Cuarto de aseo',  r: [0.80, 11.09, 4.00, 13.59], piso: 'concreto' },
+    { id: 'j1',      nombre: 'Sala de juntas 01', r: [0.65, 13.74, 4.39, 17.00] },
+    { id: 'j2',      nombre: 'Sala de juntas 02', r: [0.65, 20.34, 4.39, 23.49] },
+    { id: 'j3',      nombre: 'Sala de juntas 03', r: [12.45, 13.74, 16.20, 17.00] },
+    { id: 'cine',    nombre: 'Sala de cine',    r: [12.45, 20.34, 16.20, 23.49] },
+    { id: 'cowork',  nombre: 'Work space',      r: [4.50, 15.54, 12.35, 23.49] },
+    { id: 'serv1',   nombre: 'Baños',           r: [0.65, 17.10, 4.39, 20.24], piso: 'azulejo' },
+    { id: 'serv2',   nombre: 'Baños',           r: [12.45, 17.10, 16.20, 20.24], piso: 'azulejo' },
+  ],
+  muebles: [
+    ...rep(5, i => ({ t: 'caminadora', r: [1.20, 1.75 + i * 1.10, 3.10, 2.60 + i * 1.10], cara: 'O' })),
+    ...rep(3, i => ({ t: 'maquinaGym', r: [6.70, 1.95 + i * 1.12, 8.20, 2.85 + i * 1.12], cara: 'O' })),
+    ...rep(3, i => ({ t: 'maquinaGym', r: [8.65, 1.95 + i * 1.12, 10.15, 2.85 + i * 1.12], cara: 'E' })),
+    { t: 'tapete', r: [7.90, 5.80, 9.00, 7.60], color: 'caucho2' },
+    ...rep(6, i => ({ t: 'biciFija', c: [10.95 + i * 0.98, 10.10], tam: [0.55, 1.10], rot: 0 })),
+    ...rep(4, i => ({ t: 'tapete', r: [12.80 + (i % 2) * 1.7, 1.50 + Math.floor(i / 2) * 1.0, 14.30 + (i % 2) * 1.7, 2.15 + Math.floor(i / 2) * 1.0], color: 'caucho2' })),
+    ...rep(3, i => ({ t: 'tapete', r: [1.00, 8.35 + i * 0.85, 2.70, 8.95 + i * 0.85], color: 'caucho2' })),
+    { t: 'mesaJuntas', r: [1.30, 14.80, 3.50, 15.90] },
+    { t: 'mesaJuntas', r: [1.30, 21.40, 3.50, 22.50] },
+    { t: 'mesaJuntas', r: [13.30, 14.80, 15.50, 15.90] },
+    { t: 'sofa',  r: [12.90, 22.55, 15.80, 23.40], cara: 'S' },
+    { t: 'tv',    r: [13.30, 20.40, 15.40, 20.50], cara: 'N' },
+    // Work space: bancas de trabajo dobles
+    ...rep(3, i => ({ t: 'bancaTrabajo', r: [6.75, 17.10 + i * 2.40, 10.10, 18.40 + i * 2.40] })),
+    { t: 'estante', r: [6.55, 15.60, 7.75, 16.00], cara: 'N' },
+  ],
+};
+
+export const PARQUE = {
+  muros: MUROS_PARQUE,
+  pisoGeneral: 'deck',
+  cuartos: [
+    { id: 'jardin',  nombre: 'Parque elevado', r: [0.65, 0.19, 16.20, 10.94], nota: 'Árboles de la región, bancas y bebederos para mascotas' },
+    { id: 'jardin2', nombre: 'Parque elevado', r: [0.65, 13.74, 16.20, 24.50] },
+    { id: 'vest',    nombre: 'Vestíbulo',      r: [4.20, 11.09, 11.05, 13.59], piso: 'piedra' },
+    { id: 'aseo',    nombre: 'Cuarto de aseo', r: [0.80, 11.09, 4.00, 13.59], piso: 'concreto' },
+    { id: 'esc',     nombre: 'Escalera',       r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
+  ],
+  // Un cuadrante; se espeja a los otros tres
+  cuadrante: [
+    { t: 'jardinera', r: [0.67, 0.81, 1.44, 4.96], alto: 0.45, arbol: 1 },
+    { t: 'jardinera', r: [0.67, 6.05, 1.44, 9.87], alto: 0.45 },
+    { t: 'jardinera', r: [2.53, 1.03, 3.25, 4.96], alto: 0.45, arbol: 1 },
+    { t: 'jardinera', r: [3.25, 3.90, 6.30, 4.96], alto: 0.45 },
+    { t: 'jardinera', r: [5.61, 1.03, 7.40, 3.20], alto: 0.45, arbol: 1 },
+    { t: 'jardinera', r: [2.53, 6.05, 3.58, 9.87], alto: 0.45, arbol: 1 },
+    { t: 'jardinera', r: [5.00, 6.05, 6.74, 7.68], alto: 0.45, arbol: 1 },
+    { t: 'banca',     r: [3.86, 1.10, 5.00, 1.55], cara: 'N' },
+    { t: 'banca',     r: [3.40, 3.25, 5.20, 3.70], cara: 'S' },
+    { t: 'banca',     r: [3.32, 10.35, 5.15, 10.80], cara: 'S' },
+    { t: 'banca',     r: [1.55, 6.60, 2.00, 8.40], cara: 'O' },
+    { t: 'bebedero',  r: [3.80, 6.20, 4.20, 6.50], cara: 'N' },
+  ],
+};
+
+export const ROOFTOP = {
+  muros: MUROS_ROOFTOP,
+  pisoGeneral: 'deck',
+  cuartos: [
+    { id: 'terraza', nombre: 'Terraza privada con alberca', r: [0.65, 0.19, 8.35, 10.94], nota: '18 horas solo para ti, cada 11 días' },
+    { id: 'corredor', nombre: 'Corredor y bodegas', r: [0.80, 11.09, 11.05, 13.59], piso: 'piedra' },
+    { id: 'esc',     nombre: 'Escalera',       r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
+  ],
+  // Un cuadrante (una de las 4 terrazas); se espeja
+  alberca: [5.45, 1.20, 8.35, 6.85],
+  cuadrante: [
+    { t: 'jardinera', r: [0.67, 0.25, 4.14, 1.01], alto: 0.55 },
+    { t: 'mesaComedor', r: [1.46, 1.69, 4.14, 2.56] },
+    { t: 'tumbona',  r: [4.55, 2.20, 5.25, 4.10], cara: 'N' },
+    { t: 'tumbona',  r: [4.55, 4.45, 5.25, 6.35], cara: 'N' },
+    { t: 'sofa',     r: [0.67, 4.50, 1.45, 6.90], cara: 'O' },
+    { t: 'mesaCentro', r: [1.90, 5.20, 2.60, 6.20] },
+    { t: 'sillon',   c: [3.20, 5.10], tam: [0.80, 0.78], rot: 110 },
+    { t: 'sillon',   c: [3.20, 6.30], tam: [0.80, 0.78], rot: 70 },
+    { t: 'asador',   r: [0.67, 7.69, 1.37, 8.39], cara: 'O' },
+    { t: 'refri',    r: [0.67, 8.65, 1.25, 10.80], cara: 'O' },
+    { t: 'barra',    r: [2.11, 8.60, 2.90, 10.85], cara: 'O', bancos: true },
+    { t: 'barra',    r: [5.60, 0.30, 7.90, 0.85], cara: 'N' },
+  ],
+  bodegas: rep(4, i => [1.90 + i * 1.00, 12.30, 2.85 + i * 1.00, 13.55]),
+};
+
+export const ESTACIONAMIENTO = {
+  muros: MUROS_ESTACIONAMIENTO,
+  pisoGeneral: 'asfalto',
+  cuartos: [
+    { id: 'autos',   nombre: 'Estacionamiento',  r: [0.65, 0.35, 16.20, 24.50] },
+    { id: 'tanque',  nombre: 'Tanque de agua',   r: [12.57, 18.57, 16.20, 24.50], piso: false },
+    { id: 'monta',   nombre: 'Elevador de autos', r: [12.60, 0.35, 16.20, 4.60], piso: false },
+    { id: 'basura',  nombre: 'Cuarto de basuras', r: [13.00, 9.30, 16.20, 10.94], piso: false },
+    { id: 'esc',     nombre: 'Escalera',          r: [11.15, 11.09, 16.08, 13.59], piso: false },
+  ],
+  muebles: [
+    ...[1.70, 4.38, 6.78].map((x, i) => ({ t: 'auto', c: [x, 3.50], tam: [1.86, 4.50], rot: 0, color: ['autoA', 'autoB', 'autoC'][i] })),
+    ...[1.70, 4.38, 6.78, 9.66].map((x, i) => ({ t: 'auto', c: [x, 21.55], tam: [1.86, 4.50], rot: 180, color: ['autoB', 'autoC', 'autoA', 'autoB'][i] })),
+    ...rep(3, i => ({ t: 'bodega', r: [0.70 + i * 2.60, 0.35, 3.20 + i * 2.60, 0.95], cara: 'N' })),
+    ...rep(4, i => ({ t: 'bodega', r: [0.70 + i * 2.75, 23.90, 3.35 + i * 2.75, 24.50], cara: 'S' })),
+    { t: 'montacoches', r: [12.70, 0.45, 14.35, 4.55] },
+    { t: 'montacoches', r: [14.45, 0.45, 16.15, 4.55] },
+    { t: 'columna', r: [4.36, 7.20, 4.76, 7.80] }, { t: 'columna', r: [11.93, 7.20, 12.33, 7.80] },
+    { t: 'columna', r: [4.36, 17.20, 4.76, 17.80] }, { t: 'columna', r: [11.93, 17.20, 12.33, 17.80] },
+  ],
+  // Cajones pintados en el piso
+  cajones: [
+    ...[0.70, 3.18, 5.58].map(x => [x, 1.10, x + 2.40, 6.00]),
+    ...[0.70, 3.18, 5.58, 8.40].map(x => [x, 19.10, x + 2.40, 23.85]),
+  ],
+};

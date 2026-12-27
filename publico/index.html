@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Departamento Ideal · SL01 — El molde en 3D</title>
+<meta name="description" content="Modelo 3D del edificio SL01 de Departamento Ideal: 44 departamentos, 11 pisos, amenidades, parque elevado y rooftop.">
+<meta name="theme-color" content="#111111">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/estilos.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/vendor/three.module.js",
+  "three/addons/controls/OrbitControls.js": "/vendor/OrbitControls.js",
+  "three/addons/utils/BufferGeometryUtils.js": "/vendor/BufferGeometryUtils.js",
+  "three/addons/environments/RoomEnvironment.js": "/vendor/RoomEnvironment.js"
+} }
+</script>
+</head>
+<body>
+
+<aside id="panel" aria-label="Controles del modelo">
+  <header class="marca">
+    <span class="sobre">SL01 · Primer edificio</span>
+    <span class="nombre">Departamento <em>Ideal</em></span>
+  </header>
+
+  <div class="rollo">
+    <section>
+      <h2>Vistas</h2>
+      <div class="botones">
+        <button data-vista="edificio">Edificio</button>
+        <button data-vista="depto">Departamento</button>
+        <button data-vista="corte">Corte</button>
+        <button data-vista="amanecer">Amanecer</button>
+        <button data-vista="atardecer">Atardecer</button>
+        <button data-vista="lateral">Lateral</button>
+        <button data-vista="planta">Planta</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Niveles <label class="mini"><input type="checkbox" id="solo"> Solo este</label></h2>
+      <div id="niveles"></div>
+    </section>
+
+    <section>
+      <h2>Cortes</h2>
+      <label class="regla"><span><input type="checkbox" data-corte="alto"> Horizontal</span><output data-corte-t="alto">—</output>
+        <input type="range" data-corte-v="alto" min="-11" max="54" step="0.1" value="30"></label>
+      <label class="regla"><span><input type="checkbox" data-corte="x"> A lo largo</span><output data-corte-t="x">—</output>
+        <input type="range" data-corte-v="x" min="-8.6" max="8.6" step="0.05" value="0"></label>
+      <label class="regla"><span><input type="checkbox" data-corte="z"> A lo ancho</span><output data-corte-t="z">—</output>
+        <input type="range" data-corte-v="z" min="-12.6" max="12.6" step="0.05" value="0"></label>
+    </section>
+
+    <section>
+      <h2>Separar pisos</h2>
+      <label class="regla"><span>Distancia</span><output id="separar-t">—</output>
+        <input type="range" id="separar" min="0" max="6" step="0.1" value="0"></label>
+    </section>
+
+    <section>
+      <h2>Capas</h2>
+      <div class="capas">
+        <label><input type="checkbox" data-capa="fachada" checked> Vidrio y barandales</label>
+        <label><input type="checkbox" data-capa="muebles" checked> Muebles</label>
+        <label><input type="checkbox" data-capa="vegetacion" checked> Vegetación</label>
+        <label><input type="checkbox" data-capa="etiquetas" checked> Etiquetas</label>
+        <label><input type="checkbox" data-capa="cotas"> Cotas</label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Sol</h2>
+      <label class="regla"><span>Hora del día</span><output id="hora-t">10:30</output>
+        <input type="range" id="hora" min="6.5" max="18.5" step="0.25" value="10.5"></label>
+    </section>
+  </div>
+
+  <footer>44 departamentos · 11 pisos · 52.96 m</footer>
+</aside>
+
+<main id="lienzo">
+  <div id="etiquetas"></div>
+  <button id="abrir" aria-label="Abrir controles">☰ Controles</button>
+  <div id="ficha" hidden></div>
+  <p id="ayuda">Arrastra para girar · rueda para acercar · clic derecho para mover · clic en un cuarto para ver su ficha</p>
+  <div id="cargando"><span>Armando el edificio…</span></div>
+</main>
+
+<script type="module" src="/src/visor/app.js"></script>
+</body>
+</html>

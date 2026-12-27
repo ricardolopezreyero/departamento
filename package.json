@@ -1,0 +1,20 @@
+{
+  "name": "departamento",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Departamento Ideal · SL01 — el molde 3D del edificio, en puro código",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8788",
+    "publicar": "set -a; [ -f .env ] && . ./.env; set +a; env -u CLOUDFLARE_API_TOKEN wrangler deploy",
+    "vendor": "cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js publico/vendor/ && cp node_modules/three/examples/jsm/controls/OrbitControls.js node_modules/three/examples/jsm/utils/BufferGeometryUtils.js node_modules/three/examples/jsm/environments/RoomEnvironment.js publico/vendor/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricardolopezreyero/departamento.git"
+  },
+  "devDependencies": {
+    "three": "^0.188.0",
+    "wrangler": "^4.177.0"
+  }
+}

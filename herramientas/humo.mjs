@@ -1,0 +1,17 @@
+import * as THREE from 'three';
+const base = process.argv[2];
+const { crearMateriales } = await import(base + '/publico/src/motor/materiales.js');
+const { construir, cuartosDe } = await import(base + '/publico/src/motor/construir.js');
+const planos = [new THREE.Plane(new THREE.Vector3(0,-1,0),1e5)];
+const t = performance.now();
+const mats = crearMateriales(planos);
+const { raiz, niveles } = construir(mats);
+let tris = 0, mallas = 0; const capas = {};
+raiz.traverse(o => { if (o.isMesh) { mallas++; const n = o.geometry.attributes.position.count/3; tris += n; capas[o.userData.capa] = (capas[o.userData.capa]||0)+n; } });
+raiz.updateMatrixWorld(true);
+const caja = new THREE.Box3().setFromObject(raiz);
+console.log('ms', Math.round(performance.now()-t), 'niveles', niveles.length, 'mallas', mallas, 'tris', tris);
+console.log(capas);
+console.log('caja', caja.min.toArray().map(v=>v.toFixed(2)), caja.max.toArray().map(v=>v.toFixed(2)));
+console.log(niveles.map(n => `${n.id}@${n.y0.toFixed(2)}+${n.h}`).join(' '));
+console.log('cuartos P6', cuartosDe(niveles.find(n=>n.id==='P6')).length);
