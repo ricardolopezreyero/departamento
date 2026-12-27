@@ -15,6 +15,8 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 - Mover la hora de las 5:30 a la medianoche, o saltar a **Día**, **Atardecer** o **Noche**: el cielo cambia,
   salen las estrellas y el edificio se enciende lámpara por lámpara.
 - Ver el entrepiso acústico cortado, capa por capa (vista **Acústica**).
+- Ver el **guardado** (botón **Muebles de piso a techo**): cada mueble de frente y abierto, con sus bisagras, cajones y
+  lo que cabe adentro. **Abrir muebles** los abre o los cierra; **Luz interior al abrir** deja apagada la tira de LED.
 - Ver el edificio en **rayos X**: todo se desvanece y quedan solo las tuberías (**Agua**) o solo los cables (**Electricidad**).
   Cada sistema se apaga o se enciende tocando su nombre.
 - Elegir un nivel en rayos X para verlo en planta y **descargar su plano** (del piso completo o de un departamento), en PNG.
@@ -36,6 +38,7 @@ y lo repite en los 11 pisos. Cambiar una medida ahí cambia los 44 departamentos
 | Cisterna, dotación de agua, bajantes, ducto del núcleo, cuarto de bombas y planta de agua caliente | `publico/src/datos/instalaciones.js` |
 | El recorrido de cada tubo | `publico/src/motor/tuberias.js` |
 | Cargas, circuitos, pastillas, calibres, tableros, baterías, antenas y red | `publico/src/datos/electricidad.js` |
+| Reglas del guardado, herraje, acabados y la cuenta de metros cúbicos | `publico/src/datos/guardado.js` |
 | El recorrido de cada cable | `publico/src/motor/cables.js` |
 | La página de tableros (se genera sola desde los datos) | `publico/cuadros.html` |
 | Colores y acabados | `publico/src/motor/materiales.js` |
@@ -244,6 +247,60 @@ dan 1,800 Mb: unos 41 Mb por departamento con todos conectados a la vez.
 - El zoclo técnico del muro entre vecinos (regla 5) es una pieza a diseñar con el carpintero o el proveedor.
 - Los cargadores de auto están calculados con administración de carga (no cargan los 48 al mismo tiempo).
 
+## Guardado: todo mueble de piso a techo
+
+El techo del departamento está a 3.00 m y los muebles se quedaban en 2.00 o 2.40 m. Ese aire de arriba era espacio
+pagado y sin usar. En 88 m² no se puede regalar.
+
+**Reglas** (`publico/src/datos/guardado.js`)
+
+1. **De piso a techo.** Arriba de 2.25 m va el maletero: lo que se usa una vez al año.
+2. **Lo de diario, entre 0.40 y 1.90 m:** a la mano, sin agacharse ni subirse.
+3. **Para colgar, 60 cm de fondo:** el gancho entra derecho y la puerta cierra.
+4. **Ningún mueble estorba** una puerta, un apagador, un contacto ni un registro.
+5. **Herraje triple:** lo que carga, carga con tres apoyos o más. Si fallan dos, el mueble sigue trabajando mientras llega quien lo arregla.
+6. **Luz adentro:** prende sola al abrir (sensor de puerta) y tiene un botón para dejarla apagada.
+
+**Qué cambió**
+
+| Mueble | Antes | Ahora |
+|---|---|---|
+| Clósets de los vestidores | 4 de 40 cm de fondo y 2.40 m, abiertos; dos tapaban la puerta del vestidor | 60 cm de fondo, 3.00 m, con puertas. El principal en L, con rincón para lo largo; el de la multiusos corrido, con zapatera de 33 cm enfrente |
+| Tubo para colgar | 6.2 m, de los que 1.5 m quedaban atravesados en las puertas | 6.7 m útiles, casi todo en doble altura |
+| Tele de la sala | Credenza flotada de 1.40 m | Muro de tele de 2.52 m, del marco de la puerta al ducto: cajones abajo, gabinetes arriba, torre y columna abierta |
+| Tele de las recámaras | Librero de 22 cm de fondo y 2.00 m | Mueble de 45 cm de fondo y 3.00 m: cómoda abajo, gabinetes arriba y torre junto al escritorio |
+| Despensa | 32 cm de fondo y 2.40 m (el horno dibujado no cabía) | 60 cm de fondo y 3.00 m: columna de hornos, entrepaños y cajones hondos |
+| Camas | Base con patas | Base con cinco cajones, y un puente de gabinetes sobre la cabecera (de 2.25 m al techo) |
+| Lavandería | Repisa con canastos | Gabinete sobre la torre hasta el techo, columna de limpieza en el hueco de al lado y gabinete alto con tubo para tender |
+| Baños | Espejo | El espejo es un botiquín de 13 cm; sobre cada WC, un gabinete |
+| Cocina | — | Gabinete sobre el refrigerador. Los gabinetes altos **no** crecieron: están contra el ventanal y taparían la luz que le llega a la sala |
+| Entrada | Consola con espejo, a 24 cm de la puerta | Clóset de entrada en la esquina libre (abrigos, zapatos, maletas, espejo en la puerta) y una repisa de 16 cm bajo el cuadro |
+
+En total, de **11.4 m³ a 23.5 m³** de mueble para guardar (2.1 veces), sin quitarle un metro al departamento.
+La cuenta es volumen bruto de mueble, sin el nicho de la pantalla ni la columna de hornos; la hace `guardado()` con las
+medidas reales, así que cambia sola si cambia un mueble.
+
+**Herraje** (el mínimo es tres; crece con el tamaño)
+
+- Bisagras de cierre suave: 3 por puerta hasta 1.00 m de alto, 4 hasta 1.70 m y 5 en las de piso a 2.25 m.
+- Correderas de extensión total, de tres tramos, para 45 kg.
+- Tubos ovalados de acero con un soporte cada 45 cm o menos, nunca menos de tres.
+- Entrepaños sobre seis pernos metálicos, tres de cada lado.
+- Muebles colgados (puentes y gabinetes): de un riel continuo de acero atornillado a cada 30 cm, no de dos ménsulas.
+
+**Acabados:** cuerpo de contrachapado de 18 mm con cara de melamina clara; frentes de chapa natural con barniz mate
+(roble en vestidores, despensa y lavandería; nogal en los muros de tele y la entrada); jaladeras de barra de bronce
+atornilladas por dentro; zoclo de aluminio remetido, con tira de luz de noche.
+
+**Lo que se movió para que cupiera:** la hoja corrediza de cada vestidor ahora corre por el lado de la recámara; la puerta
+de registro del clima se recorrió 20 cm para quedar en el pasillo libre; dos apagadores, la luz de cortesía de la recámara,
+los contactos del horno y del microondas, uno de la sala, uno de la multiusos y el repetidor de wifi cambiaron de lugar
+para no quedar tapados (los cables se vuelven a trazar solos).
+
+**Por confirmar con un carpintero y un especialista:** el anclaje de los puentes y gabinetes colgados al muro de fachada
+y al muro técnico de los baños; la ventilación de la columna de hornos (el fabricante pide su hueco); y la marca del
+herraje, que debe certificar la carga y los ciclos.
+
 ## El parque elevado: dos miradores
 
 Las caras cortas del edificio dan al amanecer y al atardecer, así que cada mitad del parque es un mirador.
@@ -294,6 +351,8 @@ de arriba: se quedaron, y el parque se acomodó a ellos. Todo está en `PARQUE` 
 - **Baños e instalaciones.** Los baños se reacomodaron contra un muro técnico, se agregaron ductos en medio baño,
   lavandería y cocina, un nivel de cisterna y la planta de agua caliente en la azotea (ver «Instalaciones»).
   Los planos no traen instalaciones; todo esto es propuesta.
+- **Muebles de guardar.** Los planos traen clósets y libreros de media altura. Aquí todos van de piso a techo y cambiaron
+  de lugar los que estorbaban una puerta (ver «Guardado»). Es propuesta.
 - **Electricidad.** Los planos no la traen. El «Cuarto de aseo» del lobby pasó a ser el cuarto eléctrico general; en
   cada piso el cuarto de bicis cede 80 cm de fondo al ducto eléctrico; el patio de transformadores ocupa el jardín del
   costado poniente (se quitaron dos árboles y una banca); un cuadro del lobby privado cambió de muro para dejar libre

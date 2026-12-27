@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { E } from '../datos/edificio.js';
 import { AGUA, CELDAS, calculo, riego } from '../datos/instalaciones.js';
 import { calculo as calculoLuz, MARCAS, BATERIAS, INTERNET, CIRCUITOS, DATOS_DEPTO, internet, autonomia } from '../datos/electricidad.js';
+import { guardado, HERRAJE, ACABADOS } from '../datos/guardado.js';
 import { crearMateriales } from '../motor/materiales.js';
 import { construir, cuartosDe, CUADRANTES } from '../motor/construir.js';
 import { construirEntorno } from '../motor/entorno.js';
@@ -25,6 +26,8 @@ const estado = {
   capas: { fachada: true, muebles: true, instalaciones: false, cables: false, vegetacion: true, entorno: true, etiquetas: true, cotas: false },
   rayos: false,           // rayos X: false · 'agua' · 'luz'. El edificio se vuelve cristal y queda a la vista un solo tema: las tuberías o los cables
   hora: 10.5,
+  abrir: false,           // muebles abiertos: se ven las bisagras, los cajones y lo que cabe adentro
+  luzMueble: true,        // la luz interior prende al abrir; con esto en false se queda apagada
 };
 
 // ── Render ───────────────────────────────────────────────────────────────────
@@ -133,6 +136,10 @@ const pedir = (conSombra = false) => { sucio = true; if (conSombra) sombras = tr
 
 function yNivel(n) { return n.y0 + (n.indice - iLobby) * estado.separar; }
 
+// Los frentes de los muebles se dibujan dos veces, cerrados y abiertos; la luz interior solo existe con el mueble abierto
+// Solo se abren los del nivel activo: los demás pisos no se ven por dentro y no vale la pena dibujarlos abiertos.
+const FRENTES = { puertas: ab => !ab, abierto: ab => ab, luzMueble: ab => ab && estado.luzMueble };
+
 function aplicar() {
   const act = estado.nivel ? porId[estado.nivel] : null;
   const hayCorte = Object.values(estado.cortes).some(c => c.on);
@@ -144,7 +151,8 @@ function aplicar() {
       const capa = o.userData.capa, k = capa === 'equipos' ? 'muebles' : capa;         // los equipos se apagan con los muebles
       if (o.userData.tapa) { o.visible = hayCorte && !estado.rayos; continue; }
       const cuerpo = capa === 'estructura' || capa === 'pisos', fantasma = estado.rayos && cuerpo;
-      o.visible = estado.rayos ? cuerpo || capa === 'equipos' || (estado.rayos === 'agua' ? capa === 'instalaciones' || capa === 'agua' : capa === 'cables' || capa === 'luces') : k in estado.capas ? estado.capas[k] : true;
+      o.visible = estado.rayos ? cuerpo || capa === 'equipos' || (estado.rayos === 'agua' ? capa === 'instalaciones' || capa === 'agua' : capa === 'cables' || capa === 'luces')
+        : capa in FRENTES ? estado.capas.muebles && FRENTES[capa](estado.abrir && n === act) : k in estado.capas ? estado.capas[k] : true;
       o.material = fantasma ? mats._fantasma : o.userData.mat;
       o.castShadow = !fantasma && o.userData.sombra;
     }
@@ -152,8 +160,9 @@ function aplicar() {
   mats._fantasma.opacity = estado.rayos && estado.solo && act ? 0.19 : 0.085;      // un nivel solo: sus muros se marcan más, como en un plano
   const c = estado.cortes;
   planos[0].constant = c.alto.on ? c.alto.v : LEJOS;
-  planos[1].constant = c.x.on ? c.x.v : LEJOS;
-  planos[2].constant = c.z.on ? c.z.v : LEJOS;
+  // x y z cortan lo de más allá; con `inv` cortan lo de más acá (lo usan las vistas de guardado, para ver un mueble de frente)
+  planos[1].normal.x = c.x.on && c.x.inv ? 1 : -1; planos[1].constant = c.x.on ? (c.x.inv ? -c.x.v : c.x.v) : LEJOS;
+  planos[2].normal.z = c.z.on && c.z.inv ? 1 : -1; planos[2].constant = c.z.on ? (c.z.inv ? -c.z.v : c.z.v) : LEJOS;
   terreno.visible = !(estado.rayos || estado.separar > 0 || (act && act.y0 < 0));
   for (const o of entorno.children) o.visible = estado.capas.entorno && (o.userData.capa !== 'vegetacion' || estado.capas.vegetacion);
   marca.visible = false;
@@ -173,6 +182,7 @@ const BRILLO = {
   madera: ['#D89A5E', 0.11], piedra: ['#F3D2A8', 0.10], plafonMadera: ['#E0A060', 0.24], agua: ['#35C9E0', 0.75], espejoAgua: ['#1F8FA6', 0.45],
 };
 for (const [k, [c]] of Object.entries(BRILLO)) mats[k].emissive.set(c);
+mats.haloMueble.opacity = 0.40; mats.haloMueble.visible = true;          // la luz de un mueble abierto no depende de la hora
 const HALO = { haloCalido: 0.20, haloNeutro: 0.22, haloAgua: 0.50, haloTele: 0.20, haloFachada: 0.52, haloCalle: 0.46 };
 const tinta = new THREE.Color(), tinta2 = new THREE.Color();
 const SOL_BAJO = new THREE.Color('#FF8A3D'), SOL_ALTO = new THREE.Color('#FFF6EA'), LUNA = new THREE.Color('#9DB4E8');
@@ -258,6 +268,8 @@ const VISTAS = {
     estado.nivel = null; estado.cortes.x.on = true; estado.cortes.x.v = 0.6; aplicar();
     encuadrar([1, 0.05, 0.12], cajaEdificio(true));
   },
+  // Guardado: el departamento con todos los muebles abiertos
+  guardado: () => verGuardado(),
   // Rayos X: el edificio entero, de la cisterna a la azotea, con un solo tema a la vista
   agua: () => rayosX('agua'),
   luz: () => rayosX('luz'),
@@ -271,6 +283,63 @@ const VISTAS = {
     fichaAcustica();
   },
 };
+
+// ── Guardado ─────────────────────────────────────────────────────────────────
+// Cada renglón de la ficha lleva a su mueble en el departamento A, visto de frente. Como los muebles llegan al techo,
+// desde arriba solo se les ve la tapa: por eso cada vista corta lo que estorba entre la cámara y el mueble.
+//   [zona de la planta, desde dónde se mira, corte en x, corte en y]  ·  corte: [coordenada de planta, true = se conserva lo de más allá]
+const ZONAS_GUARDADO = {
+  'Clósets de los vestidores': ['60 cm de fondo, con puertas. Doble tubo, cajones, zapatera y maletero', [
+    [[0.65, 4.45, 2.29, 6.02], [0.62, 0.50, -0.78], [2.28], [4.46, true]],              // vestidor principal
+    [[0.65, 6.12, 2.29, 7.69], [0.62, 0.50, 0.78], [2.28], [7.68]]]],                   // vestidor de la multiusos
+  'Muros de tele: sala y recámaras': ['Cajones abajo, gabinetes arriba y torres a los lados', [
+    [[4.50, 4.40, 6.60, 7.10], [1, 0.42, 0.10], [6.60]],
+    [[2.60, 1.20, 4.39, 4.30], [-1, 0.42, 0.10], [2.60, true]],
+    [[2.60, 7.80, 4.39, 10.90], [-1, 0.42, -0.10], [2.60, true]]]],
+  'Despensa': ['Horno y microondas empotrados, entrepaños y cajones hondos', [[[4.50, 1.30, 6.10, 4.00], [1, 0.42, -0.12], [6.10]]]],
+  'Cocina': ['Se suma el gabinete sobre el refrigerador', [[[5.60, 1.20, 8.30, 2.85], [0.12, 0.45, 1], null, [2.85]]]],
+  'Lavandería': ['Gabinete sobre la torre, columna de limpieza y tubo para tender', [[[6.82, 8.14, 8.35, 9.14], [-1, 0.48, 0.22], [6.83, true]]]],
+  'Burós, lavabos y gabinetes de baño': ['El espejo es un botiquín; sobre cada WC, un gabinete', [[[2.40, 4.45, 3.62, 5.92], [0.18, 0.48, -1], null, [4.46, true]]]],
+  'Cajones bajo las camas': ['La base de la cama ya no es aire: son cinco cajones', [[[0.65, 1.20, 3.48, 4.30], [1, 0.50, 0.38], [3.48]]]],
+  'Puentes sobre las camas': ['Gabinetes sobre la cabecera, de 2.25 m al techo', [[[0.65, 1.20, 3.48, 4.30], [1, 0.36, 0.20], [3.48]]]],
+  'Clóset de entrada': ['Abrigos, zapatos y maletas; espejo de cuerpo entero en la puerta', [[[5.98, 9.34, 7.37, 10.94], [-1, 0.50, 0.18], [5.98, true]]]],
+};
+let guardadoEn = [null, 0];
+// Al salir de las vistas de guardado se quitan sus cortes y se cierran los muebles
+function salirGuardado() {
+  if (!guardadoEn[0]) return;
+  guardadoEn = [null, 0];
+  const c = estado.cortes; c.x.on = c.z.on = c.x.inv = c.z.inv = false; estado.abrir = false;
+  aplicar();
+}
+function verGuardado(zona = 'Clósets de los vestidores', otra = false) {
+  salirRayos();
+  const vistas = ZONAS_GUARDADO[zona][1], i = otra && guardadoEn[0] === zona ? (guardadoEn[1] + 1) % vistas.length : 0;   // otro clic en el mismo renglón: el siguiente mueble
+  const [caja, dir, cx, cy] = vistas[i], c = estado.cortes;
+  guardadoEn = [zona, i];
+  estado.nivel = 'P6'; estado.solo = false; estado.separar = 0; estado.abrir = true; estado.capas.muebles = true;
+  c.alto.on = false;
+  c.x.on = !!cx; if (cx) { c.x.v = cx[0] - P.cx; c.x.inv = !!cx[1]; }
+  c.z.on = !!cy; if (cy) { c.z.v = cy[0] - P.cy; c.z.inv = !!cy[1]; }
+  aplicar();
+  const marco = cajaNivel(porId.P6, caja), chico = lienzo.clientWidth < 700;
+  if (chico) marco.min.y -= 3.4;                             // en teléfono la ficha tapa media pantalla: el mueble sube a la mitad de arriba
+  encuadrar(dir, marco, chico ? 1.04 : 1.0);
+  fichaGuardado(zona);
+}
+function fichaGuardado(zona) {
+  const g = guardado('A'), el = $('#ficha'), n = v => v.toFixed(1);
+  el.innerHTML = `<span class="sobre">Guardado · de piso a techo</span><h3>${n(g.veces)} veces más lugar para guardar.</h3><ul class="acustica zonas">`
+    + g.filas.map(([k, v]) => `<li data-zona="${k}"${k === zona ? ' class="activa"' : ''}><i></i><span><b>${k}</b>${(ZONAS_GUARDADO[k] || [''])[0]}</span><em>${n(v)} m³</em></li>`).join('')
+    + `</ul><p class="nota">Antes <b>${n(g.antes.m3)} m³</b>, ahora <b>${n(g.m3)} m³</b>, sin quitarle un metro al departamento: el techo está a ${g.techo.toFixed(2)} m y los muebles se quedaban en 2.00 o 2.40. `
+    + `Para colgar hay <b>${n(g.tubo)} m</b> de tubo a 60 cm de fondo (antes ${n(g.antes.tuboUtil)} m sin estorbar las puertas), y <b>${g.cajones} cajones</b>.</p>`
+    + `<p class="nota"><b>Herraje triple.</b> Tres bisagras o más por puerta (${HERRAJE.bisagras(2.2)} en las altas), tubos con tres soportes o más y correderas para 45 kg: si fallan dos, el mueble sigue trabajando.</p>`
+    + `<div class="pareja"><button data-abrir>${estado.abrir ? 'Cerrar muebles' : 'Abrir muebles'}</button><button data-luz-mueble>${estado.luzMueble ? 'Apagar luz interior' : 'Prender luz interior'}</button></div>`;
+  el.querySelectorAll('[data-zona]').forEach(li => li.addEventListener('click', () => verGuardado(li.dataset.zona, true)));
+  el.querySelector('[data-abrir]').addEventListener('click', () => { estado.abrir = !estado.abrir; aplicar(); fichaGuardado(zona); });
+  el.querySelector('[data-luz-mueble]').addEventListener('click', () => { estado.luzMueble = !estado.luzMueble; if (estado.luzMueble) estado.abrir = true; aplicar(); fichaGuardado(zona); });
+  el.hidden = false; fichaNivel = null;
+}
 
 // Rayos X: lo que normalmente va escondido en muros, plafones y sótanos. Dos planos: el del agua y el de la electricidad.
 function rayosX(modo) {
@@ -707,22 +776,25 @@ for (const n of [...niveles].reverse()) {
   const b = document.createElement('button');
   b.dataset.nivel = n.id; b.className = 'fila ' + n.tipo;
   b.innerHTML = `<span class="num">${n.etiqueta}</span><span class="txt"><b>${n.nombre}</b><i>${n.nota || ''}</i></span>`;
-  b.addEventListener('click', () => verNivel(n.id));
+  b.addEventListener('click', () => { salirGuardado(); verNivel(n.id); });
   lista.append(b);
 }
 document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => {
   const v = b.dataset.vista, esRayos = v === 'agua' || v === 'luz', salio = !esRayos && salirRayos();
-  if (v === 'edificio') { estado.nivel = null; estado.solo = false; for (const c of Object.values(estado.cortes)) c.on = false; estado.separar = 0; aplicar(); }
+  if (v !== 'guardado') salirGuardado();
+  if (v === 'edificio') { estado.nivel = null; estado.solo = false; estado.abrir = false; for (const c of Object.values(estado.cortes)) c.on = false; estado.separar = 0; aplicar(); }
   else if (salio) { estado.solo = false; aplicar(); }
-  if (v !== 'acustica' && !esRayos) ficha(null);
+  if (v !== 'acustica' && v !== 'guardado' && !esRayos) ficha(null);
   VISTAS[b.dataset.vista]();
 }));
-document.querySelectorAll('[data-maquina]').forEach(b => b.addEventListener('click', () => verMaquinas(b.dataset.maquina)));
+document.querySelectorAll('[data-maquina]').forEach(b => b.addEventListener('click', () => { salirGuardado(); verMaquinas(b.dataset.maquina); }));
 document.querySelectorAll('[data-capa]').forEach(c => c.addEventListener('change', () => { estado.capas[c.dataset.capa] = c.checked; aplicar(); }));
+$('#abrir-muebles').addEventListener('change', e => { estado.abrir = e.target.checked; if (estado.abrir && !estado.nivel) return VISTAS.guardado(); aplicar(); });
+$('#luz-mueble').addEventListener('change', e => { estado.luzMueble = e.target.checked; aplicar(); });
 document.querySelectorAll('[data-corte]').forEach(c => {
   const k = c.dataset.corte, r = $(`[data-corte-v="${k}"]`);
-  c.addEventListener('change', () => { estado.cortes[k].on = c.checked; aplicar(); });
-  r.addEventListener('input', () => { estado.cortes[k].v = +r.value; estado.cortes[k].on = true; aplicar(); });
+  c.addEventListener('change', () => { estado.cortes[k].on = c.checked; estado.cortes[k].inv = false; aplicar(); });
+  r.addEventListener('input', () => { estado.cortes[k].v = +r.value; estado.cortes[k].on = true; estado.cortes[k].inv = false; aplicar(); });
 });
 $('#solo').addEventListener('change', e => { estado.solo = e.target.checked; aplicar(); });
 $('#separar').addEventListener('input', e => { estado.separar = +e.target.value; aplicar(); });
@@ -749,6 +821,8 @@ function pintarPanel() {
     $(`[data-corte-t="${k}"]`).textContent = estado.cortes[k].on ? estado.cortes[k].v.toFixed(1) + ' m' : '—';
   }
   $('#solo').checked = estado.solo;
+  $('#abrir-muebles').checked = estado.abrir; $('#luz-mueble').checked = estado.luzMueble; $('#luz-mueble').disabled = !estado.abrir;
+  $('[data-capa="muebles"]').checked = estado.capas.muebles;
   $('#separar').value = estado.separar; $('#separar-t').textContent = estado.separar ? estado.separar.toFixed(1) + ' m' : '—';
   const hh = Math.floor(estado.hora), mm = Math.round((estado.hora - hh) * 60);
   $('#hora-t').textContent = (hh % 24) + ':' + String(mm).padStart(2, '0');
@@ -798,4 +872,4 @@ requestAnimationFrame(ciclo);
 document.body.classList.add('listo');
 
 // Para inspeccionar y modificar en vivo desde la consola
-window.SL01 = { E, estado, niveles, aplicar, ponerSol, VISTAS, verNivel, verMaquinas, armarPlano, encuadrar, cajaNivel, porId, escena, camara, control, renderer, mats, entorno, boveda, pedir };
+window.SL01 = { verGuardado, E, estado, niveles, aplicar, ponerSol, VISTAS, verNivel, verMaquinas, armarPlano, encuadrar, cajaNivel, porId, escena, camara, control, renderer, mats, entorno, boveda, pedir };

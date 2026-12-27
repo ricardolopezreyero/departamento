@@ -10,11 +10,159 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { HALO, galeria, escena } from './lote.js';
+import { MUEBLE, HERRAJE, modulosCloset } from '../datos/guardado.js';
 
 const patas = (p, mat, L, D, h, g = 0.04, m = 0.04) => {
   for (const [u, v] of [[m, m], [L - m - g, m], [m, D - m - g], [L - m - g, D - m - g]]) p.c(mat, u, v, u + g, v + g, 0, h);
 };
 const techo = ctx => (ctx && ctx.techo) || 3.0;
+
+
+// ── Guardado ────────────────────────────────────────────────────────────────
+// Todo mueble de guardar se arma con estas cuatro piezas. El frente se dibuja dos veces: cerrado (capa `puertas`)
+// y abierto (capa `abierto`, con las bisagras y lo de adentro a la vista). La luz interior va en `luzMueble`:
+// prende al abrir y tiene su propio botón.
+const G = MUEBLE.tablero, ZO = MUEBLE.zoclo, MA = MUEBLE.maletero, TOPE = MUEBLE.tope;
+
+// Puertas con bisagras, de u0 a u1 y de z0 a z1. Nunca menos de tres bisagras por hoja.
+function hojas(p, u0, u1, D, z0, z1, mat, n = u1 - u0 > 0.42 ? 2 : 1) {
+  const w = (u1 - u0) / n, c = p.capa('puertas'), a = p.capa('abierto'), alto = z1 - z0, nb = HERRAJE.bisagras(alto);
+  for (let i = 0; i < n; i++) {
+    const a0 = u0 + i * w, a1 = a0 + w, izq = n === 2 ? i === 0 : true;                  // de qué lado cuelga
+    c.c(mat, a0 + 0.002, D - 0.02, a1 - 0.002, D, z0 + 0.002, z1 - 0.002);
+    const uj = izq ? a1 - 0.035 : a0 + 0.02;                                             // jaladera, a la altura de la mano
+    const zj = z0 >= 1.9 ? [z0 + 0.03, z0 + 0.19] : z1 <= 1.0 ? [z1 - 0.19, z1 - 0.03] : [Math.max(z0 + 0.10, 0.95), Math.min(z1 - 0.10, 1.25)];
+    c.c('marco', uj, D, uj + 0.015, D + 0.022, zj[0], zj[1]);
+    const ub = izq ? a0 : a1 - 0.02;                                                     // la hoja, abierta a 90°
+    a.c(mat, ub, D, ub + 0.02, D + w - 0.004, z0 + 0.002, z1 - 0.002);
+    for (let k = 0; k < nb; k++) {
+      const z = z0 + 0.09 + k * (alto - 0.18) / (nb - 1);
+      a.c('inox', izq ? a0 + 0.02 : a1 - 0.055, D - 0.05, izq ? a0 + 0.055 : a1 - 0.02, D + 0.012, z - 0.028, z + 0.028);
+    }
+  }
+}
+// Cajones apilados. Abiertos, uno sale completo: correderas de tres tramos.
+function cajones(p, u0, u1, D, z0, z1, mat, n, saca = 1) {
+  const h = (z1 - z0) / n, c = p.capa('puertas'), a = p.capa('abierto'), m = (u0 + u1) / 2;
+  for (let i = 0; i < n; i++) {
+    const za = z0 + i * h + 0.002, zb = z0 + (i + 1) * h - 0.002, f = i === saca ? Math.min(0.40, D - 0.06) : 0;
+    c.c(mat, u0 + 0.002, D - 0.02, u1 - 0.002, D, za, zb);
+    c.c('marco', m - 0.08, D, m + 0.08, D + 0.016, zb - 0.05, zb - 0.035);
+    a.c(mat, u0 + 0.002, D - 0.02 + f, u1 - 0.002, D + f, za, zb);
+    a.c('marco', m - 0.08, D + f, m + 0.08, D + f + 0.016, zb - 0.05, zb - 0.035);
+    if (!f) continue;
+    a.c('blanco', u0 + 0.035, 0.05 + f, u1 - 0.035, D - 0.02 + f, za + 0.02, zb - 0.04);
+    a.c(COLORES_ROPA[(i + n) % 6], u0 + 0.05, 0.08 + f, m - 0.01, D - 0.05 + f, zb - 0.04, zb - 0.025);
+    a.c(COLORES_ROPA[(i + n + 2) % 6], m + 0.01, 0.08 + f, u1 - 0.05, D - 0.05 + f, zb - 0.04, zb - 0.02);
+    for (const u of [u0 + G + 0.002, u1 - G - 0.014]) a.c('inox', u, 0.05, u + 0.012, D - 0.03 + f, za + 0.05, za + 0.085);
+  }
+}
+// Lo de adentro de un módulo. `q` es la pluma de la capa donde va: `abierto` si tiene puertas, `muebles` si es un nicho.
+function dentro(q, u0, u1, D, z0, z1, tipo, k = 0) {
+  const a = u0 + G, b = u1 - G, f = D - 0.035, w = b - a, alto = z1 - z0;
+  const repisa = z => q.c('blanco', a, G, b, f, z, z + G);
+  const tubo = z => {
+    q.c('inox', a, f / 2 - 0.012, b, f / 2 + 0.012, z - 0.014, z + 0.014);
+    const n = HERRAJE.soportes(w);
+    for (let i = 0; i < n; i++) { const u = a + 0.01 + i * (w - 0.04) / (n - 1); q.c('marco', u, f / 2 - 0.018, u + 0.02, f / 2 + 0.018, z + 0.014, z + 0.07); }
+  };
+  const ropa = (z, largo) => { for (let i = 0, u = a + 0.035; u < b - 0.07; i++, u += 0.075) q.c(COLORES_ROPA[(i * 5 + k) % 6], u, 0.05, u + 0.05, f - 0.02, z - largo - ((i * 37 + k) % 4) * 0.05, z - 0.03); };
+  if (tipo === 'doble') {                                            // dos tubos: camisas arriba, pantalones abajo
+    const zm = z0 + alto / 2;
+    repisa(zm + 0.07); tubo(z1 - 0.14); ropa(z1 - 0.14, 0.62); tubo(zm - 0.10); ropa(zm - 0.10, 0.64);
+  } else if (tipo === 'corto') {                                     // un tubo sobre la cajonera: sacos y camisas
+    tubo(z1 - 0.14); ropa(z1 - 0.14, 0.80);
+  } else if (tipo === 'abrigos') {                                   // poco fondo: los ganchos cuelgan de frente, en un riel que sale
+    q.c('inox', (a + b) / 2 - 0.012, 0.04, (a + b) / 2 + 0.012, f - 0.02, z1 - 0.10, z1 - 0.076);
+    for (let i = 0; i < 4; i++) q.c(['negro', 'telaTerra', 'telaGris', 'telaAzul'][(i + k) % 4], a + 0.06, 0.06 + i * 0.075, b - 0.06, 0.11 + i * 0.075, z1 - 1.10 - (i % 2) * 0.12, z1 - 0.12);
+    for (let j = 0; j < 3; j++) {
+      const z = z0 + j * 0.20; if (j) repisa(z - G);
+      for (let i = 0; i * 0.26 + 0.24 < w; i++) q.c((i + j + k) % 2 ? 'nogal' : 'negro', a + 0.03 + i * 0.26, 0.05, a + 0.23 + i * 0.26, f - 0.02, z, z + 0.10);
+    }
+    repisa(z0 + 0.60 - G);
+  } else if (tipo === 'largo') {
+    tubo(z1 - 0.08); ropa(z1 - 0.08, 1.20);
+    for (const z of [z0 + 0.20, z0 + 0.40]) repisa(z);
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) q.c((i + j + k) % 2 ? 'nogal' : 'negro', a + 0.03 + i * w / 2, 0.08, a + w / 2 - 0.03 + i * w / 2, f - 0.06, z0 + j * 0.20 + (j ? G : 0), z0 + j * 0.20 + (j ? G : 0) + 0.10);
+  } else if (tipo === 'zapatos') {
+    for (let z = z0 + 0.20, j = 0; z < z1 - 0.12; z += 0.21, j++) {
+      repisa(z);
+      for (let i = 0; i * 0.26 + 0.24 < w; i++) q.c((i + j + k) % 3 ? ((i + j) % 2 ? 'nogal' : 'negro') : 'blanco', a + 0.03 + i * 0.26, 0.05, a + 0.23 + i * 0.26, f - 0.02, z + G, z + G + 0.10);
+    }
+  } else if (tipo === 'cajas') {
+    const n = w > 0.75 ? 2 : 1;
+    for (let i = 0; i < n; i++) q.c(['tela', 'roble', 'telaGris', 'telaAzul'][(i + k) % 4], a + 0.03 + i * w / n, 0.06, a + w / n - 0.03 + i * w / n, f - 0.04, z0, z0 + Math.min(alto - 0.10, 0.34 + ((k + i) % 3) * 0.08));
+  } else if (tipo === 'limpieza') {
+    repisa(z1 - 0.45);
+    q.cil('inox', a + 0.07, f * 0.45, 0.012, z0, z0 + 1.35, 6); q.c('telaAzul', a + 0.02, f * 0.45 - 0.04, a + 0.12, f * 0.45 + 0.04, z0, z0 + 0.10);     // escoba
+    q.cil('marco', b - 0.07, f * 0.45, 0.012, z0, z0 + 1.25, 6); q.c('tela', b - 0.13, f * 0.45 - 0.05, b - 0.01, f * 0.45 + 0.05, z0, z0 + 0.06);        // trapeador
+    q.cil('telaAzul', (a + b) / 2, f * 0.55, 0.09, z0, z0 + 0.24, 10, 0.11);                                                                              // cubeta
+    q.c('blanco', a + 0.03, 0.05, b - 0.03, f - 0.03, z1 - 0.45 + G, z1 - 0.25);
+  } else {
+    // entrepaños: ropa doblada, despensa, libros o blancos
+    const paso = tipo === 'libros' ? 0.34 : tipo === 'despensa' ? 0.30 : 0.36, n = Math.max(1, Math.round(alto / paso));
+    for (let j = 0; j < n; j++) {
+      const z = z0 + j * alto / n + (j ? G : 0);
+      if (j) repisa(z - G);
+      if (tipo === 'libros') {
+        for (let i = 0, u = a + 0.02; u < b - 0.09; i++) { const t = (j * 7 + i * 3 + k) % 11, e = 0.04 + (t % 4) * 0.012; if (t === 5) { u += 0.07; continue; } q.c(LOMOS[t % 8], u, 0.05, u + e, f - 0.03, z, z + 0.19 + (t % 3) * 0.035); u += e + 0.004; }
+      } else if (tipo === 'despensa') {
+        for (let i = 0, u = a + 0.03; u < b - 0.10; i++, u += 0.105) {
+          const t = (i + j * 2 + k) % 6;
+          if (t % 2) q.cil(COLORES_PRODUCTO[t], u + 0.045, f / 2, 0.04, z, z + 0.14 + (t % 3) * 0.03, 8); else q.c(COLORES_PRODUCTO[t], u, 0.07, u + 0.085, f - 0.05, z, z + 0.16 + (t % 3) * 0.03);
+        }
+      } else {
+        const col = tipo === 'blancos' ? ['blanco', 'tela', 'telaGris'] : COLORES_ROPA, m = w > 0.60 ? 2 : 1;
+        for (let i = 0; i < m; i++) q.c(col[(i + j + k) % col.length], a + 0.03 + i * w / m, 0.06, a + w / m - 0.03 + i * w / m, f - 0.04, z, z + Math.min(alto / n - 0.09, 0.10 + ((i + j * 2 + k) % 3) * 0.05));
+      }
+    }
+  }
+}
+// Luz interior: una tira arriba y otra vertical junto a las bisagras, y su resplandor sobre el respaldo
+function led(p, u0, u1, D, z0, z1) {
+  const q = p.capa('luzMueble'), a = u0 + G, b = u1 - G, f = D - 0.035;
+  q.c('ledMueble', a, f - 0.014, b, f, z1 - 0.016, z1 - 0.004);
+  q.c('ledMueble', a, f - 0.014, a + 0.012, f, z0 + 0.04, z1 - 0.02);
+  q.lam('haloMueble', [a, G + 0.004, z0], [b - a, 0, 0], [0, 0, z1 - z0], HALO.charco);
+}
+// Cuerpo hueco de un mueble: respaldo, costados, piso y tapa
+function cuerpo(p, u0, u1, D, z0, z1, mat) {
+  p.c('blanco', u0, 0, u1, G, z0, z1);
+  p.c(mat, u0, 0, u0 + G, D - 0.02, z0, z1); p.c(mat, u1 - G, 0, u1, D - 0.02, z0, z1);
+  p.c('blanco', u0 + G, G, u1 - G, D - 0.02, z0, z0 + G); p.c(mat, u0, 0, u1, D - 0.02, z1 - G, z1);
+}
+// Casco de un mueble de piso a techo: zoclo, cuerpo y el entrepaño del maletero
+function casco(p, L, D, mat) {
+  p.c('negro', 0, 0.03, L, D - 0.07, 0, ZO);
+  cuerpo(p, 0, L, D, ZO, TOPE, mat);
+  p.c('blanco', G, G, L - G, D - 0.02, MA - G, MA);
+  p.capa('luces').c('luz', 0.04, D - 0.085, L - 0.04, D - 0.07, ZO - 0.022, ZO - 0.008);                 // tira en el zoclo: luz de noche
+  p.charco('haloCalido', L / 2, D + 0.10, 0.03, L / 2 + 0.10, 0.32);
+}
+// Un módulo con puertas de z0 a z1 y lo que lleve dentro
+function modulo(p, a, b, D, z0, z1, mat, tipo, k, luz = true) {
+  hojas(p, a, b, D, z0, z1, mat); dentro(p.capa('abierto'), a, b, D, z0, z1 - G, tipo, k);
+  if (luz) led(p, a, b, D, z0, z1 - G);
+}
+// Una corrida de módulos de piso a techo. Cada módulo lleva lo que diga `plan`, y arriba su maletero.
+function corrida(p, L, D, m, mat, planBase) {
+  const ciego = m.ciego || 0, { n, w, plan } = modulosCloset({ ...m, plan: m.plan || planBase }, L), ab = p.capa('abierto');
+  casco(p, L, D, mat);
+  for (let i = 0; i < n; i++) {
+    const a = i * w, b = a + w, t = plan[i];
+    if (i) p.c('blanco', a - G / 2, G, a + G / 2, D - 0.02, ZO, TOPE);
+    if (t === 'cajones' || t === 'comoda') {                         // cajonera abajo; arriba, un tubo o entrepaños
+      cajones(p, a, b, D, ZO + G, 0.92, mat, 4, 2); p.c('blanco', a + G, G, b - G, D - 0.02, 0.92 - G, 0.92);
+      modulo(p, a, b, D, 0.92, MA, mat, t === 'cajones' ? 'corto' : 'repisas', i);
+    } else modulo(p, a, b, D, ZO + G, MA, mat, t, i);
+    modulo(p, a, b, D, MA, TOPE, mat, 'cajas', i, false);
+    if (m.espejo && i === 0) p.capa('puertas').c('espejo', a + 0.03, D, a + w / (w > 0.42 ? 2 : 1) - 0.05, D + 0.004, 0.30, 2.05);   // espejo de cuerpo entero en la puerta
+  }
+  if (ciego) {                                                       // rincón: no tiene puerta propia; se alcanza desde el módulo de al lado
+    p.c('blanco', L - ciego - G / 2, G, L - ciego + G / 2, D - 0.02, MA, TOPE);
+    dentro(ab, L - ciego, L, D, ZO + G, MA - G, 'largo', 3); dentro(ab, L - ciego, L, D, MA, TOPE - G, 'cajas', 2);
+  }
+}
 
 // Silla. giro: 0 mira a −v, 1 mira a +v, 2 mira a −u, 3 mira a +u
 function silla(p, u, v, mat = 'telaGris', giro = 0) {
@@ -76,8 +224,14 @@ export const PIEZAS = {
   cama(p, L, D, m) {
     p.c('nogal', -0.10, 0, L + 0.10, 0.05, 0, 1.18);                 // cabecera de madera
     p.c('tela', 0.03, 0.05, L - 0.03, 0.12, 0.44, 1.08);             // respaldo tapizado
-    p.c('nogal', 0.02, 0.10, L - 0.02, D, 0.10, 0.28);               // base
-    patas(p, 'negro', L, D, 0.10, 0.05, 0.06);
+    p.c('negro', 0.06, 0.14, L - 0.06, D - 0.04, 0, 0.05);           // zoclo remetido
+    p.c('nogal', 0.02, 0.10, L - 0.02, D, 0.05, 0.28);               // base con cajones: lo que antes era aire bajo la cama
+    for (const [u, du] of [[0.02, -0.014], [L - 0.02, 0.014]]) for (let i = 0; i < 2; i++) {
+      const v0 = 0.45 + i * (D - 0.50) / 2, v1 = v0 + (D - 0.50) / 2 - 0.02;
+      p.c('negro', Math.min(u, u + du * 0.3), v0 - 0.012, Math.max(u, u + du * 0.3), v0 - 0.008, 0.06, 0.27);
+      p.c('marco', Math.min(u, u + du), (v0 + v1) / 2 - 0.09, Math.max(u, u + du), (v0 + v1) / 2 + 0.09, 0.20, 0.215);
+    }
+    p.c('marco', L / 2 - 0.10, D, L / 2 + 0.10, D + 0.014, 0.20, 0.215);                     // y uno más a los pies
     p.c('blanco', 0.04, 0.12, L - 0.04, D - 0.02, 0.28, 0.50);       // colchón
     p.c('blanco', 0.03, 0.50, L - 0.03, D - 0.01, 0.49, 0.555);      // sábana doblada
     p.c('tela', 0.005, D * 0.40, L - 0.005, D + 0.005, 0.30, 0.575); // edredón que cae a los lados
@@ -147,22 +301,35 @@ export const PIEZAS = {
     p.capa('luces').c('luz', 0.04, D - 0.03, L - 0.04, D - 0.015, 1.955, 1.97);           // tira de LED bajo la repisa alta
     p.banio('haloCalido', [0.04, D - 0.01], [L - 0.04, D - 0.01], 1.95, 1.25);
   },
-  closet(p, L, D) {
-    p.c('blanco', 0, 0, L, 0.02, 0, 2.4);
-    for (const u of [0, L / 2 - 0.01, L - 0.02]) p.c('blanco', u, 0, u + 0.02, D, 0, 2.4);
-    for (const z of [0.0, 0.42, 1.95, 2.38]) p.c('blanco', 0, 0, L, D, z, z + 0.02);
-    p.c('inox', 0.02, D / 2 - 0.01, L - 0.02, D / 2 + 0.01, 1.82, 1.84);
-    p.capa('luces').c('luz', 0.03, D - 0.03, L - 0.03, D - 0.015, 1.935, 1.95);              // tira de LED sobre la ropa
-    p.banio('haloCalido', [0.03, 0.022], [L - 0.03, 0.022], 1.94, 0.6);
-    const n = Math.floor((L - 0.1) / 0.15);
+  // Clóset de piso a techo, con puertas. `plan` dice qué lleva cada módulo: doble · largo · cajones · comoda · zapatos · repisas · abrigos · limpieza.
+  // `ciego`: tramo del final que queda detrás de otro clóset (el rincón de una L); se alcanza desde el módulo de al lado.
+  closet(p, L, D, m) { corrida(p, L, D, m, m.mat || 'roble', ['doble', 'cajones', 'largo']); },
+  // Torre suelta: un clóset de un solo uso (limpieza, blancos, abrigos)
+  torre(p, L, D, m) { corrida(p, L, D, m, m.mat || 'roble', ['repisas']); },
+  // Puente: gabinetes colgados sobre la cabecera, del maletero al techo. Abajo llevan la luz de lectura.
+  puente(p, L, D, m) {
+    const mat = m.mat || 'nogal', n = Math.max(1, Math.round(L / 0.68)), w = L / n;
+    cuerpo(p, 0, L, D, MA, TOPE, mat);
     for (let i = 0; i < n; i++) {
-      if (i % 7 === 6) continue;
-      const u = 0.05 + i * 0.15, largo = 0.75 + ((i * 37) % 5) * 0.09;
-      p.c(COLORES_ROPA[(i * 5) % 6], u, 0.06, u + 0.10, D - 0.04, 1.80 - largo, 1.80);
+      if (i) p.c('blanco', i * w - G / 2, G, i * w + G / 2, D - 0.02, MA, TOPE);
+      modulo(p, i * w, (i + 1) * w, D, MA, TOPE, mat, i % 2 ? 'cajas' : 'blancos', i, false);
     }
-    for (let i = 0; i < 3; i++) p.c(COLORES_ROPA[(i + 2) % 6], 0.10 + i * (L / 3.3), 0.06, 0.10 + i * (L / 3.3) + 0.32, D - 0.06, 0.44, 0.58);
-    for (let i = 0; i < 4; i++) p.c(i % 2 ? 'nogal' : 'negro', 0.08 + i * 0.30, 0.08, 0.30 + i * 0.30, D - 0.06, 0.02, 0.12);   // zapatos
-    for (let i = 0; i < 3; i++) p.c(['tela', 'roble', 'telaGris'][i], 0.08 + i * (L / 3.2), 0.06, 0.08 + i * (L / 3.2) + 0.36, D - 0.06, 1.97, 2.20);   // cajas
+    p.c('inox', 0, 0, L, 0.012, MA - 0.05, MA + 0.02);                                       // riel continuo de acero: de ahí cuelga
+    p.capa('luces').c('luz', 0.04, D - 0.05, L - 0.04, D - 0.035, MA - 0.012, MA);
+  },
+  // Gabinete de pared, de z0 a z1. Con `barra`, lleva abajo un tubo para tender camisas.
+  gabinete(p, L, D, m) {
+    const mat = m.mat || 'roble', z0 = m.z0 || 1.40, z1 = m.z1 || MA, n = Math.max(1, Math.round(L / 0.50)), w = L / n;
+    cuerpo(p, 0, L, D, z0, z1, mat);
+    for (let i = 0; i < n; i++) {
+      if (i) p.c('blanco', i * w - G / 2, G, i * w + G / 2, D - 0.02, z0, z1);
+      modulo(p, i * w, (i + 1) * w, D, z0, z1, mat, m.lleva || 'blancos', i, z1 - z0 > 0.6);
+    }
+    if (m.barra) {
+      p.c('inox', 0.03, D - 0.07, L - 0.03, D - 0.046, z0 - 0.09, z0 - 0.066);
+      for (let i = 0; i < 3; i++) p.c('marco', 0.03 + i * (L - 0.08) / 2, D - 0.068, 0.05 + i * (L - 0.08) / 2, D - 0.048, z0 - 0.066, z0);
+      for (let i = 0; i < 3; i++) p.c(COLORES_ROPA[i * 2], 0.14 + i * 0.20, D - 0.30, 0.19 + i * 0.20, D + 0.12, z0 - 0.80, z0 - 0.10);
+    }
   },
   cuna(p, L, D) {
     for (const [u, v] of [[0, 0], [L - 0.05, 0], [0, D - 0.05], [L - 0.05, D - 0.05]]) p.c('roble', u, v, u + 0.05, v + 0.05, 0, 0.95);
@@ -206,8 +373,23 @@ export const PIEZAS = {
     p.cil('cuarzo', L / 2, D * 0.55, 0.165, 0.945, 0.962, 12);
     p.c('marco', L / 2 - 0.012, 0.05, L / 2 + 0.012, 0.075, 0.84, 1.10);   // monomando
     p.c('marco', L / 2 - 0.012, 0.05, L / 2 + 0.012, 0.22, 1.08, 1.10);
-    p.c('marco', 0.03, 0, L - 0.03, 0.02, 1.10, 1.95);                 // espejo con marco de bronce
-    p.c('espejo', 0.05, 0.02, L - 0.05, 0.026, 1.12, 1.93);
+    {                                                                  // el espejo es la puerta de un botiquín de 13 cm
+      const q = p.capa('puertas'), a = p.capa('abierto'), f = 0.13, n = L > 0.55 ? 2 : 1, w = (L - 0.06) / n;
+      p.c('marco', 0.03, 0, L - 0.03, 0.015, 1.10, 1.95);
+      p.c('blanco', 0.03, 0.015, 0.045, f, 1.10, 1.95); p.c('blanco', L - 0.045, 0.015, L - 0.03, f, 1.10, 1.95);
+      p.c('blanco', 0.045, 0.015, L - 0.045, f, 1.10, 1.115); p.c('blanco', 0.045, 0.015, L - 0.045, f, 1.935, 1.95);
+      q.c('marco', 0.03, f, L - 0.03, f + 0.004, 1.10, 1.95); q.c('espejo', 0.045, f + 0.004, L - 0.045, f + 0.010, 1.115, 1.935);
+      for (let i = 0; i < n; i++) {
+        const u = i === 0 ? 0.03 : L - 0.045;
+        a.c('espejo', u, f, u + 0.015, f + w - 0.01, 1.10, 1.95);
+        for (let k = 0; k < 3; k++) a.c('inox', i === 0 ? 0.045 : L - 0.07, f - 0.035, i === 0 ? 0.07 : L - 0.045, f + 0.008, 1.17 + k * 0.33, 1.21 + k * 0.33);
+      }
+      for (let j = 0; j < 3; j++) {
+        const z = 1.115 + j * 0.275; if (j) a.c('blanco', 0.045, 0.015, L - 0.045, f - 0.01, z - 0.012, z);
+        for (let i = 0, u = 0.07; u < L - 0.12; i++, u += 0.075) a.cil(COLORES_PRODUCTO[(i + j * 2) % 6], u + 0.02, 0.07, 0.022, z, z + 0.09 + ((i + j) % 3) * 0.035, 8);
+      }
+      p.capa('luzMueble').c('ledMueble', 0.05, f - 0.02, L - 0.05, f - 0.01, 1.92, 1.93);
+    }
     p.capa('luces').c('luz', 0.05, 0.0, L - 0.05, 0.05, 1.96, 1.99);
     p.lam('haloCalido', [-0.20, 0.004, 0.95], [L + 0.40, 0, 0], [0, 0, 1.25], HALO.charco);   // espejo retroiluminado
     p.charco('haloCalido', L / 2, D / 2, 0.845, L / 2 + 0.1, D / 2 + 0.1);
@@ -232,18 +414,26 @@ export const PIEZAS = {
   },
 
   // ── Cocina ────────────────────────────────────────────────────────────────
-  alacena(p, L, D) {
-    p.c('negro', 0, 0, L, D - 0.03, 0, 0.08);
-    p.c('roble', 0, 0, L, D, 0.08, 2.40);
-    const n = Math.round(L / 0.56);
-    for (let i = 1; i < n; i++) p.c('negro', i * L / n - 0.003, D, i * L / n + 0.003, D + 0.003, 0.08, 2.40);
-    for (let i = 0; i < n; i++) p.c('marco', (i + 0.5) * L / n + 0.20, D, (i + 0.5) * L / n + 0.215, D + 0.02, 0.95, 1.35);
-    p.c('negro', 0, D, L, D + 0.003, 1.42, 1.426);
-    // horno y microondas empotrados en el primer módulo
-    p.c('pantalla', 0.04, D, L / n - 0.04, D + 0.012, 0.50, 1.00); p.c('inox', 0.06, D + 0.012, L / n - 0.06, D + 0.03, 0.94, 0.955);
-    p.c('pantalla', 0.04, D, L / n - 0.04, D + 0.012, 1.06, 1.38);
+  // Despensa de piso a techo. La columna del final (60 cm) lleva el horno y el microondas empotrados; las demás, entrepaños.
+  alacena(p, L, D, m) {
+    const mat = m.mat || 'roble', ab = p.capa('abierto'), h = L - 0.60, n = Math.max(1, Math.round(h / 0.45)), w = h / n;
+    casco(p, L, D, mat);
+    for (let i = 0; i < n; i++) {
+      const a = i * w, b = a + w;
+      p.c('blanco', b - G / 2, G, b + G / 2, D - 0.02, ZO, TOPE);
+      cajones(p, a, b, D, ZO + G, 0.50, mat, 1, 0); p.c('blanco', a + G, G, b - G, D - 0.02, 0.50 - G, 0.50);         // cajón hondo: garrafones y ollas
+      modulo(p, a, b, D, 0.50, MA, mat, 'despensa', i);
+      modulo(p, a, b, D, MA, TOPE, mat, 'cajas', i + 1, false);
+    }
+    // columna de hornos
+    cajones(p, h, L, D, ZO + G, 0.56, mat, 1, -1);
+    p.c('negro', h + G, G, L - G, D - 0.02, 0.56, 1.66);
+    p.c('pantalla', h + 0.02, D - 0.02, L - 0.02, D - 0.004, 0.58, 1.17); p.c('inox', h + 0.05, D - 0.004, L - 0.05, D + 0.026, 1.085, 1.10);   // horno
+    p.c('pantalla', h + 0.02, D - 0.02, L - 0.02, D - 0.004, 1.22, 1.62); p.c('inox', L - 0.07, D - 0.004, L - 0.055, D + 0.022, 1.27, 1.57);   // microondas
+    modulo(p, h, L, D, 1.66, MA, mat, 'repisas', 2);
+    modulo(p, h, L, D, MA, TOPE, mat, 'cajas', 0, false);
   },
-  cocina(p, L, D) {
+  cocina(p, L, D, m, ctx) {
     const b = L - 0.62;                                        // tramo bajo; el resto es el refrigerador
     p.c('negro', 0, 0.06, b, D - 0.07, 0, 0.10);
     p.c('nogal', 0, 0.02, b, D - 0.03, 0.10, 0.86);
@@ -270,6 +460,10 @@ export const PIEZAS = {
     p.c('inox', b + 0.01, 0, L, D + 0.04, 0, 1.92);            // refrigerador
     p.c('negro', b + 0.30, D + 0.04, b + 0.315, D + 0.05, 0.10, 1.90);
     p.c('marco', b + 0.25, D + 0.04, b + 0.265, D + 0.075, 0.75, 1.45); p.c('marco', b + 0.35, D + 0.04, b + 0.365, D + 0.075, 0.75, 1.45);
+    if (techo(ctx) > 2.6) {                                    // sobre el refrigerador, hasta el techo: charolas, tablas y lo que se usa poco
+      const t = techo(ctx) - 0.01;
+      cuerpo(p, b + 0.01, L, D, 1.95, t, 'nogal'); modulo(p, b + 0.01, L, D, 1.95, t, 'nogal', 'repisas', 1);
+    }
   },
   isla(p, L, D, m, ctx) {
     p.c('nogal', 0, 0.14, L, D - 0.14, 0, 0.88);
@@ -292,8 +486,9 @@ export const PIEZAS = {
       p.disco('pantalla', L / 2, D + 0.012, z + 0.40, 0.155, 0.02, 'v');
       p.c('pantalla', 0.06, D, L - 0.06, D + 0.008, z + 0.72, z + 0.80);
     }
-    p.c('roble', 0, 0, L, D, 1.76, 1.79);                              // repisa con canastos, encima de la torre
-    p.c('tela', 0.04, 0.08, L / 2 - 0.02, D - 0.08, 1.79, 1.99); p.c('telaGris', L / 2 + 0.02, 0.08, L - 0.04, D - 0.08, 1.79, 1.96);
+    // encima de la torre, gabinete hasta el techo: detergentes a la mano y blancos arriba
+    cuerpo(p, 0, L, D, 1.76, TOPE, 'roble'); p.c('blanco', G, G, L - G, D - 0.02, MA - G, MA);
+    modulo(p, 0, L, D, 1.76, MA, 'roble', 'despensa', 1); modulo(p, 0, L, D, MA, TOPE, 'roble', 'blancos', 0, false);
   },
 
   // ── Estancia ──────────────────────────────────────────────────────────────
@@ -347,6 +542,57 @@ export const PIEZAS = {
     p.charco('haloCalido', L / 2, 0.30, 0.03, L / 2 + 0.25, 0.55);
     p.charco('haloTele', L / 2, 1.5, 0.03, 1.7, 1.4);                                        // el resplandor de la pantalla en el piso
     p.lam('haloTele', [-0.45, 0.027, 0.45], [L + 0.9, 0, 0], [0, 0, 1.9], HALO.charco);      // y en el muro, detrás
+  },
+  // Muro de tele: un solo mueble de piso a techo. Al centro la pantalla, en su nicho; abajo cajones, arriba gabinetes
+  // y a los lados torres. `torres: [a, b]` son los anchos de la torre de cada extremo; `libre: [bool, bool]`, si va abierta.
+  muebleTele(p, L, D, m) {
+    const mat = m.mat || 'nogal', [ta, tb] = m.torres || [0, 0], libre = m.libre || [], b0 = ta, b1 = L - tb, zc = 0.62, zn = 1.80;
+    casco(p, L, D, mat);
+    const torre = (a, b, abierta, k) => {
+      if (b - a < 0.05) return;
+      p.c(mat, a === 0 ? b - G : a, G, a === 0 ? b : a + G, D - 0.02, ZO, TOPE);
+      if (abierta) {                                                   // columna abierta: libros y recuerdos, con su luz
+        dentro(p, a, b, D, ZO + G, MA - G, 'libros', k);
+        p.capa('luces').c('luz', a + G, D - 0.05, a + G + 0.012, D - 0.036, ZO + 0.06, MA - 0.04);
+        p.lam('haloCalido', [a + G, G + 0.004, ZO], [b - a - 2 * G, 0, 0], [0, 0, MA - ZO], HALO.charco);
+      } else {
+        const n = Math.max(1, Math.round((b - a) / 0.45)), w = (b - a) / n;
+        for (let i = 0; i < n; i++) {
+          if (i) p.c('blanco', a + i * w - G / 2, G, a + i * w + G / 2, D - 0.02, ZO, MA);
+          modulo(p, a + i * w, a + (i + 1) * w, D, ZO + G, MA, mat, (i + k) % 2 ? 'libros' : 'repisas', i + k);
+        }
+      }
+      modulo(p, a, b, D, MA, TOPE, mat, 'cajas', k, false);
+    };
+    torre(0, ta, libre[0], 0); torre(b1, L, libre[1], 1);
+    // bajo la pantalla: dos filas de cajones
+    const n = Math.max(1, Math.round((b1 - b0) / 0.60)), w = (b1 - b0) / n, c = (b0 + b1) / 2;
+    for (let i = 0; i < n; i++) cajones(p, b0 + i * w, b0 + (i + 1) * w, D, ZO + G, zc - 0.03, mat, 2, i === 0 ? 1 : -1);
+    p.c('roble', b0, G, b1, D, zc - 0.03, zc);                                              // cubierta
+    // el nicho de la pantalla, forrado de madera
+    p.c(mat, b0, G, b1, G + 0.012, zc, zn); p.c(mat, b0, G, b1, D - 0.02, zn, zn + G);
+    const tw = Math.min(b1 - b0 - 0.12, m.ancho || 1.30), th = tw * 0.5625, tz = (zc + zn) / 2 + 0.04 - th / 2;
+    p.c('pantalla', c - tw / 2, G + 0.012, c + tw / 2, G + 0.045, tz, tz + th);
+    p.lam('tele', [c - tw / 2 + 0.012, G + 0.048, tz + 0.012], [tw - 0.024, 0, 0], [0, 0, th - 0.024], escena(m.tele || 0));
+    p.c('negro', c - tw * 0.32, 0.10, c + tw * 0.32, 0.19, zc, zc + 0.07);                   // barra de sonido
+    p.cil('cantera', b0 + 0.09, D * 0.55, 0.045, zc, zc + 0.20, 10, 0.03);
+    p.capa('luces').c('luz', b0 + 0.03, G + 0.014, b1 - 0.03, G + 0.028, zn - 0.014, zn);   // tira arriba del nicho
+    p.lam('haloCalido', [b0, G + 0.014, zn], [b1 - b0, 0, 0], [0, 0, -0.55], HALO.cono);
+    p.lam('haloTele', [b0, G + 0.016, zc], [b1 - b0, 0, 0], [0, 0, zn - zc], HALO.charco);
+    p.charco('haloTele', c, D + 1.0, 0.03, 1.5, 1.2);
+    // sobre la pantalla: gabinetes abatibles y maletero
+    for (let i = 0; i < n; i++) {
+      const a = b0 + i * w, b = a + w;
+      if (i) for (const [z0, z1] of [[zn + G, TOPE]]) p.c('blanco', a - G / 2, G, a + G / 2, D - 0.02, z0, z1);
+      modulo(p, a, b, D, zn + G, MA, mat, 'blancos', i, false); modulo(p, a, b, D, MA, TOPE, mat, 'cajas', i + 2, false);
+    }
+  },
+  // Repisa de llegada: flotada, con un cajón para llaves y correo
+  repisa(p, L, D) {
+    p.c('nogal', 0, 0, L, D, 0.88, 1.00); p.c('negro', 0.01, D, L - 0.01, D + 0.002, 0.935, 0.94);
+    p.c('marco', L / 2 - 0.08, D, L / 2 + 0.08, D + 0.014, 0.955, 0.97);
+    p.cil('cantera', L - 0.16, D / 2, 0.06, 1.00, 1.025, 12);                               // charola de llaves
+    p.capa('luces').c('luz', 0.03, 0.01, L - 0.03, 0.025, 0.868, 0.88); p.charco('haloCalido', L / 2, D + 0.15, 0.03, L / 2 + 0.2, 0.45);
   },
   // Tele colgada en el muro, sin mueble
   tvMuro(p, L, D, m) {

@@ -633,7 +633,7 @@ export function instanciar(g, partes, mats) {
       if (tapa) o.visible = false;
       else {
         if (mat.userData.halo) { o.userData.halo = true; o.renderOrder = 1; }
-        o.castShadow = !mat.transparent && p.capa !== 'pisos' && p.capa !== 'luces';
+        o.castShadow = !mat.transparent && p.capa !== 'pisos' && p.capa !== 'luces' && p.capa !== 'luzMueble';
         o.receiveShadow = !mat.transparent && p.capa !== 'luces';
         if (mat.transparent && !mat.userData.halo) o.renderOrder = 2;
         o.userData.sombra = o.castShadow;

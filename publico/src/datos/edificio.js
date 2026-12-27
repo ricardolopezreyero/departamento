@@ -55,7 +55,7 @@ export const E = {
     repisa: [4.65, 9.85],                     // y1,y2 del volado
     vuelo: 0.80,                              // cuánto sale del paño del muro
     climas: [6.35, 8.15],                     // tramo de la celosía
-    puerta: [6.56, 7.16],                     // registro: el técnico sale por aquí, sin andamio
+    puerta: [6.76, 7.36],                     // registro: el técnico sale por aquí, sin andamio. Queda en el pasillo libre del vestidor, entre el clóset y la zapatera
     jardineras: [[4.70, 6.30], [8.20, 9.80]],
     jardinera: { ancho: 0.36, alto: 0.45 },
     cables: 0.18,                             // separación de los cables de acero que guían las plantas

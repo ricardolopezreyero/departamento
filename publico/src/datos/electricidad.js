@@ -58,23 +58,23 @@ const logia = v => [1, 3, 5].map(i => [VANOS[v][0] + (VANOS[v][1] - VANOS[v][0])
 
 export const CIRCUITOS = [
   { n: 1, uso: 'Alumbrado · recámaras, vestidores y baños', polos: 1, amp: 10, cal: '14', va: 420, mat: 'eLuz', puntos: [
-    ...luces(true), [2.50, 1.315, T, 'l'], ...logia(0), [4.37, 3.30, 0.30, 'l'], [4.37, 10.60, 0.30, 'l'],
-    [4.38, 3.43, 1.20, 'a'], [2.42, 4.33, 1.20, 'a'], [2.28, 5.37, 1.20, 'a'], [2.28, 6.76, 1.20, 'a'], [2.42, 7.80, 1.20, 'a'], [4.38, 8.72, 1.20, 'a'] ] },
+    ...luces(true), [2.50, 1.315, T, 'l'], ...logia(0), [4.37, 3.45, 0.30, 'l'], [4.37, 10.60, 0.30, 'l'],
+    [4.38, 3.43, 1.20, 'a'], [2.42, 4.33, 1.20, 'a'], [2.28, 5.34, 1.20, 'a'], [2.28, 6.79, 1.20, 'a'], [2.42, 7.80, 1.20, 'a'], [4.38, 8.72, 1.20, 'a'] ] },
   { n: 2, uso: 'Alumbrado · cocina, sala, vestíbulo y terraza', polos: 1, amp: 10, cal: '14', va: 560, mat: 'eLuz', puntos: [
     ...luces(false), [6.65, 3.34, T, 'l'], [7.26, 3.34, T, 'l'], [7.87, 3.34, T, 'l'], ...logia(1), [4.52, 8.35, 0.30, 'l'], [5.82, 9.42, 0.30, 'l'],
     [5.59, 9.23, 1.20, 'a'], [5.36, 9.23, 1.20, 'a'], [5.81, 10.85, 1.20, 'a'], [4.51, 3.45, 1.20, 'a'], [4.51, 1.40, 1.20, 'a'] ] },
   { n: 3, uso: 'Contactos · habitación principal', polos: 1, amp: 20, cal: '12', va: 900, mat: 'eCont', puntos: [
     [0.66, 1.65, 0.40, 'c'], [0.66, 3.44, 0.40, 'c'], [4.38, 1.50, 1.05, 'c'], [4.38, 2.70, 1.10, 'c'], [3.20, 4.33, 0.40, 'c'] ] },
   { n: 4, uso: 'Contactos · habitación multiusos', polos: 1, amp: 20, cal: '12', va: 900, mat: 'eCont', puntos: [
-    [0.66, 8.20, 0.40, 'c'], [0.66, 9.95, 0.40, 'c'], [3.60, 10.93, 1.05, 'c'], [4.38, 9.45, 1.10, 'c'], [2.00, 7.80, 0.40, 'c'] ] },
+    [0.66, 8.20, 0.40, 'c'], [0.66, 9.95, 0.40, 'c'], [3.60, 10.93, 1.05, 'c'], [4.38, 9.45, 1.10, 'c'], [2.62, 7.80, 0.40, 'c'] ] },
   { n: 5, uso: 'Contactos de baños (falla a tierra)', polos: 1, amp: 20, cal: '12', va: 1500, mat: 'eCont', puntos: [
     [2.60, 5.91, 1.10, 'g'], [2.60, 6.23, 1.10, 'g'], [4.51, 10.14, 1.10, 'g'] ] },
   { n: 6, uso: 'Contactos · sala, vestíbulo y lobby privado', polos: 1, amp: 20, cal: '12', va: 1080, mat: 'eCont', puntos: [
-    [4.51, 6.00, 1.10, 'c'], [4.51, 4.80, 0.40, 'c'], [4.51, 7.40, 0.40, 'c'], [8.31, 4.84, 0.40, 'c'], [8.31, 7.90, 0.40, 'c'], [5.81, 10.10, 0.40, 'c'] ] },
+    [4.51, 6.00, 1.10, 'c'], [4.51, 5.55, 0.78, 'c'], [4.51, 7.40, 0.40, 'c'], [8.31, 4.84, 0.40, 'c'], [8.31, 7.90, 0.40, 'c'], [5.81, 10.10, 0.40, 'c'] ] },
   { n: 7, uso: 'Cocina · barra (falla a tierra)', polos: 1, amp: 20, cal: '12', va: 1500, mat: 'eCont', puntos: [[5.95, 1.21, 1.10, 'g'], [7.05, 1.21, 1.10, 'g']] },
-  { n: 8, uso: 'Cocina · isla y microondas (falla a tierra)', polos: 1, amp: 20, cal: '12', va: 1500, mat: 'eCont', puntos: [[8.31, 3.10, 0.45, 'g'], [4.51, 2.80, 1.50, 'g']] },
+  { n: 8, uso: 'Cocina · isla y microondas (falla a tierra)', polos: 1, amp: 20, cal: '12', va: 1500, mat: 'eCont', puntos: [[8.31, 3.10, 0.45, 'g'], [4.51, 2.32, 1.76, 'g']] },
   { n: 9, uso: 'Refrigerador', polos: 1, amp: 20, cal: '12', va: 800, mat: 'eCont', puntos: [[7.80, 1.21, 1.00, 'c']] },
-  { n: 10, uso: 'Horno eléctrico · 220 V', polos: 2, amp: 30, cal: '10', va: 3000, mat: 'eFza', puntos: [[4.51, 2.30, 0.90, 'f']] },
+  { n: 10, uso: 'Horno eléctrico · 220 V', polos: 2, amp: 30, cal: '10', va: 3000, mat: 'eFza', puntos: [[4.51, 2.10, 0.32, 'f']] },
   { n: 11, uso: 'Parrilla de inducción · 220 V', polos: 2, amp: 50, cal: '8', va: 7200, mat: 'eFza', puntos: [[8.31, 3.34, 0.45, 'f']] },
   { n: 12, uso: 'Lavavajillas (falla a tierra)', polos: 1, amp: 20, cal: '12', va: 1500, mat: 'eCont', puntos: [[7.30, 1.21, 0.45, 'g']] },
   { n: 13, uso: 'Lavadora (falla a tierra)', polos: 1, amp: 20, cal: '12', va: 1200, mat: 'eCont', puntos: [[8.00, 8.15, 1.00, 'g']] },
@@ -86,7 +86,7 @@ export const CIRCUITOS = [
 // Internet dentro del departamento: sale del gabinete de red, no del centro de carga
 export const DATOS_DEPTO = [
   [4.51, 6.08, 1.10, 'd'], [4.38, 2.78, 1.10, 'd'], [4.38, 1.58, 1.05, 'd'], [4.38, 9.53, 1.10, 'd'], [3.68, 10.93, 1.05, 'd'],
-  [6.10, 6.60, T, 'w'], [1.05, 5.60, T, 'w'],                                   // dos repetidores cableados: estancia y ala de recámaras
+  [6.10, 6.60, T, 'w'], [1.78, 4.96, T, 'w'],                                   // dos repetidores cableados: estancia y ala de recámaras
 ];
 // Muros que corren a lo largo de y (para saber hacia dónde mira cada placa)
 export const PARED_X = [0.66, 4.38, 4.51, 8.31, 2.28, 5.81, 4.37, 4.52, 5.82];

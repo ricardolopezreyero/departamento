@@ -29,7 +29,7 @@ export const LUZ_DEPTO = [
   { t: 'foco', p: [[7.95, 5.90], [7.95, 6.90], [7.60, 7.85]], r: 0.7 },
   // Vestíbulo, lavandería, medio baño y lobby privado
   { t: 'foco', p: [[5.20, 8.66], [6.25, 8.66], [7.60, 8.64], [5.10, 10.20], [6.58, 9.80], [6.58, 10.50]], r: 0.9 },
-  { t: 'cortesia', p: [[4.52, 8.35], [5.82, 9.42], [4.37, 3.30], [4.37, 10.60]] },
+  { t: 'cortesia', p: [[4.52, 8.35], [5.82, 9.42], [4.37, 3.45], [4.37, 10.60]] },
 ];
 
 // Núcleo del piso tipo: corredor, bicis, aseo y escalera

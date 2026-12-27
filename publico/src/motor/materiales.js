@@ -31,6 +31,7 @@ export const PALETA = {
   plafon:    ['#F8F6F1', 0.96, 0, { tapa: '#FFFFFF' }],                               // plafón desacoplado
   concreto:  ['#BDB9B1', 0.95, 0, { tex: 'concreto', tapa: '#55514C' }],
   inox:      ['#C3C7CA', 0.30, 0.90],
+  ledMueble: ['#FFF1D6', 0.50, 0, { emissive: '#FFD08A', emissiveIntensity: 2.6 }],   // tira de LED dentro de los muebles: prende al abrir, a cualquier hora
   luz:       ['#FFF1D6', 0.50, 0, { emissive: '#FFC878', emissiveIntensity: 0 }],     // luminarias cálidas (2700 K): se encienden al atardecer
   luzNeutra: ['#F4F6FA', 0.50, 0, { emissive: '#E6EEFF', emissiveIntensity: 0 }],     // luminarias neutras (4000 K): gimnasio, trabajo, estacionamiento
   luzVerde:  ['#BFE8CF', 0.50, 0, { emissive: '#54E08A', emissiveIntensity: 0 }],     // pilotos: cargador listo, montacoches libre
@@ -122,6 +123,7 @@ export const HALOS = {
   haloTele:   '#7FA6FF',     // el resplandor de una pantalla
   haloFachada: '#FFA552',    // luz rasante sobre ladrillo y copas de árbol (superficies oscuras: pide más fuerza)
   haloCalle:  '#FFD7A6',     // farolas de calle y de jardín sobre asfalto, adoquín y pasto
+  haloMueble: '#FFB870',     // la luz interior de un mueble abierto
 };
 
 export function crearMateriales(planos, alCargar) {

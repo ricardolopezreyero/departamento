@@ -8,6 +8,10 @@
 //  `cara` = contra qué lado va el respaldo del mueble: N, S, E u O.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// En la multiusos, el muro de tele y el puente sobre las camas son los mismos en las cuatro variantes
+const MURO_TELE = { t: 'muebleTele', r: [3.94, 8.78, 4.39, 10.28], cara: 'E', tele: 2, torres: [0, 0.45], ancho: 0.95 };
+const PUENTE = { t: 'puente', r: [0.67, 8.00, 1.02, 10.02], cara: 'O' };
+
 export const DEPARTAMENTO = {
   nombre: 'Departamento tipo',
   superficie: 88,
@@ -51,8 +55,8 @@ export const DEPARTAMENTO = {
   puertas: [
     { r: [4.39, 3.53, 4.50, 4.34], hoja: [3.58, 4.30, 4.39, 4.34] },                       // habitación principal
     { r: [4.39, 7.79, 4.50, 8.61], hoja: [3.58, 7.79, 4.39, 7.83] },                       // habitación multiusos
-    { r: [1.50, 4.34, 2.32, 4.45], hoja: [0.72, 4.46, 1.52, 4.49] },                       // vestidor (corrediza)
-    { r: [1.50, 7.69, 2.32, 7.79], hoja: [0.72, 7.65, 1.52, 7.68] },
+    { r: [1.50, 4.34, 2.32, 4.45], hoja: [0.70, 4.30, 1.50, 4.33] },                       // vestidor (corrediza: corre por el lado de la recámara, para no quitarle muro al clóset)
+    { r: [1.50, 7.69, 2.32, 7.79], hoja: [0.70, 7.80, 1.50, 7.83] },
     { r: [2.29, 4.45, 2.40, 5.27], hoja: [2.41, 5.20, 2.44, 5.90] },                       // baño (corrediza)
     { r: [2.29, 6.86, 2.40, 7.69], hoja: [2.41, 6.24, 2.44, 6.92] },
     { r: [4.50, 9.24, 5.26, 9.34], hoja: [4.50, 8.49, 4.54, 9.24] },                       // medio baño
@@ -74,30 +78,34 @@ export const DEPARTAMENTO = {
 
     // Habitación principal
     { t: 'cama',        r: [0.68, 2.04, 2.58, 3.54], cara: 'O' },
+    { t: 'puente',      r: [0.67, 1.40, 1.02, 3.42], cara: 'O' },                    // gabinetes sobre la cabecera, de 2.25 m al techo
     { t: 'buro',        r: [0.68, 1.36, 1.23, 1.93], cara: 'O' },
     { t: 'buro',        r: [0.68, 3.65, 1.23, 4.22], cara: 'O' },
     { t: 'escritorio',  r: [2.79, 1.22, 4.37, 1.83], cara: 'N' },
-    { t: 'librero',     r: [4.17, 1.95, 4.39, 3.45], cara: 'E', tele: 1 },          // tele de la recámara: el elefante
+    { t: 'muebleTele',  r: [3.94, 1.86, 4.39, 3.36], cara: 'E', tele: 1, torres: [0.45, 0], ancho: 0.95 },   // tele de la recámara (el elefante), con cómoda abajo y torre junto al escritorio
     { t: 'tapete',      r: [1.35, 1.80, 3.35, 3.80], liso: true },
     { t: 'cortina',     r: [0.70, 1.19, 4.34, 1.30], cara: 'N' },
     { t: 'cuadro',      r: [0.65, 2.20, 0.70, 3.38], cara: 'O', z0: 1.38, z1: 2.10 },
 
     // Vestidores y baños (suite por habitación: recámara → vestidor → baño).
     // Los seis muebles de los dos baños cuelgan del mismo muro técnico: lavabo, WC suspendido y regadera con desagüe en el muro.
-    { t: 'closet',   r: [0.67, 4.47, 2.27, 4.87], cara: 'N' },
-    { t: 'closet',   r: [0.67, 5.60, 2.27, 6.00], cara: 'S' },
+    // Clósets: 60 cm de fondo, de piso a techo y con puertas. Dejan libre la esquina por donde se entra y se pasa al baño.
+    { t: 'closet',   r: [0.67, 5.42, 2.27, 6.02], cara: 'S', plan: ['doble', 'cajones'], ciego: 0.60 },     // principal: en L, con rincón para lo largo
+    { t: 'closet',   r: [0.67, 4.47, 1.27, 5.42], cara: 'O', plan: ['doble', 'doble'] },
     { t: 'regadera', r: [3.62, 4.47, 4.37, 5.90], cara: 'E', canal: 'fin' },
     { t: 'lavabo',   r: [2.44, 5.42, 3.08, 5.90], cara: 'S' },
     { t: 'wc',       r: [3.14, 5.34, 3.52, 5.90], cara: 'S', suspendido: true },
-    { t: 'closet',   r: [0.67, 6.14, 2.27, 6.54], cara: 'N' },
-    { t: 'closet',   r: [0.67, 7.27, 2.27, 7.67], cara: 'S' },
+    { t: 'gabinete', r: [3.11, 5.72, 3.55, 5.90], cara: 'S', z0: 1.40, z1: 2.25 },                         // sobre el WC: papel y toallas
+    { t: 'closet',   r: [0.67, 6.12, 2.27, 6.72], cara: 'N', plan: ['doble', 'doble', 'largo'] },          // multiusos: corrido, y enfrente la zapatera
+    { t: 'closet',   r: [0.67, 7.36, 1.47, 7.69], cara: 'S', plan: ['zapatos', 'comoda'] },                // 33 cm de fondo: zapatos y cajones
     { t: 'condensadora', r: [0.04, 7.22, 0.40, 8.12], cara: 'E' },                     // clima: afuera, en la repisa del costado, tras la celosía
     { t: 'regadera', r: [3.62, 6.24, 4.37, 7.67], cara: 'E', canal: 'ini' },
     { t: 'lavabo',   r: [2.44, 6.24, 3.08, 6.72], cara: 'N' },
     { t: 'wc',       r: [3.14, 6.24, 3.52, 6.80], cara: 'N', suspendido: true },
+    { t: 'gabinete', r: [3.11, 6.24, 3.55, 6.42], cara: 'N', z0: 1.40, z1: 2.25 },
 
     // Cocina y comedor
-    { t: 'alacena',  r: [4.50, 1.20, 4.82, 3.44], cara: 'O' },
+    { t: 'alacena',  r: [4.50, 1.90, 5.10, 3.36], cara: 'O' },                            // despensa de 60 cm, de piso a techo: el horno sí cabe
     { t: 'cocina',   r: [5.77, 1.20, 8.10, 1.86], cara: 'N' },
     { t: 'isla',     r: [6.17, 2.89, 8.35, 3.79], cara: 'N' },
 
@@ -105,21 +113,25 @@ export const DEPARTAMENTO = {
     { t: 'tapete',     r: [5.25, 5.25, 7.45, 7.55] },
     { t: 'sofa',       r: [7.53, 5.07, 8.35, 7.74], cara: 'E' },
     { t: 'mesaCentro', r: [6.12, 5.78, 6.82, 6.78] },
-    { t: 'sillon',     c: [5.62, 5.05], tam: [0.80, 0.78], rot: -55 },
-    { t: 'sillon',     c: [5.62, 7.70], tam: [0.80, 0.78], rot: -125 },
-    { t: 'tv',         r: [4.50, 5.30, 4.60, 6.70], cara: 'O', escena: 0 },                // tele de la sala: el tigre
+    { t: 'sillon',     c: [5.74, 5.08], tam: [0.80, 0.78], rot: -55 },
+    { t: 'sillon',     c: [5.74, 7.68], tam: [0.80, 0.78], rot: -125 },
+    { t: 'muebleTele', r: [4.50, 4.42, 4.95, 6.94], cara: 'O', tele: 0, torres: [0.24, 0.88], libre: [true, false] },   // muro de tele de la sala (el tigre): de la puerta al ducto
     { t: 'cuadro',     r: [8.29, 5.62, 8.35, 7.19], cara: 'E', z0: 1.22, z1: 2.20 },
     { t: 'cuadro',     r: [6.98, 8.03, 8.20, 8.09], cara: 'S', z0: 1.25, z1: 2.05 },                       // sala, muro del fondo
-    { t: 'planta',     c: [4.80, 4.78], tam: [0.42, 0.42] },
+    { t: 'planta',     c: [5.03, 7.32], tam: [0.36, 0.36] },
     { t: 'lamparaPie', c: [8.12, 4.84], tam: [0.30, 0.30] },
 
     // Servicios
     { t: 'lavadoras', r: [7.70, 8.14, 8.33, 8.78], cara: 'E' },
+    { t: 'torre',     r: [7.70, 8.80, 8.33, 9.12], cara: 'E', plan: ['limpieza'] },                        // el hueco junto a la torre: escoba, trapeador y cubeta
+    { t: 'gabinete',  r: [6.86, 8.14, 7.66, 8.44], cara: 'N', z0: 2.05, z1: 2.99, lleva: 'blancos', barra: true },   // arriba de la cabeza: blancos, y abajo un tubo para tender camisas
     { t: 'colector',  r: [6.86, 9.02, 7.50, 9.14], cara: 'S' },                             // llaves de todo el departamento, a la mano
     { t: 'lavabo',    r: [4.52, 9.90, 4.92, 10.38], cara: 'O' },
     { t: 'premuro',   r: [4.75, 10.79, 5.69, 10.94], cara: 'S' },                           // media altura: esconde el tanque y el desagüe del WC
     { t: 'wc',        r: [5.11, 10.23, 5.49, 10.79], cara: 'S', suspendido: true },
-    { t: 'consola',   r: [5.82, 9.55, 6.10, 10.70], cara: 'O' },
+    { t: 'gabinete',  r: [4.85, 10.61, 5.67, 10.79], cara: 'S', z0: 1.40, z1: 2.25 },
+    { t: 'repisa',    r: [5.80, 9.75, 5.96, 10.50], cara: 'O' },                                           // llaves y correo, bajo el cuadro
+    { t: 'closet',    r: [6.92, 9.36, 7.37, 10.02], cara: 'E', plan: ['abrigos'], mat: 'nogal', espejo: true },   // clóset de entrada: abrigos, zapatos y maletas. Lejos del centro de carga.
     { t: 'cuadro',    r: [5.80, 9.75, 5.86, 10.50], cara: 'O', z0: 1.25, z1: 2.05 },                      // lobby privado: lo primero que ves al llegar
   ],
 
@@ -130,31 +142,32 @@ export const DEPARTAMENTO = {
       { t: 'buro',       r: [0.68, 7.92, 1.23, 8.49], cara: 'O' },
       { t: 'buro',       r: [0.68, 10.22, 1.23, 10.80], cara: 'O' },
       { t: 'escritorio', r: [2.79, 10.31, 4.37, 10.92], cara: 'S' },
-      { t: 'librero',    r: [4.17, 8.75, 4.39, 10.20], cara: 'E', tele: 2 },       // tele de la multiusos: el oso polar
+      MURO_TELE,                                                                  // tele de la multiusos: el oso polar
+      PUENTE,
       { t: 'cuadro',     r: [0.65, 8.82, 0.70, 9.90], cara: 'O', z0: 1.38, z1: 2.06 },
     ] },
     B: { nombre: 'Dos camas individuales', muebles: [
       { t: 'cama',    r: [0.68, 7.95, 2.58, 8.95], cara: 'O' },
       { t: 'cama',    r: [0.68, 9.80, 2.58, 10.80], cara: 'O' },
       { t: 'buro',    r: [0.68, 9.08, 1.23, 9.66], cara: 'O' },
-      { t: 'librero', r: [4.17, 8.75, 4.39, 10.20], cara: 'E', tele: 2 },
+      MURO_TELE, PUENTE,
       { t: 'cuadro',  r: [0.65, 9.00, 0.70, 9.74], cara: 'O', z0: 1.30, z1: 2.10 },
     ] },
     C: { nombre: 'Cama y cuna', muebles: [
       { t: 'cama',    r: [0.68, 8.05, 2.58, 9.55], cara: 'O' },
       { t: 'buro',    r: [0.68, 9.62, 1.23, 10.08], cara: 'O' },
       { t: 'cuna',    r: [0.68, 10.16, 1.98, 10.86], cara: 'S' },
-      { t: 'sillon',  c: [3.55, 10.30], tam: [0.80, 0.78], rot: 215 },
-      { t: 'librero', r: [4.17, 8.75, 4.39, 10.20], cara: 'E', tele: 2 },
+      { t: 'sillon',  c: [3.38, 10.36], tam: [0.80, 0.78], rot: 215 },
+      MURO_TELE, PUENTE,
       { t: 'cuadro',  r: [0.65, 8.26, 0.70, 9.34], cara: 'O', z0: 1.38, z1: 2.06 },
     ] },
     D: { nombre: 'Cuarto de bebés', muebles: [
       { t: 'cuna',    r: [0.68, 7.95, 1.98, 8.65], cara: 'N' },
       { t: 'cuna',    r: [0.68, 10.16, 1.98, 10.86], cara: 'S' },
       { t: 'tapete',  r: [1.30, 8.85, 3.30, 10.00] },
-      { t: 'sillon',  c: [3.55, 10.30], tam: [0.80, 0.78], rot: 215 },
+      { t: 'sillon',  c: [3.38, 10.36], tam: [0.80, 0.78], rot: 215 },
       { t: 'comoda',  r: [2.60, 7.82, 3.90, 8.30], cara: 'N' },
-      { t: 'tvMuro',  r: [4.33, 8.85, 4.39, 10.05], cara: 'E', escena: 2 },
+      MURO_TELE,
       { t: 'cuadro',  r: [0.65, 8.95, 0.70, 9.85], cara: 'O', z0: 1.30, z1: 2.00 },
     ] },
   },
