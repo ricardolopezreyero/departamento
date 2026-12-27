@@ -133,6 +133,7 @@ export const DEPARTAMENTO = {
     { t: 'gabinete',  r: [4.85, 10.61, 5.67, 10.79], cara: 'S', z0: 1.40, z1: 2.25 },
     { t: 'repisa',    r: [5.80, 9.75, 5.96, 10.50], cara: 'O' },                                           // llaves y correo, bajo el cuadro
     { t: 'closet',    r: [6.92, 9.36, 7.37, 10.02], cara: 'E', plan: ['abrigos'], mat: 'nogal', espejo: true },   // clóset de entrada: abrigos, zapatos y maletas. Lejos del centro de carga.
+    { t: 'botonElevador', r: [5.415, 9.190, 5.535, 9.24], cara: 'S' },                                       // pides el elevador sin salir: suena cuando ya va a llegar
     { t: 'cuadro',    r: [5.80, 9.75, 5.86, 10.50], cara: 'O', z0: 1.25, z1: 2.05 },                      // lobby privado: lo primero que ves al llegar
   ],
 

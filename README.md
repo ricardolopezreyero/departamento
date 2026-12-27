@@ -10,7 +10,9 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/` | Todos | La página de venta y el pre registro |
 | `/ingreso` | Quien entra con Google | Su solicitud, brochure, fotos y amenidades. Lo demás se ve cerrado |
 | `/inversionista` | Inversionista invitado y administrador | La propuesta, los 120 meses y las cuentas. El administrador también mueve los números y da acceso |
-| `/admin` | Administrador | Solicitudes y los 12 anuncios, con texto, liga y descarga |
+| `/app` | Residente y administrador | Elevador, códigos y visitas, gimnasio y rooftop de su departamento. El administrador ve uno de muestra |
+| `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
+| `/admin` | Administrador | Solicitudes, residentes, elevadores y los 12 anuncios, con texto, liga y descarga |
 | `/molde` | Administrador | El modelo 3D completo |
 
 - El candado está en el servidor (`servidor/index.js`), no en la página: sin permiso, el archivo no se entrega.
@@ -98,6 +100,35 @@ entre inversionista y operador. Sigue calculando hasta encontrar el mes en que s
 - **Ajustar números** (solo administrador): cambia renta, inversión, reparto, sueldos y gastos con el resultado a la vista, y dice qué renta o qué inversión haría falta para pagarse en 10, 15 y 20 años. Nada se publica hasta guardar.
 - **Accesos** (solo administrador): agrega o quita correos. Se guardan en KV como `rol:<correo>` = `inversionista`; un cambio puede tardar un minuto.
 - El mes de garantía no es ingreso: se devuelve. El operador solo cobra si hay utilidad. La recuperación del IVA de la obra supone que la renta amueblada causa IVA; lo confirma un fiscalista.
+
+## Elevadores y app del residente
+
+**Hoy no hay elevador conectado.** Los tiempos salen de su velocidad real y la app lo dice en pantalla. Cuando haya uno, solo cambia `pedir()` en
+`servidor/elevador.js` (y `REAL`), que mandará la llamada a la interfaz del fabricante.
+
+| | |
+|---|---|
+| Equipo propuesto | 2 elevadores sin cuarto de máquinas, 630 kg / 8 personas, 1.75 m/s, freno regenerativo, dos puertas opuestas de 0.90 m |
+| Cabina | 1.10 × 1.40 × 2.40 m: banca plegable, espejo con luz, pasamanos, repisa, 3 ganchos para bolsas, uno para la correa y uno a 2 m para vestidos |
+| Requisito de compra | Interfaz oficial para pedir viajes desde la app, y lector de celular dentro de la cabina |
+| Espera en la mañana | 43 s en promedio; 9 de cada 10 en 101 s. Con uno en mantenimiento, 70 s y 141 s (`node herramientas/elevadores.mjs`) |
+
+- **El 1 abre en los lobbies privados A y B; el 2, en los C y D.** Si uno está en mantenimiento, la app manda el otro y se entra por el lobby de enfrente y el pasillo. Falta la chapa eléctrica en esas puertas.
+- **Códigos de 4 dígitos**: `casa` (el de siempre), `visita` (un día), `entrega` (una vez, una hora; la puerta espera 45 s y el elevador regresa solo) y `rooftop` (invitados, durante el turno).
+  Los elige el sistema, nunca se repiten entre los que están vivos y el teclado no dice el piso. Tres intentos malos lo cierran 1 minuto, luego 5 y luego 30. Salir nunca pide código.
+- **Celular**: la placa del teclado es una etiqueta NFC con la liga `/app?elevador=1` (o `2`); la app ofrece el viaje a casa con un toque.
+- **Gimnasio**: 12 personas por hora, hasta 7 días antes, 3 horas al día por persona. Se dice cuántos van, nunca quiénes.
+- **Rooftop**: cada día le toca a un piso completo; las terrazas giran, así que 3 de cada 4 turnos son con alberca. De 10:00 a 4:00. Quien no va lo suelta y otro lo toma.
+- **Privacidad**: el administrador da de alta residentes, pero no ve sus visitas ni sus códigos. El registro se borra a los 90 días.
+- **Lista de espera**: ve las cuatro partes con candado y una captura con datos de ejemplo (`node herramientas/capturas.mjs`; con `revisa`, toma todas las pantallas en `out/app/`).
+
+| Qué | Dónde |
+|---|---|
+| Medidas, velocidad y paradas | `publico/src/datos/elevador.js` |
+| Cabina y botón en 3D | `cabina` y `botonElevador` en `publico/src/motor/piezas.js` |
+| App · teclado | `publico/app/` · `publico/cabina/` |
+| Servidor | `servidor/residente.js`, `servidor/elevador.js`, `servidor/turnos.js` |
+| Base de datos | `migraciones/0002_residentes.sql` |
 
 ## La fachada: «Portales»
 

@@ -25,11 +25,12 @@ export const AMENIDADES = [
   ] },
   { piso: 'Lobby', lista: [
     { foto: 'recepcion', nombre: 'Recepción', texto: 'Alguien te recibe a ti y a tus visitas.', datos: ['Junto a la entrada'] },
+    { foto: 'elevador-banca', nombre: 'Elevadores', texto: 'Lo pides desde tu departamento y abre en tu propio lobby. Adentro hay banca, espejo, ganchos para tus bolsas y uno alto para el vestido.', datos: ['2 elevadores', 'Entras con tu celular o 4 dígitos', 'Tus visitas, con su propio código'] },
     { foto: 'lobby', nombre: 'Lobby', texto: 'Salas para esperar, platicar o ver a alguien sin subir a tu departamento.', datos: ['2 salas'] },
     { foto: 'cafe', nombre: 'Café', texto: 'Mesas con vista al jardín para el primer café del día.', datos: ['8 mesas', 'Vista al jardín'] },
     { foto: 'tienda', nombre: 'Tienda de básicos', texto: 'Lo que se te acabó, sin salir a la calle.', datos: ['En planta baja'] },
     { foto: 'farmacia', nombre: 'Enfermería y farmacia', texto: 'Para lo que no puede esperar.', datos: ['En planta baja'] },
-    { foto: 'repartidores', nombre: 'Área de repartidores', texto: 'Tu pedido llega hasta aquí. El repartidor nunca sabe tu piso ni tu departamento.', datos: ['Entrada propia', 'Refrigerador para tu comida'] },
+    { foto: 'repartidores', nombre: 'Área de repartidores', texto: 'Tu pedido se queda aquí, o le das un código de una sola vez y lo sube a tu lobby. La pantalla no le dice tu piso.', datos: ['Entrada propia', 'Refrigerador para tu comida'] },
   ] },
   { piso: 'Estacionamiento', lista: [
     { foto: 'estacionamiento', nombre: 'Tu cajón y tu bodega', texto: 'Seis niveles bajo tierra. Dos elevadores bajan y suben los autos.', datos: ['48 cajones', 'Uno por departamento y 4 de visitas', 'Cargador en cada cajón', 'Bodega por departamento'] },

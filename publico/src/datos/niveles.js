@@ -47,7 +47,6 @@ export const LOBBY = {
     { t: 'tapete',  r: [9.45, 6.60, 11.25, 8.80] },
     { t: 'candil',  c: [10.40, 5.40], tam: [1.4, 1.4] },
     { t: 'planta',  c: [11.55, 10.20], tam: [0.55, 0.55], alto: 1.9 },
-    { t: 'planta',  c: [8.95, 10.20], tam: [0.55, 0.55], alto: 1.7 },
     // Enfermería y farmacia
     { t: 'estante',   r: [12.50, 7.85, 12.90, 10.80], cara: 'O' },
     { t: 'mostrador', r: [14.30, 8.40, 14.85, 10.30], cara: 'E' },

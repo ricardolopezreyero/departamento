@@ -27,6 +27,7 @@ export const TOMAS = {
   farmacia: en('L', [13.1, 7.95, 1.6], [15.8, 10.4, 0.95], 74, 17.9),
   repartidores: en('L', [4.2, 4.2, 1.6], [1.0, 1.6, 0.9], 72, 9.5),
   cafe: { hora: 17.9 },
+  elevador: {}, 'elevador-banca': {}, 'elevador-teclado': {}, boton: {},
   // Parque y rooftop
   amanecer: {}, atardecer: {}, jardin: en('PQ', [1.2, 9.8, 1.4], [8.0, 7.6, 1.3], 58, 17.6),
   columpio: en('PQ', [3.7, 4.6, 1.5], [1.7, 0.8, 1.1], 54, 6.9),

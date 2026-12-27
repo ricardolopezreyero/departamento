@@ -1,0 +1,52 @@
+// ─────────────────────────────────────────────────────────────────────────────
+//  CAPTURAS · fotos de la app con datos de ejemplo, para enseñarla a quien está en lista de espera
+//  node herramientas/capturas.mjs            → publico/capturas/*.webp
+//  node herramientas/capturas.mjs revisa     → out/app/*.png, todas las pantallas en celular y en computadora
+//  No usa el servidor ni la base: las respuestas están aquí, así nunca sale el dato de nadie.
+// ─────────────────────────────────────────────────────────────────────────────
+import { spawn, execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, extname } from 'node:path';
+const RAIZ = new URL('..', import.meta.url).pathname, HOST = 'http://muestra.test', revisa = process.argv[2] === 'revisa';
+const HOY = '2027-09-14', yo = { nombre: 'Ana', correo: 'ana@ejemplo.mx', foto: '', admin: false }, viaje = { id: 'v', carro: 1, viene: 'A', de: 'P6', a: 'L', faltan: 14, total: 22, sale: 22, destino: 38, estado: 'viene' };
+const gente = [0, 0, 0, 0, 0, 2, 5, 7, 6, 3, 2, 1, 1, 2, 1, 2, 4, 6, 9, 10, 7, 4, 2, 1], turno = (dia, terraza, alberca = true, mas = {}) => ({ dia, de: '6A', terraza, alberca, estado: 'tuyo', cedido: false, grados: 30, ...mas });
+const API = (r, conViaje) => ({
+  mia: { yo, solicitud: null }, 'cabina/estado': { viaje: null, fuera: false, bloqueado: 0 }, 'cabina/codigo': { ok: true, tipo: 'entrega', segundos: 20, otro: 0 },
+  'app/mia': { yo, depto: '6A', demo: false, real: true, lugares: { casa: 'P6', auto: 'E4' }, carro: 1, hoy: { dia: HOY, hora: 5 }, aforo: 12, grados: { min: 26, max: 32, base: 29 }, turno: { abre: 10, horas: 18 }, proximo: turno('2027-09-18', ''), ultima: { nombre: 'La cena', tipo: 'entrega', cuando: '2027-09-14T02:40:00Z' }, fuera: [], viaje: null },
+  'app/elevador': { viaje: conViaje ? viaje : null, rooftop: false },
+  'app/codigos': { casa: { id: 'c', tipo: 'casa', nombre: 'Tu código', codigo: '7304' }, otros: [{ id: '1', tipo: 'visita', nombre: 'Mamá', codigo: '4186', desde: '2027-09-15T06:00:00Z', hasta: '2027-09-16T06:00:00Z' }, { id: '2', tipo: 'entrega', nombre: 'El súper', codigo: '9052', desde: '2027-09-15T00:10:00Z', hasta: '2027-09-15T01:10:00Z' }] },
+  'app/visitas': { visitas: [['La cena', 'entrega', '14T02:40'], ['Papá', 'visita', '13T00:15'], ['Limpieza', 'visita', '10T15:02']].map(([nombre, tipo, c], i) => ({ id: i, nombre, tipo, cuando: `2027-09-${c}:00Z` })) },
+  'app/gimnasio': { dia: HOY, hoy: HOY, ahora: 5, aforo: 12, horas: gente.map((van, hora) => ({ hora, van, mias: hora === 7 ? 1 : 0, paso: hora < 5 })) },
+  'app/rooftop': { turnos: [turno('2027-09-18', 'Terraza A, con alberca'), turno('2027-09-29', 'Terraza B, con alberca'), turno('2027-10-10', 'Terraza C, con alberca', true, { estado: 'libre' }), turno('2027-10-21', 'Terraza del atardecer, sin alberca', false)], libres: [turno('2027-09-16', 'Terraza B, con alberca', true, { de: '4D' })] },
+}[r]);
+const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/json' };
+
+const dir = mkdtempSync(join(tmpdir(), 'capturas-')), chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+try {
+  const puerto = await new Promise((si, no) => { let t = ''; chrome.stderr.on('data', (d) => { t += d; const m = /DevTools listening on ws:\/\/[^:]+:(\d+)/.exec(t); if (m) si(m[1]); }); setTimeout(() => no(new Error('Chrome no abrió')), 20000).unref(); });
+  async function toma(vista, archivo, w, h, { viaja = false, alto = false, antes = '', escala = 2, pagina = '/app' } = {}) {
+    const t = await (await fetch(`http://127.0.0.1:${puerto}/json/new?about:blank`, { method: 'PUT' })).json(), ws = new WebSocket(t.webSocketDebuggerUrl), esp = new Map(); let n = 0; const fallas = [];
+    await new Promise((r) => { ws.onopen = r; }); const cdp = (method, params = {}) => new Promise((si) => { esp.set(++n, si); ws.send(JSON.stringify({ id: n, method, params })); });
+    ws.onmessage = ({ data }) => {
+      const m = JSON.parse(data); if (m.id) { esp.get(m.id)?.(m.result); esp.delete(m.id); return; }
+      if (m.method === 'Runtime.exceptionThrown') fallas.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+      if (m.method !== 'Fetch.requestPaused') return;
+      const u = new URL(m.params.request.url), da = (code, tipo, cuerpo) => cdp('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: code, responseHeaders: [{ name: 'content-type', value: tipo }], body: Buffer.from(cuerpo).toString('base64') });
+      if (u.pathname.startsWith('/api/')) { const d = API(u.pathname.slice(5), viaja); return da(d ? 200 : 404, 'application/json', JSON.stringify(d || { error: 'sin ejemplo: ' + u.pathname })); }
+      const f = join(RAIZ, 'publico', u.pathname === pagina ? pagina + '.html' : u.pathname); existsSync(f) ? da(200, TIPO[extname(f)] || 'application/octet-stream', readFileSync(f)) : da(404, 'text/plain', '');
+    };
+    await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Fetch.enable', { patterns: [{ urlPattern: HOST + '/*' }] }); await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: escala, mobile: w < 700 });
+    await cdp('Page.navigate', { url: `${HOST}${pagina}#${vista}` }); const js = async (e) => (await cdp('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true })).result?.value;
+    for (let i = 0; i < 60 && !(await js("!!document.querySelector('#vista h1, .pantalla b') && !document.querySelector('[aria-busy]')")); i++) await new Promise((r) => setTimeout(r, 100));
+    await js("document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => 0)))).then(() => 1)"); if (antes) await js(antes); await new Promise((r) => setTimeout(r, 350));
+    const ancho = await js('document.documentElement.scrollWidth'); if (ancho > w) fallas.push(`se sale de la pantalla: ${ancho} de ${w}`);
+    const chico = await js("[...document.querySelectorAll('main button, main a')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 44) && getComputedStyle(e).display !== 'inline'; }).map((e) => e.textContent.trim().slice(0, 20) + ' ' + Math.round(e.getBoundingClientRect().height)).join(', ')"); if (chico) fallas.push('botón chico: ' + chico);
+    const { data } = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: alto, ...(alto ? { clip: { x: 0, y: 0, width: w, height: Math.min(await js('document.documentElement.scrollHeight'), 4000), scale: 1 } } : {}) });
+    writeFileSync(archivo, Buffer.from(data, 'base64')); await cdp('Page.close'); ws.close(); fallas.forEach((f) => console.log('✗', vista, w, f)); console.log('·', archivo.replace(RAIZ, ''));
+  }
+  const todo = ['inicio', 'elevador', 'visitas', 'gimnasio', 'rooftop'];
+  if (revisa) await Promise.all([...todo.flatMap((v) => [toma(v, `${RAIZ}out/app/${v}-cel.png`, 390, 844, { alto: true, escala: 1.5 }), toma(v, `${RAIZ}out/app/${v}-pc.png`, 1280, 800, { escala: 1 }), toma(v, `${RAIZ}out/app/${v}-320.png`, 320, 640, { escala: 1 })]), toma('elevador', `${RAIZ}out/app/viaje-cel.png`, 390, 844, { viaja: true, escala: 1.5 }), toma('gimnasio', `${RAIZ}out/app/aparta-cel.png`, 390, 844, { escala: 1.5, antes: "document.querySelector('[data-h=\"18\"]').click(); document.querySelector('.horas').scrollIntoView()" })]);
+  if (revisa) { const p = { pagina: '/ingreso', escala: 1 }, k = { pagina: '/cabina', escala: 1 }; await Promise.all([...['elevador', 'visitas', 'gimnasio', 'rooftop'].flatMap((v) => [toma(v, `${RAIZ}out/app/venta-${v}-pc.png`, 1280, 900, { ...p, alto: true }), toma(v, `${RAIZ}out/app/venta-${v}-cel.png`, 390, 844, { ...p, alto: true })]), toma('', `${RAIZ}out/app/cabina.png`, 420, 860, k), toma('', `${RAIZ}out/app/cabina-320.png`, 320, 640, k), toma('', `${RAIZ}out/app/cabina-2.png`, 420, 860, { ...k, antes: "document.querySelector('[data-d=\"7\"]').click(); document.querySelector('[data-d=\"3\"]').click()" }), toma('', `${RAIZ}out/app/cabina-3.png`, 420, 860, { ...k, antes: "[7,3,0,4].forEach((d) => document.querySelector('[data-d=\"' + d + '\"]').click())" })]); }
+  if (!revisa) for (const [v, o] of [['elevador', { viaja: true }], ['visitas', { antes: "document.querySelectorAll('h2')[1].scrollIntoView(); scrollBy(0, -90)" }], ['gimnasio', {}], ['rooftop', {}]]) { const p = join(dir, v + '.png'); await toma(v, p, 390, 780, o); execFileSync('cwebp', ['-quiet', '-q', '86', p, '-o', `${RAIZ}publico/capturas/${v}.webp`]); }
+} finally { chrome.kill(); await new Promise((r) => chrome.once('exit', r)); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); }

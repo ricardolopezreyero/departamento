@@ -150,7 +150,7 @@ export function crearMateriales(planos, alCargar) {
   m._tapa = tapa('#2A2623');
 
   // Imágenes: los cuadros (galería de portadas) y las teles encendidas brillan con su propia imagen
-  for (const [k, mapa, brillo] of [['arte', tex._arte, 0.16], ['tele', tex._teles, 0.95]]) {
+  for (const [k, mapa, brillo] of [['arte', tex._arte, 0.16], ['tele', tex._teles, 0.95], ['panel', tex._panel, 0.55]]) {
     m[k] = new THREE.MeshStandardMaterial({ color: k === 'arte' ? '#BDBDBD' : '#FFFFFF', roughness: k === 'arte' ? 0.7 : 0.32, metalness: 0, map: mapa || null, emissive: '#FFFFFF', emissiveMap: mapa || null,
       emissiveIntensity: brillo, side: THREE.DoubleSide, clippingPlanes: planos });
     m[k].name = k; m[k].userData.tapa = m._tapa;

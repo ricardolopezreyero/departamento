@@ -87,6 +87,7 @@ export const CIRCUITOS = [
 // Internet dentro del departamento: sale del gabinete de red, no del centro de carga
 export const DATOS_DEPTO = [
   [4.51, 6.08, 1.10, 'd'], [4.38, 2.78, 1.10, 'd'], [4.38, 1.58, 1.05, 'd'], [4.38, 9.53, 1.10, 'd'], [3.68, 10.93, 1.05, 'd'],
+  [5.475, 9.23, 1.42, 'd'],                                                     // el botón del elevador: se alimenta por el mismo cable de red
   [6.10, 6.60, T, 'w'], [1.78, 4.96, T, 'w'],                                   // dos repetidores cableados: estancia y ala de recámaras
 ];
 // Muros que corren a lo largo de y (para saber hacia dónde mira cada placa)

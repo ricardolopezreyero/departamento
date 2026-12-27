@@ -25,7 +25,11 @@ export const MIRADAS = {
   'recamara-tele': { titulo: 'La recámara y su terraza',     adentro: 'P6', de: ['P6', 0.9, 4.1, 1.6], a: ['P6', 4.2, 2.0, 1.2], fov: 62, hora: 10.5 },
   closet:       { titulo: 'El clóset abierto, con su luz',   nivel: 'P6', abrir: true, cortes: { z: [7.30] }, de: ['P6', 1.9, 11.4, 2.3], a: ['P6', 1.5, 6.4, 1.5], fov: 42, hora: 10.5 },
   'departamento-noche': { titulo: 'El departamento de noche', nivel: 'P6', de: ['P6', 3.2, -6.4, 13.6], a: ['P6', 4.4, 5.0, 0.6], fov: 40, hora: 19.6 },
+  boton:        { titulo: 'El elevador se pide desde adentro', adentro: 'P6', de: ['P6', 5.36, 8.10, 1.6], a: ['P6', 5.50, 9.24, 1.50], fov: 40, hora: 18.4 },
   // Lo que comparten
+  elevador:     { titulo: 'El elevador te recibe abierto',   adentro: 'L', de: ['L', 11.15, 10.55, 1.6], a: ['L', 8.4, 9.95, 1.15], fov: 58, hora: 18.4 },
+  'elevador-banca':   { titulo: 'La banca y el espejo',      adentro: 'L', cortes: { z: [10.40] }, de: ['L', 8.42, 13.6, 1.35], a: ['L', 8.42, 9.6, 1.20], fov: 34, hora: 18.4 },
+  'elevador-teclado': { titulo: 'El teclado y los ganchos',  adentro: 'L', personas: true, cortes: { z: [9.85, true] }, de: ['L', 8.42, 6.7, 1.35], a: ['L', 8.42, 10.6, 1.20], fov: 34, hora: 18.4 },
   atardecer:    { titulo: 'El mirador del atardecer',        adentro: 'PQ', de: ['PQ', 8.4, 19.3, 1.9], a: ['PQ', 7.4, 24.5, 1.45], fov: 64, hora: 18.4 },
   amanecer:     { titulo: 'El mirador del amanecer',         adentro: 'PQ', de: ['PQ', 2.9, 5.3, 1.65], a: ['PQ', 1.7, 0, 1.45], fov: 62, hora: 6.7 },
   alberca:      { titulo: 'La alberca del rooftop',          de: ['RT', 15.7, 4.5, 1.7], a: ['RT', 9.6, 2.1, 0.95], fov: 62, hora: 18.4 },

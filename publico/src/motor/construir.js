@@ -12,6 +12,7 @@ import { LOBBY, AMENIDADES, PARQUE, ROOFTOP, ESTACIONAMIENTO } from '../datos/ni
 import { PISO as ACABADO, arranque, campo } from '../datos/acabados.js';
 import { LUZ_DEPTO, LUZ_NUCLEO, LUZ_NIVEL, LUZ_ESTACIONAMIENTO, LUZ_CISTERNA, LUZ_PARQUE, LUZ_ROOFTOP } from '../datos/iluminacion.js';
 import { ALBERCA, PERSONA, alturas } from '../datos/alberca.js';
+import { ELEVADOR } from '../datos/elevador.js';
 import { CISTERNA, CELDAS, AGUA, AZOTEA, FRENTE } from '../datos/instalaciones.js';
 import { tubosCuadrante, tubosCentro, colectores, ventilas, riegoCabezal } from './tuberias.js';
 import { cablesCuadrante, cablesCentro, cablesMontacoches } from './cables.js';
@@ -342,32 +343,29 @@ function escalera(l, h) {
 }
 
 // ── Cubos de elevador ────────────────────────────────────────────────────────
-function cubos(l, tipo, H) {
+// Abren por los costados, como en los planos: el frente y el fondo son muro completo (ver datos/elevador.js)
+function cubos(l, tipo, H, ctx) {
+  const V = ELEVADOR, abre = V.abre_en[tipo] || '', [d0, d1] = V.puerta.y, alto = V.puerta.alto;
   E.cubos.forEach((c, k) => {
     const T = k === 0 ? (r => r) : espY;                 // el cubo sur es espejo del norte
-    const [x1, , x2] = c, ya = E.cubos[0][1], yb = E.cubos[0][3];
+    const [x1, , x2] = c, ya = E.cubos[0][1], yb = E.cubos[0][3], p0 = ya + d0, p1 = ya + d1;
     const caja = (mat, r, z0, z1, capa) => l.caja(mat, ...T(r), z0, z1, capa);
+    const cabina = (tipo === 'lobby' && k === 0) || (tipo === 'parque' && k === 1);      // dónde está parado cada uno
     caja('muroInt', [x1 - 0.10, ya - 0.10, x2 + 0.10, ya], 0, H);                       // fondo
-    for (const [a, b] of [[x1 - 0.10, x1], [x2, x2 + 0.10]]) {                           // costados
-      if (tipo === 'depto') {
-        caja('muroInt', [a, ya, b, 9.62], 0, H); caja('muroInt', [a, 10.57, b, yb], 0, H);
-        caja('muroInt', [a, 9.62, b, 10.57], PUERTA, H);
-        caja('inox', [a + 0.03, 9.62, b - 0.03, 10.57], 0, PUERTA, 'muebles');             // puerta al lobby privado
-        caja('marco', [a - 0.012, 9.58, b + 0.012, 9.62], 0, PUERTA + 0.04, 'muebles'); caja('marco', [a - 0.012, 10.57, b + 0.012, 10.61], 0, PUERTA + 0.04, 'muebles');
-      } else caja('muroInt', [a, ya, b, yb], 0, H);
+    if (tipo === 'cisterna') caja('muroInt', [x1 - 0.10, yb, x2 + 0.10, yb + 0.15], 0, H);
+    for (const [lado, a, b, s] of [['O', x1 - 0.10, x1, -1], ['E', x2, x2 + 0.10, 1]]) {  // costados
+      if (!abre.includes(lado)) { caja('muroInt', [a, ya, b, yb], 0, H); continue; }
+      const abierta = cabina && k === 0;                                                  // el del lobby te recibe con la puerta abierta
+      caja('muroInt', [a, ya, b, p0], 0, H); caja('muroInt', [a, p1, b, yb], 0, H); caja('muroInt', [a, p0, b, p1], alto, H);
+      const xi = s < 0 ? b - 0.05 : a, hoja = (y0, y1, n) => caja('inox', [xi + n * 0.026, y0, xi + 0.022 + n * 0.026, y1], 0.01, alto, 'muebles');
+      if (abierta) { hoja(p1 - 0.02, p1 + 0.30, 0); hoja(p1 - 0.05, p1 + 0.27, 1); } else { hoja(p0, (p0 + p1) / 2 + 0.02, 0); hoja((p0 + p1) / 2 - 0.02, p1, 1); }   // dos hojas que se recorren al mismo lado
+      for (const [y0, y1] of [[p0 - 0.045, p0], [p1, p1 + 0.045]]) caja('marco', [a - 0.028, y0, b + 0.028, y1], 0, alto + 0.045, 'muebles');
+      caja('marco', [a - 0.028, p0, b + 0.028, p1], alto, alto + 0.045, 'muebles'); caja('marco', [a, p0, b, p1], 0, 0.012, 'muebles');
+      if (tipo !== 'depto') { const xo = s < 0 ? a : b; caja('luz', [Math.min(xo, xo + s * 0.012), p0 + 0.30, Math.max(xo, xo + s * 0.012), p1 - 0.30], alto + 0.09, alto + 0.12, 'luces'); }
     }
-    if (tipo !== 'depto') {                                                               // frente al vestíbulo
-      caja('muroInt', [x1 - 0.10, yb, x1 + 0.40, yb + 0.15], 0, H); caja('muroInt', [x2 - 0.40, yb, x2 + 0.10, yb + 0.15], 0, H);
-      caja('muroInt', [x1 + 0.40, yb, x2 - 0.40, yb + 0.15], PUERTA, H);
-      caja('inox', [x1 + 0.40, yb + 0.05, x2 - 0.40, yb + 0.09], 0, PUERTA, 'muebles');
-      caja('luz', [x1 + 0.75, yb + 0.15, x2 - 0.75, yb + 0.16], PUERTA + 0.10, PUERTA + 0.18, 'luces');
-    }
-    const cabina = (tipo === 'lobby' && k === 0) || (tipo === 'parque' && k === 1);
     if (cabina) {
-      caja('inox', [x1 + 0.08, ya + 0.08, x2 - 0.08, yb - 0.08], 0, 0.05, 'muebles');
-      caja('espejo', [x1 + 0.08, ya + 0.08, x2 - 0.08, ya + 0.11], 0.05, 2.35, 'muebles');
-      caja('inox', [x1 + 0.08, ya + 0.08, x2 - 0.08, yb - 0.08], 2.35, 2.40, 'muebles');
-      caja('oro', [x1 + 0.3, ya + 0.11, x2 - 0.3, ya + 0.13], 0.95, 1.00, 'muebles');
+      const q = V.cabina, r = T([x1 + q.x, ya + q.y, x1 + q.x + q.largo, ya + q.y + q.fondo]);
+      muebles(l, [{ t: 'cabina', r, cara: k ? 'S' : 'N', abierta: k === 0 ? 'E' : '' }], ctx);
     }
   });
 }
@@ -563,7 +561,7 @@ function cisterna(l, ctx) {
     for (let z = 0.30; z < AGUA.tirante; z += 0.30) l.caja('marco', x + 0.12, y - 0.065, x + 0.58, y - 0.035, z, z + 0.03, 'equipos');
   }
   aparatos(l, LUZ_CISTERNA, H - 0.05); caida(l, LUZ_CISTERNA, H);
-  escalera(l, ctx.nv.h); cubos(l, 'cisterna', H); tubosCentro(l, 'cisterna', ctx);
+  escalera(l, ctx.nv.h); cubos(l, 'cisterna', H, ctx); tubosCentro(l, 'cisterna', ctx);
   cablesCentro(l, 'cisterna', ctx, puntosLuz(LUZ_CISTERNA));
 }
 
@@ -641,7 +639,7 @@ function centro(l, tipo, ctx) {
   }
 
   if (tipo !== 'rooftop') escalera(l, ctx.nv.h);
-  cubos(l, tipo, H);
+  cubos(l, tipo, H, ctx);
   tubosCentro(l, tipo, ctx);
   cablesCentro(l, tipo, ctx,
     tipo === 'depto' ? puntosLuz(LUZ_NUCLEO) : tipo === 'estacionamiento' ? puntosLuz(LUZ_ESTACIONAMIENTO) : tipo === 'parque' ? { bajas: balizas(), altas: puntosLuz(LUZ_PARQUE) } : tipo === 'rooftop' ? puntosLuz(LUZ_ROOFTOP) : LUZ_NIVEL[tipo] ? puntosLuz(planDe(tipo)) : [],

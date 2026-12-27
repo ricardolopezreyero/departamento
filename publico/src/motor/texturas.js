@@ -248,6 +248,30 @@ function halos() {
 }
 
 // Las tres teles encendidas: un tigre, un elefante y un oso polar, como en un documental
+// El tablero de la cabina: pantalla, teclado con braille y los botones de siempre. Proporción 0.30 × 1
+function panel() {
+  const W = 360, H = 1200, [c, g] = lienzo(W, H), T = (t, x, y, px, col = '#F4EBDC', peso = 600) => { g.fillStyle = col; g.font = `${peso} ${px}px "Space Grotesk", "Helvetica Neue", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#3B2E20'); gr.addColorStop(0.5, '#2C2218'); gr.addColorStop(1, '#241B13'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const caja = (x, y, w, h, r, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  // Pantalla
+  caja(26, 26, W - 52, 330, 22, '#08090C'); T('Hola, Ana', W / 2, 82, 34, '#AAB1BC', 500); T('6', W / 2, 190, 150, '#F7931A'); T('Vas a tu casa', W / 2, 306, 36);
+  // Teclado: diez dígitos, borrar y lobby. Los puntos son braille
+  const B = { 1: [1], 2: [1, 2], 3: [1, 4], 4: [1, 4, 5], 5: [1, 5], 6: [1, 2, 4], 7: [1, 2, 4, 5], 8: [1, 2, 5], 9: [2, 4], 0: [2, 4, 5] };
+  const boton = (x, y, r, t, px, tinta = '#2A2018', aro = '#E9C67A') => {
+    g.fillStyle = '#120D09'; g.beginPath(); g.arc(x, y + 4, r + 5, 0, 7); g.fill();
+    g.fillStyle = aro; g.beginPath(); g.arc(x, y, r + 3, 0, 7); g.fill();
+    const b = g.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.1, x, y, r); b.addColorStop(0, '#F6E3B4'); b.addColorStop(0.7, '#CFA65A'); b.addColorStop(1, '#A47C36'); g.fillStyle = b; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    T(t, x, y - (B[t] ? 7 : 0), px, tinta, 700);
+    if (B[t]) for (const p of B[t]) { g.fillStyle = tinta; g.beginPath(); g.arc(x - 6 + (p > 3 ? 12 : 0), y + 24 + ((p - 1) % 3) * 9 - 3, 3.1, 0, 7); g.fill(); }
+  };
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', '\u232B', '0', 'L'].forEach((t, i) => boton(76 + (i % 3) * 104, 442 + Math.floor(i / 3) * 112, 43, t, t === '\u232B' ? 38 : 46));
+  // Abrir, cerrar y ayuda; bocina, y dónde acercar el celular
+  boton(76, 908, 36, '\u25C2\u25B8', 32); boton(180, 908, 36, '\u25B8\u25C2', 32);
+  g.fillStyle = '#120D09'; g.beginPath(); g.arc(284, 912, 42, 0, 7); g.fill(); g.fillStyle = '#FFC94A'; g.beginPath(); g.arc(284, 908, 38, 0, 7); g.fill(); g.fillStyle = '#2A2018'; g.beginPath(); g.arc(284, 903, 14, Math.PI, 0); g.lineTo(302, 921); g.lineTo(266, 921); g.closePath(); g.fill(); g.beginPath(); g.arc(284, 926, 5, 0, 7); g.fill();
+  g.fillStyle = '#120D09'; for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) { g.beginPath(); g.arc(W / 2 - 64 + i * 16, 982 + j * 14, 3.4, 0, 7); g.fill(); }
+  caja(26, 1046, W - 52, 128, 20, '#1A130D'); g.strokeStyle = '#F7931A'; g.lineWidth = 6; g.lineCap = 'round'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(62, 1110, 16 + i * 14, -0.75, 0.75); g.stroke(); } T('Acerca', 214, 1090, 32); T('tu celular', 214, 1130, 32);
+  return c;
+}
 function teles() {
   const W = 768, H = 432, [c, g] = lienzo(W, 3 * H), R = azar(77);
   const cielo = (y, tonos) => { const gr = g.createLinearGradient(0, y, 0, y + H); tonos.forEach(([t, col]) => gr.addColorStop(t, col)); g.fillStyle = gr; g.fillRect(0, y, W, H); };
@@ -364,6 +388,7 @@ export function crearTexturas(alCargar) {
   const suelta = (lienzo, color) => { const t = new THREE.CanvasTexture(lienzo); t.anisotropy = 8; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; };
   out._halos = suelta(halos(), false);
   out._teles = suelta(teles(), true);
+  out._panel = suelta(panel(), true);
   // La galería de cuadros es la única imagen del modelo: las portadas de los escritos, en una sola hoja
   out._arte = new THREE.TextureLoader().load('/arte/portadas.jpg', () => alCargar && alCargar());
   out._arte.colorSpace = THREE.SRGBColorSpace; out._arte.anisotropy = 8;

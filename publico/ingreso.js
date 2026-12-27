@@ -20,6 +20,13 @@ const CERRADO = {
   muebles: ['Muebles por dentro', 'Cada clóset y cada gabinete abierto, con sus medidas. Ya están diseñados.'],
   maquinas: ['Cuartos de máquinas', 'Cisterna, baterías, agua caliente e internet. Ya están resueltos.'],
 };
+// La app del residente ya funciona (/app). Aquí se enseña cómo es, con capturas de la app de verdad y datos de ejemplo (herramientas/capturas.mjs)
+const APP = {
+  elevador: ['Elevador', 'Pídelo desde tu cama', 'Lo pides en la app o en el botón junto a tu puerta. Suena 10 segundos antes de llegar, y no esperas en ningún pasillo.', [['Abre en tu lobby', 'La puerta da a tu lobby privado. No compartes el viaje con un desconocido.'], ['Ya sabe a dónde vas', 'Si lo pediste en la app, no marcas nada adentro.'], ['Sin llaves ni tarjetas', 'Tu celular o tus 4 dígitos. Lo que tengas a la mano.']], [['elevador-banca', 'Una banca para sentarte y un espejo para verte antes de llegar'], ['elevador-teclado', 'Ganchos para tus bolsas y uno alto para el vestido, para que no se arrugue'], ['boton', 'El botón junto a tu puerta: lo pides sin salir']]],
+  visitas: ['Visitas', 'Tu visita llega con 4 dígitos', 'Le mandas un código por mensaje. Lo marca en el elevador y llega directo a tu lobby.', [['Un código para cada quien', 'Uno de siempre para los tuyos, uno por día para las visitas.'], ['El repartidor sube, deja y baja', 'Su código sirve una vez. El elevador lo espera 45 segundos y lo regresa.'], ['Sabes quién vino', 'Queda el día y la hora. Solo lo ven los de tu departamento.']], []],
+  gimnasio: ['Gimnasio', 'Llega cuando está vacío', 'Cada vecino dice a qué hora va. Tú ves la hora más llena y la más tranquila antes de bajar.', [['La semana completa', 'Hora por hora, siete días adelante.'], ['Apartas tu lugar', 'Para ti o hasta para cuatro. Cuando se llena, se cierra.'], ['Nadie ve quién', 'Se dice cuántos van, nunca sus nombres.']], [['gym', 'Abierto las 24 horas']]],
+  rooftop: ['Rooftop', 'Una terraza solo para ti, cada 11 días', 'Con asador y mesa, y tres de cada cuatro veces con alberca. Sin pagar aparte.', [['Tú eliges la temperatura', 'De 26 a 32 grados. Cuando llegas, el agua ya está así.'], ['Invitas con un código', 'Tus invitados suben directo al rooftop.'], ['Si no puedes, lo sueltas', 'Un vecino lo toma. Tú también puedes tomar los que sueltan.']], [['alberca', 'La alberca de tu terraza']]],
+};
 let datos;
 const foto = (f, n) => `<button type="button" data-foto="${f}" data-n="${n}"><img src="/fotos/${f}-800.webp" width="800" height="500" alt="" loading="lazy">${n}</button>`;
 const galeria = (t, l) => `<h2>${t}</h2><div class="fotos">${l.map((x) => foto(x.foto, x.nombre)).join('')}</div>`;
@@ -50,6 +57,9 @@ const VER = {
   },
 };
 for (const [k, [t, d]] of Object.entries(CERRADO)) VER[k] = () => { V.innerHTML = `<div class="tranca"><img src="/fotos/cerrado-${k}.jpg" alt=""><div>${ico(CANDADO)}<h1>${t}</h1><p>${d} Por ahora tu cuenta no tiene acceso.</p></div></div>`; };
+for (const [k, [n, t, d, tres, fotos]] of Object.entries(APP)) VER[k] = () => {
+  V.innerHTML = `<div class="venta"><div><p class="llega">${ico(CANDADO)}${n}: se activa el día que te entregamos tu departamento</p><h1>${t}</h1><p class="bajo">${d}</p><ul class="tres">${tres.map((x) => `<li><h3>${x[0]}</h3><p>${x[1]}</p></li>`).join('')}</ul></div><figure class="celu"><img src="/capturas/${k}.webp" width="780" height="1560" alt="Pantalla de ${n.toLowerCase()} en la app"><figcaption>Así se ve en la app. Datos de ejemplo.</figcaption></figure></div>${fotos.length ? `<div class="fotos">${fotos.map((x) => foto(x[0], x[1])).join('')}</div><p class="bajo" style="margin-top:26px">${LEYENDA}</p>` : ''}`;
+};
 
 V.addEventListener('click', (e) => {
   const b = e.target.closest('[data-foto]'); if (!b) return;
@@ -64,6 +74,7 @@ try {
   datos = await pide('mia'); const c = { cerrado: true };
   menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [
     { l: [['solicitud', 'Mi solicitud', 'solicitud'], ['brochure', 'Brochure', 'brochure'], ['fotos', 'Fotos', 'fotos'], ['amenidades', 'Amenidades', 'amenidades']] },
+    { t: 'Cuando vivas aquí', l: [['elevador', 'Elevador', 'elevador', c], ['visitas', 'Visitas', 'accesos', c], ['gimnasio', 'Gimnasio', 'gimnasio', c], ['rooftop', 'Rooftop', 'amenidades', c]] },
     { t: 'Sin acceso todavía', l: [['molde', 'Recorrido 3D', 'molde', c], ['planos', 'Planos', 'planos', c], ['muebles', 'Muebles por dentro', 'muebles', c], ['maquinas', 'Cuartos de máquinas', 'maquinas', c]] },
     ...(datos.yo.admin ? [{ t: 'Administrador', l: [['tablero', 'Tablero', 'solicitudes', { href: '/admin' }]] }] : []),
   ] });

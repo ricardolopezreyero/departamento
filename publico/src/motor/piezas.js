@@ -11,6 +11,7 @@
 
 import { HALO, galeria, escena } from './lote.js';
 import { MUEBLE, HERRAJE, modulosCloset } from '../datos/guardado.js';
+import { ELEVADOR } from '../datos/elevador.js';
 
 const patas = (p, mat, L, D, h, g = 0.04, m = 0.04) => {
   for (const [u, v] of [[m, m], [L - m - g, m], [m, D - m - g], [L - m - g, D - m - g]]) p.c(mat, u, v, u + g, v + g, 0, h);
@@ -1120,6 +1121,54 @@ export const PIEZAS = {
     for (const u of [1.3, 2.6]) { q.c('negro', u, 1.69, u + 0.02, 1.71, 0.6, 2.25); q.c('negro', u + 0.4, 1.69, u + 0.42, 1.71, 0.6, 2.25); q.c('telaTerra', u - 0.03, 1.55, u + 0.45, 1.85, 0.55, 0.6); }
     q.c('fuego', L - 2.6, D - 2.2, L - 1.6, D - 1.2, 0, 1.6); q.c('linea', L - 2.7, D - 2.3, L - 1.5, D - 1.1, 1.6, 1.7);
     for (let i = 0; i < 8; i++) q.c('linea', L - 1.6 + i * 0.28, D - 2.0, L - 1.32 + i * 0.28, D - 1.4, 1.5 - (i + 1) * 0.18, 1.6 - (i + 1) * 0.18);
+  },
+  // ── Elevador ──────────────────────────────────────────────────────────────
+  // Cabina de paso. u corre de puerta a puerta. v = 0 es el muro de la banca y el espejo; v = D, el del teclado y los ganchos
+  cabina(p, L, D, m) {
+    const X = ELEVADOR.detalles, H = ELEVADOR.cabina.alto, G = 0.03, hp = ELEVADOR.puerta.alto, a = (D - (ELEVADOR.puerta.y[1] - ELEVADOR.puerta.y[0])) / 2, O = 'oro', LED = 'ledMueble';
+    // Caja: piso como el del lobby con su cenefa, nogal en los muros y plafón de madera con luz en la orilla
+    p.c('marco', 0, 0, L, D, -0.02, 0); p.c('cenefa', 0, 0, L, D, 0, 0.010); p.c('porcelanato', 0.10, 0.10, L - 0.10, D - 0.10, 0.010, 0.013);
+    p.c('nogal', 0, -G, L, 0, 0, H); p.c('nogal', 0, D, L, D + G, 0, H);
+    for (const v of [[0, 0.006], [D - 0.006, D]]) { p.c(O, 0, v[0], L, v[1], 0, 0.09); for (const u of [L / 3, 2 * L / 3]) p.c('marco', u - 0.002, v[0], u + 0.002, v[1] - 0.003, 0.09, H - 0.02); }   // zoclo de latón y juntas
+    p.c('marco', 0, 0, L, D, H, H + 0.03); p.c('plafonMadera', 0.09, 0.09, L - 0.09, D - 0.09, H - 0.03, H);
+    for (const [u1, v1, u2, v2] of [[0.03, 0.03, L - 0.03, 0.055], [0.03, D - 0.055, L - 0.03, D - 0.03], [0.03, 0.055, 0.055, D - 0.055], [L - 0.055, 0.055, L - 0.03, D - 0.055]]) p.c(LED, u1, v1, u2, v2, H - 0.012, H);
+    // Los dos lados con puerta
+    for (const [lado, u, s] of [['O', 0, -1], ['E', L, 1]]) {
+      const [u1, u2] = s < 0 ? [u - G, u] : [u, u + G], real = m.cara === 'S' ? (lado === 'O' ? 'E' : 'O') : lado;
+      p.c('marco', u1, 0, u2, a, 0, H); p.c('marco', u1, D - a, u2, D, 0, H); p.c('marco', u1, a, u2, D - a, hp, H);
+      if (m.abierta !== real) { p.c('inox', u1 + 0.006, a, u2 - 0.012, D / 2, 0.01, hp); p.c('inox', u1 + 0.012, D / 2, u2 - 0.006, D - a, 0.01, hp); }
+    }
+    // Banca que se dobla sola, con cojín, y luz abajo para ver dónde pisas
+    const { ancho, fondo, alto } = X.banca, b0 = (L - ancho) / 2, b1 = b0 + ancho;
+    for (let i = 0; i < 4; i++) p.c('roble', b0, 0.03 + i * (fondo - 0.03) / 4, b1, 0.022 + (i + 1) * (fondo - 0.03) / 4, alto - 0.055, alto - 0.030);
+    p.c('telaTerra', b0 + 0.015, 0.045, b1 - 0.015, fondo - 0.015, alto - 0.030, alto); p.c(O, b0, fondo - 0.008, b1, fondo, alto - 0.055, alto - 0.030);
+    for (const u of [b0 + 0.10, b1 - 0.12]) { p.c(O, u, 0, u + 0.02, fondo - 0.05, alto - 0.075, alto - 0.055); p.c(O, u, 0, u + 0.02, 0.02, alto - 0.24, alto - 0.055); }
+    p.c(LED, b0 + 0.16, 0.05, b1 - 0.16, 0.062, alto - 0.066, alto - 0.056);
+    // Espejo, con la luz a los lados de la cara, y pasamanos
+    const [e0, e1] = X.espejo;
+    p.c(O, 0.155, 0, L - 0.155, 0.006, e0 - 0.008, e1 + 0.008); p.c('espejo', 0.163, 0.006, L - 0.163, 0.012, e0, e1);
+    for (const u of [0.105, L - 0.130]) { p.c('marco', u - 0.004, 0, u + 0.029, 0.012, e0, e1); p.c(LED, u, 0.012, u + 0.025, 0.024, e0 + 0.03, e1 - 0.03); }
+    p.c(O, 0.10, 0.045, L - 0.10, 0.070, 0.845, 0.870); for (const u of [0.16, L / 2, L - 0.16]) p.c(O, u - 0.008, 0, u + 0.008, 0.050, 0.850, 0.865);
+    // Muro del teclado. `s` se mide desde la izquierda de quien lo ve de frente
+    const U = (s) => L - s, gancho = (s, z, sale, sube) => { const u = U(s); p.disco(O, u, D - 0.004, z, 0.017, 0.008, 'v'); p.c(O, u - 0.006, D - sale, u + 0.006, D, z - 0.006, z + 0.006); p.c(O, u - 0.006, D - sale - 0.006, u + 0.006, D - sale + 0.006, z - 0.006, z + sube); };
+    for (const s of [0.13, 0.29, 0.45]) gancho(s, X.ganchos, 0.055, 0.028);
+    gancho(0.13, X.correa, 0.045, 0.024); gancho(1.13, X.alto, 0.115, 0.040);
+    p.c('roble', U(0.51), D - 0.125, U(0.07), D, X.repisa, X.repisa + 0.018); p.c(O, U(0.51), D - 0.128, U(0.07), D - 0.122, X.repisa, X.repisa + 0.032);
+    const [t0, t1] = X.teclado, tw = (t1 - t0) * 0.30, s0 = 0.70 - tw / 2;
+    p.c(O, U(s0 + tw + 0.006), D - 0.014, U(s0 - 0.006), D, t0 - 0.006, t1 + 0.006);
+    p.lam('panel', [U(s0), D - 0.0155, t0], [-tw, 0, 0], [0, 0, t1 - t0]);
+    // Para comprobar que todo cabe (capa «personas»): un vestido en su funda, una bolsa y un café
+    const q = p.capa('personas'), hu = U(1.13), hv = D - 0.115;
+    q.c('negro', hu - 0.20, hv - 0.006, hu + 0.20, hv + 0.006, X.alto - 0.10, X.alto - 0.085); q.c('negro', hu - 0.004, hv - 0.004, hu + 0.004, hv + 0.004, X.alto - 0.09, X.alto + 0.01);
+    q.c('tela', hu - 0.22, hv - 0.045, hu + 0.22, hv + 0.045, 0.62, X.alto - 0.11); q.c('marco', hu - 0.003, hv - 0.049, hu + 0.003, hv - 0.045, 0.66, X.alto - 0.14);
+    q.c('telaVerde', U(0.42), D - 0.17, U(0.16), D - 0.05, 0.68, 0.96); for (const s of [0.22, 0.36]) q.c('telaVerde', U(s) - 0.008, D - 0.062, U(s) + 0.008, D - 0.050, 0.96, X.ganchos + 0.01); q.c('telaVerde', U(0.368), D - 0.062, U(0.212), D - 0.050, X.ganchos + 0.006, X.ganchos + 0.018);
+    q.cil('blanco', U(0.40), D - 0.065, 0.030, X.repisa + 0.018, X.repisa + 0.120, 18, 0.038); q.cil('nogal', U(0.40), D - 0.065, 0.040, X.repisa + 0.120, X.repisa + 0.130, 18);
+  },
+  // Botón para pedir el elevador sin salir de casa. El aro prende mientras viene en camino
+  botonElevador(p, L, D) {
+    const z = ELEVADOR.boton.alto, u = L / 2;
+    p.c('oro', 0, 0, L, D * 0.60, z - L * 0.75, z + L * 0.75);
+    p.disco('ledMueble', u, D * 0.55, z, L * 0.40, D * 0.4, 'v', 40); p.disco('oro', u, D * 0.60, z, L * 0.35, D * 0.5, 'v', 40); p.disco('blanco', u, D * 0.65, z, L * 0.29, D * 0.6, 'v', 40);
   },
   cebra(p, L, D) { const n = Math.floor(L / 0.9); for (let i = 0; i < n; i++) p.capa('entorno').c('pintura', (i + 0.25) * L / n, 0, (i + 0.75) * L / n, D, 0.02, 0.03); },
 };
