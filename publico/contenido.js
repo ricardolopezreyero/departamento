@@ -16,8 +16,8 @@ export const AMENIDADES = [
     { foto: 'jardin', nombre: 'Jardín', texto: 'Árboles, mesas a la sombra y bebederos para tu mascota.', datos: ['Pet friendly', 'Mesas con sombra', 'Contactos para trabajar afuera'] },
   ] },
   { piso: 'Amenidades', lista: [
-    { foto: 'gym', nombre: 'Gimnasio', texto: 'Abierto a toda hora, a un elevador de tu puerta.', datos: ['24/7', '5 caminadoras', '6 aparatos', 'Baños y vestidores'] },
-    { foto: 'bicicletas', nombre: 'Bicicletas', texto: 'Una sala aparte para pedalear.', datos: ['6 bicicletas fijas'] },
+    { foto: 'gym', nombre: 'Gimnasio', texto: 'Abierto a toda hora, a un elevador de tu puerta.', datos: ['24/7', '18 estaciones', 'Pista de trineo', 'Baños y vestidores'] },
+    { foto: 'bicicletas', nombre: 'Bicicletas', texto: 'Una sala aparte para pedalear.', datos: ['3 fijas', '3 de aire, sin motor'] },
     { foto: 'yoga', nombre: 'Yoga', texto: 'Dos zonas de duela con tapetes. Una tiene espejo y ventanal de piso a techo.', datos: ['2 zonas', 'Yoga y meditación con cita'] },
     { foto: 'workspace', nombre: 'Work space', texto: 'Mesas largas con pantallas y contactos en cada lugar. Tu oficina, sin salir de casa.', datos: ['3 mesas de trabajo', 'Contactos al piso', 'Librero'] },
     { foto: 'juntas', nombre: 'Salas de juntas', texto: 'Para cerrar un trato o una videollamada sin ruido.', datos: ['3 salas', 'Puerta cerrada'] },

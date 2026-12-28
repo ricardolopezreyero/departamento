@@ -75,10 +75,12 @@ export const AMENIDADES = {
   muros: MUROS_AMENIDADES,
   pisoGeneral: 'madera',
   cuartos: [
-    { id: 'gym',     nombre: 'Gym 24/7',        r: [0.65, 1.19, 12.30, 7.90], piso: 'caucho' },
-    { id: 'yoga1',   nombre: 'Zona de yoga',    r: [12.45, 1.19, 16.20, 3.60] },
+    { id: 'cardio',  nombre: 'Gym · Cardio',    r: [0.65, 1.19, 4.45, 7.90], piso: 'caucho' },
+    { id: 'gym',     nombre: 'Gym 24/7 · Fuerza', r: [4.45, 1.19, 8.42, 7.90], piso: 'caucho' },
+    { id: 'piernas', nombre: 'Gym · Piernas y espalda', r: [8.42, 1.19, 12.30, 7.90], piso: 'caucho' },
+    { id: 'yoga1',   nombre: 'Yoga y movilidad',    r: [12.45, 1.19, 16.20, 3.60] },
     { id: 'banos',   nombre: 'Baños y vestidores', r: [12.45, 3.70, 16.20, 7.80], piso: 'azulejo' },
-    { id: 'yoga2',   nombre: 'Zona de yoga',    r: [0.65, 8.00, 4.39, 10.94] },
+    { id: 'yoga2',   nombre: 'Yoga y movilidad',    r: [0.65, 8.00, 4.39, 10.94] },
     { id: 'spin',    nombre: 'Bicicletas',      r: [10.60, 8.00, 16.20, 10.94], piso: 'caucho' },
     { id: 'vest',    nombre: 'Vestíbulo',       r: [4.20, 11.09, 11.05, 13.59], piso: 'porcelanato', cenefa: true },
     { id: 'esc',     nombre: 'Escalera',        r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
@@ -92,20 +94,46 @@ export const AMENIDADES = {
     { id: 'serv2',   nombre: 'Baños',           r: [12.45, 17.10, 16.20, 20.24], piso: 'azulejo' },
   ],
   muebles: [
-    ...rep(5, i => ({ t: 'caminadora', r: [1.20, 1.75 + i * 1.10 + (i > 3 ? 0.17 : 0), 3.10, 2.60 + i * 1.10 + (i > 3 ? 0.17 : 0)], cara: 'O' })),   // entre la 4 y la 5 pasa la bajante de los baños
-    ...rep(3, i => ({ t: 'maquinaGym', r: [6.70, 1.95 + i * 1.12, 8.20, 2.85 + i * 1.12], cara: 'O', k: i })),              // polea alta, prensa y pecho
-    ...rep(3, i => ({ t: 'maquinaGym', r: [8.65, 1.95 + i * 1.12, 10.15, 2.85 + i * 1.12], cara: 'E', k: i + 3 })),      // remo, extensión de pierna y poleas cruzadas
-    { t: 'tapete', r: [7.90, 5.80, 9.00, 7.60], color: 'caucho2' },
-    ...rep(6, i => ({ t: 'biciFija', c: [10.95 + i * 0.98, 9.85], tam: [0.55, 1.10], rot: 0 })),
+    // ── La vuelta: 18 estaciones numeradas, en el orden del proyecto El gimnasio perfecto. Tres salas que se comunican
+    // Fuerza (al centro): la pista de trineo lleva la vista al arco de la ventana. Todo aparato va con la espalda al muro
+    { t: 'pistaTrineo', r: [6.16, 1.55, 7.26, 9.00] }, { t: 'plafonGuia', r: [6.11, 1.45, 7.31, 9.00] },
+    { t: 'trineo', r: [6.34, 2.35, 7.08, 3.35], cara: 'N' }, { t: 'estacion', n: 1, r: [6.56, 9.128, 6.86, 9.14], cara: 'S' },
+    { t: 'espejo', r: [4.50, 3.62, 4.53, 6.90], cara: 'O', z0: 0.10, z1: 2.40 }, { t: 'rackPesas', r: [4.57, 3.95, 5.09, 6.55], cara: 'O' },
+    ...rep(2, i => ({ t: 'bancoPlano', r: [5.65, 3.90 + i * 1.50, 5.95, 5.08 + i * 1.50], cara: 'N' })),
+    { t: 'muroDuela', r: [8.31, 1.25, 8.35, 7.62], cara: 'E' },
+    { t: 'maquinaGym', r: [6.95, 1.55, 8.31, 2.55], cara: 'E', k: 5 },                                                  // poleas cruzadas: solas cubren seis ejercicios de la rutina
+    ...rep(2, i => ({ t: 'espaldera', r: [8.20, 2.85 + i * 0.92, 8.31, 3.75 + i * 0.92], cara: 'E' })),
+    { t: 'dominadas', r: [7.56, 4.86, 8.31, 6.10], cara: 'E' }, { t: 'cajonSalto', r: [7.66, 5.22, 8.16, 5.72], cara: 'E', h: 0.46 },
+    { t: 'repisaPesas', r: [7.93, 6.36, 8.31, 7.56], cara: 'E' },
+    ...[[2, 'O', 4.53, 3.78, 2.52], [3, 'O', 4.53, 6.72, 2.52]].map(([n, cara, x, y, z]) => ({ t: 'estacion', n, alt: z, r: [x, y - 0.15, x + 0.01, y + 0.15], cara })),
+    ...[[4, 2.05, 2.52], [5, 3.77, 2.68], [6, 5.48, 2.62], [7, 6.96, 1.90]].map(([n, y, z]) => ({ t: 'estacion', n, alt: z, r: [8.30, y - 0.15, 8.31, y + 0.15], cara: 'E' })),
+    // Piernas y espalda (a la derecha): tres aparatos de placas y seis estaciones sin corriente
+    { t: 'muroDuela', r: [8.50, 1.25, 8.54, 7.62], cara: 'O' },
+    ...[0, 1, 4].map((k, i) => ({ t: 'maquinaGym', r: [8.54, 1.45 + i * 1.12, 10.04, 2.35 + i * 1.12], cara: 'O', k })),    // polea alta, prensa y extensión de pierna
+    { t: 'hiper', r: [8.60, 5.02, 9.95, 5.74], cara: 'O' }, { t: 'nordico', r: [8.60, 6.20, 10.30, 6.86], cara: 'O' },
+    { t: 'pantorrilla', r: [11.02, 3.80, 12.27, 4.46], cara: 'E' }, { t: 'tibial', r: [11.30, 4.78, 12.33, 5.46], cara: 'E' },
+    { t: 'cunaSentadilla', r: [11.62, 5.80, 12.33, 6.36], cara: 'E' }, { t: 'parDeMancuernas', r: [11.98, 6.44, 12.33, 6.84], cara: 'E' },
+    ...[1.90, 3.02, 4.14, 5.38, 6.53].map((y, i) => ({ t: 'estacion', n: 8 + i, alt: 2.52, r: [8.54, y - 0.15, 8.55, y + 0.15], cara: 'O' })),
+    ...[4.13, 5.12, 6.10].map((y, i) => ({ t: 'estacion', n: 13 + i, alt: 1.95, r: [12.35, y - 0.15, 12.36, y + 0.15], cara: 'E' })),
+    // Cardio (a la izquierda), contra el ladrillo
+    ...rep(3, i => ({ t: 'caminadora', r: [1.20, 1.75 + i * 1.10, 3.10, 2.60 + i * 1.10], cara: 'O' })),
+    ...[5.08, 6.42].map(y => ({ t: 'biciAire', r: [1.10, y, 2.45, y + 0.62], cara: 'O' })),                              // entre las dos pasa la bajante de los baños
+    ...[2.17, 5.39].map((y, i) => ({ t: 'estacion', n: 16 + i, alt: 2.40, r: [0.65, y - 0.15, 0.66, y + 0.15], cara: 'O' })),
+    // Frente al elevador: el tablero con el orden de la vuelta
+    { t: 'muroDuela', r: [4.50, 9.18, 4.54, 10.92], cara: 'O' }, { t: 'tableroVuelta', r: [4.54, 9.30, 4.60, 10.80], cara: 'O' },
+    // Agua y toallas, de paso entre el gimnasio y el elevador
+    { t: 'bebedero', r: [7.52, 8.78, 8.46, 9.14], cara: 'S' }, { t: 'planta', c: [8.98, 8.76], tam: [0.5, 0.5], alto: 1.6 }, { t: 'planta', c: [4.92, 1.62], tam: [0.5, 0.5], alto: 1.9 },
+    ...rep(6, i => ({ t: i < 3 ? 'biciFija' : 'biciAire', c: [10.95 + i * 0.98, 9.85], tam: [i < 3 ? 0.55 : 0.62, i < 3 ? 1.10 : 1.35], rot: 0 })),
+    // Movilidad: colchonetas, ligas a la mano y rodillos
     ...rep(4, i => ({ t: 'tapete', r: [12.80 + (i % 2) * 1.7, 1.50 + Math.floor(i / 2) * 1.0, 14.30 + (i % 2) * 1.7, 2.15 + Math.floor(i / 2) * 1.0], color: 'caucho2' })),
+    { t: 'espejo', r: [12.47, 1.30, 12.52, 2.00], cara: 'O', z0: 0.15, z1: 2.25 }, { t: 'rielLigas', r: [16.10, 1.45, 16.20, 3.40], cara: 'E' },
     ...rep(3, i => ({ t: 'tapete', r: [1.00, 8.35 + i * 0.85, 2.70, 8.95 + i * 0.85], color: 'caucho2' })),
+    { t: 'rielLigas', r: [2.50, 7.71, 4.25, 7.81], cara: 'N' }, { t: 'rodillos', r: [3.72, 10.32, 4.30, 10.90], cara: 'S' }, { t: 'estacion', n: 18, alt: 2.15, r: [3.22, 7.71, 3.52, 7.72], cara: 'N' },
     { t: 'mesaJuntas', r: [1.30, 14.80, 3.50, 15.90] },
     { t: 'mesaJuntas', r: [1.30, 21.40, 3.50, 22.50] },
     { t: 'mesaJuntas', r: [13.30, 14.80, 15.50, 15.90] },
     { t: 'pantallaCine', r: [12.70, 20.40, 15.95, 20.50], cara: 'N' },
     { t: 'butacas', r: [12.95, 21.45, 15.75, 23.25], cara: 'N', filas: 2 },
-    { t: 'rackPesas', r: [4.30, 6.85, 6.30, 7.35], cara: 'S' },
-    { t: 'espejo', r: [12.47, 1.30, 12.52, 3.50], cara: 'O', z0: 0.15, z1: 2.25 },
     { t: 'planta', c: [5.00, 16.10], tam: [0.5, 0.5], alto: 1.8 },
     { t: 'planta', c: [11.85, 22.95], tam: [0.5, 0.5], alto: 1.6 },
     // Work space: bancas de trabajo dobles

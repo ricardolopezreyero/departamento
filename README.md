@@ -103,6 +103,22 @@ parque, rooftop y estacionamiento sacados directamente de las líneas de los pla
 | −1 a −6 | −3.53 a −19.53 | Estacionamiento: 8 cajones por nivel, 48 en total |
 | C | −23.23 | Cisterna y cuarto de bombas (media planta, al fondo) |
 
+### El gimnasio: la vuelta de 18 estaciones
+
+Combina lo mejor del proyecto «El gimnasio perfecto» con lo que cabe en el nivel de amenidades. Cubre 29 de los 30
+ejercicios de esa rutina; falta sólo el que se hace afuera. Se dibuja en `motor/gimnasio.js` y se acomoda en `datos/niveles.js`.
+
+| Sala | Estaciones, en orden |
+|---|---|
+| Fuerza, al centro | 1 pista de trineo · 2 mancuernas · 3 bancos · 4 poleas cruzadas · 5 espalderas · 6 dominadas, aros y cajón · 7 pesas rusas y balones |
+| Piernas y espalda | 8 polea alta · 9 prensa · 10 extensión de pierna · 11 banca a 45° · 12 curl nórdico · 13 pantorrilla · 14 tibial · 15 cuña de sentadilla |
+| Cardio | 16 tres caminadoras · 17 bicis de aire, que no gastan luz |
+| Movilidad | 18 ligas, rodillos y colchonetas, en las dos zonas de yoga |
+
+- Todo aparato va con la espalda al muro y deja libre el paso. La pista de trineo lleva la vista al arco de la ventana.
+- Al salir del elevador, un tablero enseña el orden de la vuelta. Cada estación lleva su número en el muro.
+- Quedaron tres caminadoras en vez de cinco: menos motores que mantener y menos contactos.
+
 ## Inversionista
 
 `/inversionista` hace la cuenta mes por mes desde que abre el edificio: renta cobrada menos gastos es la utilidad, y se reparte

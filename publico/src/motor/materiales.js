@@ -49,6 +49,7 @@ export const PALETA = {
   deck:      ['#B38D66', 0.80, 0],
   caucho:    ['#55585B', 0.95, 0, { tex: 'asfalto' }],
   caucho2:   ['#8FB7A5', 0.95, 0],
+  pistaVerde: ['#6B8A4E', 1.00, 0, { tex: 'pasto' }],                                  // pasto sintético de la pista de trineo
   asfalto:   ['#7C7D7F', 0.97, 0, { tex: 'asfalto' }],
   adoquin:   ['#C9C0B2', 0.90, 0, { tex: 'loseta', bump: 1.3, micro: ['poro', 0.5] }],
   linea:     ['#F2D36B', 0.80, 0],

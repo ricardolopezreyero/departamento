@@ -5,6 +5,7 @@
 //  u corre a lo largo del muro, v hacia el cuarto, z hacia arriba.
 // ─────────────────────────────────────────────────────────────────────────────
 import { HALO, escena } from './lote.js';
+import { GYM_FINO } from './gimnasio.js';
 const { cos, sin, PI, min, max, round } = Math, TAU = PI * 2;
 const techo = ctx => (ctx && ctx.techo) || 3.0;
 
@@ -250,6 +251,7 @@ export function prenda(p, mat, u, v1, v2, z0, z1, k = 0) {
 // ── Piezas ───────────────────────────────────────────────────────────────────
 // B = la versión de siempre (piezas.js), que con esta pluma ya sale con cantos y volumen
 export const FINAS = {
+  ...GYM_FINO,
   // ── Sala ──
   sofa(p, L, D, m) {
     const t = m.tela || 'telaGris', n = max(1, round((L - 0.32) / 0.8)), b = 0.17, w = (L - 2 * b) / n;
@@ -473,7 +475,7 @@ export const FINAS = {
   caminadora(p, L, D) {
     const c = L / 2, w = 0.36, v0 = 0.32, v1 = D - 0.04;
     for (const s of [-1, 1]) { p.loft(PT, [[v0, c + s * (w - 0.035), 0.135, 0.040, 0.045], [v0 + 0.05, c + s * (w - 0.035), 0.130, 0.045, 0.050], [v1 - 0.06, c + s * (w - 0.035), 0.115, 0.045, 0.045], [v1, c + s * (w - 0.035), 0.110, 0.038, 0.032]], { eje: 'v', seg: 22, e: 5 }); for (let i = 0; i < 9; i++) p.c('goma', c + s * (w - 0.035) - 0.030, v0 + 0.15 + i * 0.145, c + s * (w - 0.035) + 0.030, v0 + 0.27 + i * 0.145, 0.160, 0.1665 + (i < 5 ? 0.006 - i * 0.002 : 0)); }   // estribos antiderrapantes
-    p.c('caucho', c - w + 0.075, v0 + 0.02, c + w - 0.075, v1 - 0.03, 0.128, 0.150); p.rodillo('caucho', c - w + 0.075, v1 - 0.045, 0.116, [[1e-4, 0], [0.034, 0], [0.034, 2 * w - 0.15], [1e-4, 2 * w - 0.15]], 'u', 24); p.c('papel', c - 0.004, v0 + 0.55, c + 0.004, v0 + 0.80, 0.150, 0.1504, [0, 0, 0]);
+    p.c('goma', c - w + 0.075, v0 + 0.02, c + w - 0.075, v1 - 0.03, 0.128, 0.150); p.rodillo('goma', c - w + 0.075, v1 - 0.045, 0.116, [[1e-4, 0], [0.034, 0], [0.034, 2 * w - 0.15], [1e-4, 2 * w - 0.15]], 'u', 24); p.c('papel', c - 0.004, v0 + 0.55, c + 0.004, v0 + 0.80, 0.150, 0.1504, [0, 0, 0]);
     p.loft('negro', [[0.06, c, 0.20, 0.33, 0.13], [0.17, c, 0.205, 0.35, 0.15], [0.225, c, 0.215, 0.33, 0.14], [0.250, c, 0.225, 0.25, 0.10]], { seg: 40, e: 4 }); for (let i = 0; i < 5; i++) p.c('goma', c - 0.15 + i * 0.065, 0.360, c - 0.15 + i * 0.065 + 0.04, 0.366, 0.13, 0.15, [0, 0, 0]);                    // cofre del motor
     for (const s of [-1, 1]) {
       p.viga(PT, [c + s * 0.37, 0.26, 0.10], [c + s * 0.355, 0.13, 1.18], 0.055, 0.085); p.curva(PT, [[c + s * 0.355, 0.13, 1.12], [c + s * 0.355, 0.26, 1.10], [c + s * 0.350, 0.52, 1.03], [c + s * 0.345, 0.68, 0.99]], 0.021, 14); mango(p, [c + s * 0.350, 0.44, 1.052], [c + s * 0.345, 0.70, 0.985], 0.024);

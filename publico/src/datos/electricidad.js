@@ -193,7 +193,7 @@ export const WIFI = {
 
 // Contactos de lo común que no salen de la regla «uno a media pared»: donde de verdad se conecta algo.
 //   [x, y, altura, tipo, ¿la placa mira a lo ancho?] · `piso` = sube por el piso hasta la mesa · `espejo` = se repite en los cuatro lados
-const caminadoras = [2.175, 3.275, 4.375, 5.475, 6.745];
+const caminadoras = [2.175, 3.275, 4.375];
 export const CONTACTOS = {
   depto: [[8.90, 11.12, 0.40, 'c', false], [8.90, 13.56, 0.40, 'c', false], [1.95, 13.56, 1.10, 'c', false], [2.55, 13.56, 1.10, 'c', false]],   // corredor · bicis eléctricas
   lobby: [[8.53, 4.70, 0.40, 'c', true], [8.80, 9.13, 0.40, 'c', false], [9.25, 11.12, 0.40, 'c', false]],                                          // junto a los sofás · limpieza

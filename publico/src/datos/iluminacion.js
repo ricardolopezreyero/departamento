@@ -53,9 +53,10 @@ export const LUZ_NIVEL = {
     ],
   },
   amenidades: {
-    paso: 2.2, neutro: ['gym', 'spin', 'cowork', 'j1', 'j2', 'j3', 'aseo', 'esc'], sin: ['cine', 'yoga1', 'yoga2'],
+    paso: 2.2, neutro: ['cardio', 'piernas', 'spin', 'cowork', 'j1', 'j2', 'j3', 'aseo', 'esc'], sin: ['cine', 'yoga1', 'yoga2', 'gym'],
     extra: [
       { t: 'cortinero', a: [12.47, 1.30], b: [16.15, 1.30] }, { t: 'cortinero', a: [0.70, 8.02], b: [4.35, 8.02] },    // yoga: solo luz indirecta
+      { t: 'foco', p: [1.9, 3.4, 4.9, 6.4].flatMap(y => [[5.30, y], [7.72, y]]), k: 'neutro', r: 1.2 }, { t: 'foco', p: [[5.10, 8.50], [8.30, 8.40], [9.70, 8.40]], r: 1.2 },   // sala de fuerza: focos a los lados del plafón de listones
       { t: 'foco', p: [[14.30, 2.40], [2.50, 9.50]], r: 1.5 },
       { t: 'cortesia', p: [[12.47, 21.40], [12.47, 22.40], [16.18, 21.40], [16.18, 22.40]] },                           // cine: luz de pasillo
     ],

@@ -10,6 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { HALO, galeria, escena } from './lote.js';
+import { GYM_LEJOS } from './gimnasio.js';
 import { MUEBLE, HERRAJE, modulosCloset } from '../datos/guardado.js';
 import { ELEVADOR } from '../datos/elevador.js';
 import { prenda, jala, jalaH, libro, botella, sillaFina, bancoFino, colganteFino, arbolFino, mataFina, tierraViva, taza } from './finas.js';
@@ -229,6 +230,7 @@ const COLORES_PRODUCTO = ['telaTerra', 'hoja2', 'telaAzul', 'oro', 'blanco', 'te
 const LOMOS = ['telaTerra', 'telaAzul', 'tela', 'telaVerde', 'nogal', 'blanco', 'telaGris', 'oro'];
 
 export const PIEZAS = {
+  ...GYM_LEJOS,
   bancoBarra(p) { banco(p, 0, 0); },
   // ── Recámara ──────────────────────────────────────────────────────────────
   cama(p, L, D, m) {
