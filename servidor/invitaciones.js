@@ -1,11 +1,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  INVITACIONES · los tres brochures: accionista, dueño del terreno y comercializador
+//  INVITACIONES · los dos brochures: accionista y dueño del terreno
 //  Cada persona recibe su propia liga. Aquí se hacen las cuentas y solo se le manda lo que le toca ver:
-//  el comercializador no recibe nada de la inversión, y nadie recibe los sueldos ni las partidas.
+//  nadie recibe los sueldos ni las partidas.
 // ─────────────────────────────────────────────────────────────────────────────
 import { MESES, corrida, presupuesto, alFinal, conEdificio, conTerreno, dosSeries, porPeso, terreno, valorEdificio, venta } from '../publico/inversion/corrida.js';
 
-export const TIPOS = ['accionista', 'terreno', 'comercializador'], RESPUESTAS = ['interesa', 'pregunta', 'no'];
+export const TIPOS = ['accionista', 'terreno'], RESPUESTAS = ['interesa', 'pregunta', 'no'];
 const TOPE = 60, DIAS = 90;                                     // una oferta privada es a menos de 100 personas; aquí nos quedamos lejos
 const json = (d, estado = 200) => new Response(JSON.stringify(d), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const mal = (error, estado = 400) => json({ error }, estado);
@@ -33,7 +33,6 @@ export const cuentas = {
       ventas: VENTAS.map((a) => { const v = venta(p, r, d, a * 12), k = vale / w; return { anio: a, recibio: v.recibio * k, flujo: v.flujo * k, edificio: v.edificio * k }; }),
       peor: peores(p, (q, x, e) => { const y = terreno(q, vale, x, e); return [(y.junto) * vale, y.final * vale, y.tasa]; }) };
   },
-  comercializador: (p, cfg, inv) => ({ ...comun(p), arranque: [...p.arranque.map((x) => Math.min(x, p.ocupacion)), p.ocupacion], comision: inv.comision || '' }),
 };
 async function arma(env, inv) {
   const [p, cfg] = await Promise.all([env.ACCESO.get('inversion', 'json'), env.ACCESO.get('fideicomiso', 'json')]); if (!p) return null;
@@ -58,7 +57,7 @@ export async function invitacion(req, env) {
 // ── El tablero ──────────────────────────────────────────────────────────────
 export async function admin(ruta, post, req, env) {
   if (ruta === 'invitaciones' && !post) {
-    const [{ results }, cfg, t] = await Promise.all([env.DB.prepare('SELECT id, tipo, alias, creada, valor, duenos, comision, (clave IS NOT NULL) AS liga, vence, abierta, veces, respuesta, mensaje, contacto, inauguracion, respondida FROM invitaciones ORDER BY COALESCE(respondida, creada) DESC').all(), env.ACCESO.get('fideicomiso', 'json'), env.DB.prepare("SELECT COUNT(*) AS n FROM partes WHERE lado = 'terreno'").first()]);
+    const [{ results }, cfg, t] = await Promise.all([env.DB.prepare('SELECT id, tipo, alias, creada, valor, duenos, (clave IS NOT NULL) AS liga, vence, abierta, veces, respuesta, mensaje, contacto, inauguracion, respondida FROM invitaciones ORDER BY COALESCE(respondida, creada) DESC').all(), env.ACCESO.get('fideicomiso', 'json'), env.DB.prepare("SELECT COUNT(*) AS n FROM partes WHERE lado = 'terreno'").first()]);
     return json({ invitaciones: results, valor: cfg?.valorTerreno || 0, duenos: t.n || 1 });
   }
   if (ruta === 'brochure' && post) { const c = await req.json(); if (!TIPOS.includes(c.tipo)) return mal('Ese brochure no existe.'); const b = await arma(env, { tipo: c.tipo, alias: '', valor: null, duenos: (await env.DB.prepare("SELECT COUNT(*) AS n FROM partes WHERE lado = 'terreno'").first()).n || 1 }); return b ? json({ ...b, muestra: true }) : mal('Todavía no hay números guardados.', 404); }
@@ -70,9 +69,9 @@ export async function admin(ruta, post, req, env) {
   const alias = texto(c.alias, 60), valor = Number(c.valor || 0), duenos = Number(c.duenos || 1);
   if (!TIPOS.includes(c.tipo)) return mal('Elige qué brochure va a recibir.'); if (!alias) return mal('Falta para quién es.');
   if (!Number.isInteger(valor) || valor < 0 || valor > 1e10) return mal('Revisa el valor del terreno.'); if (!Number.isInteger(duenos) || duenos < 1 || duenos > 40) return mal('Revisa cuántos dueños son.');
-  if (c.tipo !== 'comercializador' && (await env.DB.prepare("SELECT COUNT(*) AS n FROM invitaciones WHERE tipo <> 'comercializador'").first()).n >= TOPE) return mal(`Caben ${TOPE} invitados entre accionistas y dueños de terreno. Es una oferta privada y la ley pone un límite.`, 409);
+  if ((await env.DB.prepare('SELECT COUNT(*) AS n FROM invitaciones').first()).n >= TOPE) return mal(`Caben ${TOPE} invitados entre accionistas y dueños de terreno. Es una oferta privada y la ley pone un límite.`, 409);
   const nuevo = crypto.randomUUID(), suelo = c.tipo === 'terreno';
-  await env.DB.prepare('INSERT INTO invitaciones (id, tipo, alias, creada, valor, duenos, comision, clave, vence) VALUES (?,?,?,?,?,?,?,?,?)').bind(nuevo, c.tipo, alias, iso(), suelo && valor ? valor : null, suelo ? duenos : null, c.tipo === 'comercializador' ? texto(c.comision, 300) || null : null, await huella(clave), vence).run();
+  await env.DB.prepare('INSERT INTO invitaciones (id, tipo, alias, creada, valor, duenos, clave, vence) VALUES (?,?,?,?,?,?,?,?)').bind(nuevo, c.tipo, alias, iso(), suelo && valor ? valor : null, suelo ? duenos : null, await huella(clave), vence).run();
   return json({ id: nuevo, clave, vence });
 }
 export const limpieza = (env) => env.DB.batch([env.DB.prepare('UPDATE invitaciones SET clave = NULL WHERE vence < ?').bind(iso()), env.DB.prepare('DELETE FROM invitaciones WHERE COALESCE(respondida, creada) < ?').bind(iso(Date.now() - 730 * 864e5))]);

@@ -13,6 +13,8 @@
   "d1_databases": [{ "binding": "DB", "database_name": "departamento-ideal", "database_id": "7551f2a6-eb9c-4ca0-8b40-1d2dce7b8f73", "migrations_dir": "migraciones" }],
   // ACCESO · rol:<correo> = dueno (administrador) · contacto = correo del aviso de privacidad
   "kv_namespaces": [{ "binding": "ACCESO", "id": "91f98922f95c48369dacefb2e83288e3" }],
+  // Fotos y currículums de quien solicita. Privado: solo se leen por /api/archivo, y solo su dueño o el administrador
+  "r2_buckets": [{ "binding": "EXPEDIENTES", "bucket_name": "departamento-expedientes" }],
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "4801", "simple": { "limit": 20, "period": 60 } }],
   "triggers": { "crons": ["0 9 * * *"] },
   "observability": { "enabled": true }

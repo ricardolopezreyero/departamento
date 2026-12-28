@@ -1,23 +1,73 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  TABLERO · solicitudes, residentes, contratos, brochures y anuncios. Solo lo recibe quien es administrador.
+//  TABLERO · selección, lista de espera, comercialización, residentes, contratos, brochures y anuncios. Solo lo recibe quien es administrador.
 // ─────────────────────────────────────────────────────────────────────────────
 import { pide, esc } from '/forma.js';
 import { menu } from '/menu.js';
 import { ANUNCIOS } from '/anuncios/textos.js';
-const V = document.querySelector('#vista'), ESTADOS = [['recibida', 'Recibida'], ['revision', 'En revisión'], ['espera', 'Lista de espera'], ['invitada', 'Te toca'], ['cerrada', 'Cerrada']];
-let datos, filtro = '';
+import { ESTADOS, HORAS, LUGAR } from '/etapas.js';
+import { comercial } from '/admin-comercial.js';
+const V = document.querySelector('#vista');
+let datos, filtro = null;
 const fecha = (f) => new Date(f).toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 const dia = (d) => new Date(d + 'T12:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
 const wa = (t) => { const d = t.replace(/\D/g, ''); return 'https://wa.me/' + (d.length === 10 ? '52' + d : d); };
 
+// ── Selección ───────────────────────────────────────────────────────────────
+const cual = (e) => ESTADOS.find((x) => x[0] === e)[1], corto = (n) => esc(n.split(' ')[0]), LIGA = 'https://departamento.capitaltorreon.com/ingreso';
+const porAvisar = (s) => !s.avisada && (datos.avisar.includes(s.estado) || (s.estado === 'recibida' && s.pide));
+const porDevolver = (s) => datos.pagos.filter((p) => p.solicitud === s.id && p.estado === 'devolver' && p.proveedor !== 'demo');
+const toca = (s) => ['revision', 'autorizar', 'acepta'].includes(s.estado) || porAvisar(s) || porDevolver(s).length > 0;
+const oferta = (s) => datos.ofertas.find((o) => o.solicitud === s.id && ['abierta', 'aceptada'].includes(o.estado));
+// Lo que se le manda por WhatsApp en cada paso. Se abre ya escrito; tú aprietas enviar
+const MENSAJE = {
+  recibida: (s) => (s.pide ? `Hola, ${s.nombre.split(' ')[0]}. Revisamos tu precalificación de Departamento Ideal y nos falta esto: ${s.pide} Lo completas aquí: ${LIGA}` : `Hola, ${s.nombre.split(' ')[0]}. Recibimos tu pre registro de Departamento Ideal. El siguiente paso es precalificar, son cinco minutos: ${LIGA}`),
+  preaprobada: (s) => (s.pide ? `Hola, ${s.nombre.split(' ')[0]}. Revisamos tu expediente de Departamento Ideal y nos falta esto: ${s.pide} Lo completas aquí: ${LIGA}` : `Hola, ${s.nombre.split(' ')[0]}. Ya tienes la preaprobación de Departamento Ideal. Queremos conocerte mejor: mándanos fotos, currículum y redes de cada adulto que va a vivir ahí, aquí: ${LIGA}`),
+  autorizada: (s) => `Hola, ${s.nombre.split(' ')[0]}. Ya tienes la preautorización de Departamento Ideal. Aparta tu lugar en la lista de espera por $${LUGAR.toLocaleString('en-US')} aquí: ${LIGA}`,
+  invitada: (s) => `Hola, ${s.nombre.split(' ')[0]}. Hay un departamento para ti en ${s.zona}: el ${oferta(s)?.depto}. Tienes ${HORAS} horas para decirnos si lo quieres, aquí: ${LIGA}`,
+};
+const manda = (s) => `${wa(s.telefono)}?text=${encodeURIComponent(MENSAJE[s.estado](s))}`;
+const ligas = (t) => esc(t).replace(/https?:\/\/[^\s&<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`);
+const lineas = (l) => `<dl>${l.filter((x) => x[1] || x[1] === 0).map(([n, v]) => `<div><dt>${n}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+function acciones(s) {
+  const o = oferta(s), b = (a, n, q = '') => `<button class="boton ${q}" type="button" data-hace="${a}">${n}</button>`, abre = (a, n) => `<button class="boton quieto" type="button" data-abre="${a}">${n}</button>`, l = [];
+  if (s.estado === 'revision') l.push(b('preaprobar', 'Preaprobar'), abre('pedir', 'Pedirle algo'));
+  if (s.estado === 'autorizar') l.push(b('autorizar', 'Autorizar'), abre('pedir', 'Pedirle algo'));
+  if (porAvisar(s)) l.push(`<a class="boton" href="${esc(manda(s))}" target="_blank" rel="noopener">Escribirle por WhatsApp</a>`, b('avisada', 'Ya le avisé', 'quieto'));
+  if (s.estado === 'acepta') l.push(abre('entrega', `Entregar el ${o?.depto}`));
+  if (s.estado === 'cerrada') l.push(b('reabrir', 'Reabrir', 'quieto')); else if (s.estado !== 'vive') l.push(abre('cerrar', 'Cerrar'));
+  return `<div class="botones">${l.join('')}</div>
+    <form data-forma="pedir" hidden><label><span>Qué le falta. Lo va a leer</span><textarea class="campo" name="nota" maxlength="400" required></textarea></label><button class="boton">Pedírselo</button></form>
+    <form data-forma="cerrar" hidden><label><span>Motivo. Solo lo ves tú</span><select class="campo" name="motivo" required><option value="">Elige uno</option>${Object.entries(datos.motivos).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label><label><span>Qué comprobaste (opcional)</span><textarea class="campo" name="nota" maxlength="400"></textarea></label><button class="boton">Cerrar la solicitud</button></form>
+    <form data-forma="entrega" hidden><label><span>Ya firmó. Entra el</span><input class="campo" type="date" name="inicio" required style="color-scheme:dark"></label><button class="boton">Darle acceso a su departamento</button></form>`;
+}
+function ficha(s) {
+  const p = s.prec, a = datos.archivos.filter((x) => x.solicitud === s.id), fotos = a.filter((x) => x.tipo === 'foto'), pago = datos.pagos.find((x) => x.solicitud === s.id && x.estado === 'pagado'), o = oferta(s);
+  return `<article class="soli fila" data-id="${s.id}"><div><h3>${esc(s.nombre)}</h3><p class="estado${toca(s) ? ' toca' : ''}">${cual(s.estado)}${s.estado === 'cerrada' && s.motivo ? `: ${datos.motivos[s.motivo].toLowerCase()}` : ''}</p>${o ? `<p><b>${o.depto}</b>${o.vence && o.estado === 'abierta' ? `, contesta antes del ${fecha(o.vence)}` : ''}</p>` : ''}<p>${esc(s.folio)}, ${fecha(s.creada)}</p><p><a href="${wa(s.telefono)}" target="_blank" rel="noopener">${esc(s.telefono)}</a></p><p>${esc(s.correo)}${s.cuenta && s.cuenta !== s.correo ? `<br>Entra con ${esc(s.cuenta)}` : ''}</p>
+      <label style="margin-top:12px;display:block"><span>Zona</span><input class="campo" data-zona list="zonas" maxlength="60" value="${esc(s.zona || s.ciudad)}"${['invitada', 'acepta', 'vive'].includes(s.estado) ? ' disabled' : ''}></label></div>
+    <div>${lineas([['Para cuándo', esc(s.mudanza)], ['Van a vivir', p ? `${p.adultos} ${p.adultos === 1 ? 'adulto' : 'adultos'}${p.menores ? `, ${p.menores} ${p.menores === 1 ? 'menor' : 'menores'}` : ''}` : esc(s.personas)], ['Mascotas', esc(p?.mascotas)], ['A qué se dedica', esc(p?.ocupacion)], ['Ingreso del hogar', esc(p?.ingreso)], ['Paga la renta', esc(p?.paga)], ['Por qué aquí', esc(p?.porque)], ['Quiere saber', esc(s.mensaje)], ['Llegó por', esc([s.origen, s.anuncio].filter(Boolean).join(', ') || 'directo')], ['Le pedimos', esc(s.pide)], ['Se formó', s.lugar ? `${fecha(s.lugar)}${pago?.proveedor === 'demo' ? '. Pago de demostración' : ''}` : '']])}
+      ${(s.expediente || []).map((e, i) => `<div class="gente-e">${lineas([['Persona', `<b>${esc(e.nombre)}</b>`], ['Redes', ligas(e.redes)], ['Currículum', [...a.filter((x) => x.tipo === 'cv' && x.persona === i).map((x) => `<a href="/api/archivo/${x.id}">Descargar PDF</a>`), e.liga && ligas(e.liga)].filter(Boolean).join('<br>')]])}</div>`).join('')}
+      ${fotos.length ? `<div class="mias">${fotos.map((x, i) => `<a href="/api/archivo/${x.id}" target="_blank" rel="noopener"><img src="/api/archivo/${x.id}" alt="Foto ${i + 1} de ${esc(s.nombre)}" loading="lazy"></a>`).join('')}</div>` : ''}</div>
+    <div>${acciones(s)}${porDevolver(s).map((x) => `<p style="margin-top:14px"><b>Hay que devolverle $${(x.centavos / 100).toLocaleString('en-US')}</b><br><button class="liga" type="button" data-devuelto="${x.id}">Ya se lo devolví</button></p>`).join('')}<textarea class="campo" data-nota aria-label="Nota sobre ${esc(s.nombre)}" placeholder="Nota. Solo tú la ves" style="margin-top:14px">${esc(s.nota)}</textarea><div class="acc"><button class="liga" type="button" data-histo>Ver historial</button><button class="liga" type="button" data-borra>Borrar</button><span class="hecho" role="status"></span></div><ul class="histo" hidden></ul></div></article>`;
+}
+const zonas = () => [...new Map(datos.solicitudes.filter((s) => s.zona).map((s) => [s.zona_clave, s.zona])).values()].sort();
+const refresca = async () => { datos = await pide('admin/solicitudes'); (location.hash === '#lista' ? VER.lista : VER.solicitudes)(); };
+
 const VER = {
   solicitudes() {
-    const l = datos.solicitudes, cuenta = (e) => l.filter((s) => s.estado === e).length, ve = l.filter((s) => !filtro || s.estado === filtro);
-    V.innerHTML = `<h1>Solicitudes</h1><div class="filtros"><button type="button" data-f="" aria-pressed="${!filtro}">Todas ${l.length}</button>${ESTADOS.map(([k, n]) => `<button type="button" data-f="${k}" aria-pressed="${filtro === k}">${n} ${cuenta(k)}</button>`).join('')}</div>
-      ${ve.map((s) => `<article class="soli" data-id="${s.id}"><div><h3>${esc(s.nombre)}</h3><p><b>${esc(s.ciudad)}</b></p><p>${esc(s.folio)}, ${fecha(s.creada)}</p><p><a href="${wa(s.telefono)}" target="_blank" rel="noopener">${esc(s.telefono)}</a></p><p>${esc(s.correo)}${s.cuenta && s.cuenta !== s.correo ? `<br>Entra con ${esc(s.cuenta)}` : ''}</p></div>
-        <div><p>Van a vivir: <b>${esc(s.personas || 'sin dato')}</b></p><p>Para cuándo: <b>${esc(s.mudanza || 'sin dato')}</b></p><p>Llegó por: <b>${esc([s.origen, s.anuncio].filter(Boolean).join(', ') || 'directo')}</b></p>${s.mensaje ? `<p>Quiere saber: <b>${esc(s.mensaje)}</b></p>` : ''}</div>
-        <div><select class="campo" aria-label="Estado de ${esc(s.nombre)}">${ESTADOS.map(([k, n]) => `<option value="${k}"${k === s.estado ? ' selected' : ''}>${n}</option>`).join('')}</select><textarea class="campo" aria-label="Nota sobre ${esc(s.nombre)}" placeholder="Nota. Solo tú la ves">${esc(s.nota)}</textarea><div class="acc"><button class="liga" type="button" data-borra>Borrar</button><span class="hecho" role="status"></span></div></div></article>`).join('') || `<p class="vacio">${l.length ? 'Ninguna solicitud en este estado.' : 'Todavía no hay solicitudes. Aquí van a aparecer en cuanto alguien llene el pre registro.'}</p>`}`;
+    const l = datos.solicitudes, hacer = l.filter(toca).length; filtro ??= hacer ? 'hacer' : ''; const ve = l.filter((s) => (filtro === 'hacer' ? toca(s) : !filtro || s.estado === filtro));
+    V.innerHTML = `<h1>Solicitudes</h1><div class="filtros"><button type="button" data-f="hacer" aria-pressed="${filtro === 'hacer'}">Te toca a ti ${hacer}</button><button type="button" data-f="" aria-pressed="${!filtro}">Todas ${l.length}</button>${ESTADOS.map(([k, n]) => [k, n, l.filter((s) => s.estado === k).length]).filter((x) => x[2] || x[0] === filtro).map(([k, n, c]) => `<button type="button" data-f="${k}" aria-pressed="${filtro === k}">${n} ${c}</button>`).join('')}</div><datalist id="zonas">${zonas().map((z) => `<option value="${esc(z)}">`).join('')}</datalist>
+      ${ve.map(ficha).join('') || `<p class="vacio">${!l.length ? 'Todavía no hay solicitudes. Aquí van a aparecer en cuanto alguien llene el pre registro.' : filtro === 'hacer' ? 'No tienes nada pendiente.' : 'Ninguna solicitud en este estado.'}</p>`}`;
   },
+  lista() {
+    const Z = zonas(), claves = [...new Set(datos.solicitudes.filter((s) => s.lugar && ['espera', 'invitada'].includes(s.estado)).map((s) => s.zona_clave))].sort();
+    V.innerHTML = `<h1>Lista de espera</h1><p class="bajo">Cada zona tiene su fila, en el orden en que apartaron su lugar. Cuando se desocupa un departamento, la app se lo ofrece a quien sigue; si lo deja pasar o no contesta en ${HORAS} horas, pasa al siguiente y conserva su lugar.</p>
+      <h2 style="margin-top:0">Ofrecer un departamento</h2><form class="forma caja" style="max-width:760px" id="ofrece"><label><span>Zona</span><input name="zona" list="zonas" maxlength="60" required value="${esc(Z.length === 1 ? Z[0] : '')}"></label><label><span>Departamento</span><select name="depto">${Array.from({ length: 44 }, (_, i) => `<option>${Math.floor(i / 4) + 1}${'ABCD'[i % 4]}</option>`).join('')}</select></label><p class="falla todo" role="alert" hidden></p><button class="boton todo">Ofrecerlo a quien sigue</button></form><datalist id="zonas">${Z.map((z) => `<option value="${esc(z)}">`).join('')}</datalist>
+      ${datos.vacantes.length ? `<h2>Departamentos que se están ofreciendo</h2><ul class="cola">${datos.vacantes.map((v) => { const o = datos.ofertas.find((x) => x.vacante === v.id && ['abierta', 'aceptada'].includes(x.estado)), s = o && datos.solicitudes.find((x) => x.id === o.solicitud), ya = datos.ofertas.filter((x) => x.vacante === v.id && ['paso', 'vencio'].includes(x.estado)).length; return `<li><b>${v.depto}</b><div>${esc(v.zona)}<br><span>${!s ? 'Nadie en la fila de esta zona. Se ofrece solo cuando alguien se forme.' : o.estado === 'aceptada' ? `${esc(s.nombre)} lo aceptó. Falta el contrato.` : s.avisada ? `${esc(s.nombre)} tiene hasta el ${fecha(o.vence)}.` : `Le toca a ${esc(s.nombre)}. Falta avisarle.`}${ya ? ` Ya lo dejaron pasar ${ya}.` : ''}</span></div><button class="liga" style="margin:0;min-height:44px" type="button" data-retira="${v.id}">Retirar</button></li>`; }).join('')}</ul>` : ''}
+      ${claves.map((k) => { const l = datos.solicitudes.filter((s) => s.lugar && s.zona_clave === k && ['espera', 'invitada'].includes(s.estado)).sort((a, b) => (a.lugar < b.lugar ? -1 : 1)); return `<h2>${esc(l[0].zona)}: ${l.length}</h2><ol class="cola">${l.map((s, i) => `<li><b>${i + 1}</b><div>${esc(s.nombre)}</div><span>${s.estado === 'invitada' ? 'Tiene una oferta' : `Desde el ${new Date(s.lugar).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}`}</span></li>`).join('')}</ol>`; }).join('') || '<h2>La fila</h2><p class="vacio">Todavía no hay nadie formado.</p>'}`;
+    const f = V.querySelector('#ofrece'), falla = f.querySelector('.falla'); f.onsubmit = async (e) => { e.preventDefault(); falla.hidden = true; try { await pide('admin/vacante', Object.fromEntries(new FormData(f))); await refresca(); } catch (x) { falla.textContent = x.message; falla.hidden = false; } };
+    V.querySelectorAll('[data-retira]').forEach((b) => { b.onclick = async () => { if (!confirm('Se retira la oferta. Quien la tenía regresa a la fila con su mismo lugar. ¿La retiramos?')) return; try { await pide('admin/vacante', { id: b.dataset.retira }); await refresca(); } catch (x) { alert(x.message); } }; });
+  },
+  comercial: () => comercial(V, () => location.hash === '#comercial'),
   async residentes() {
     V.innerHTML = '<h1>Residentes</h1>'; const r = await pide('admin/residentes'); if (location.hash !== '#residentes') return;
     V.innerHTML = `<h1>Residentes</h1><p class="bajo">Quien agregues aquí entra con Google a la app de su departamento. Quien no está, solo ve cómo va a ser. <a href="/app">Abrir la app de muestra</a></p>
@@ -32,12 +82,12 @@ const VER = {
   },
   async brochures() {
     V.innerHTML = '<h1>Brochures</h1>'; const r = await pide('admin/invitaciones'); if (location.hash !== '#brochures') return;
-    const N = { accionista: 'Accionista', terreno: 'Dueño del terreno', comercializador: 'Comercializador' }, R = { interesa: 'Le interesa', pregunta: 'Tiene una pregunta', no: 'No es la persona' }, l = r.invitaciones;
+    const N = { accionista: 'Accionista', terreno: 'Dueño del terreno' }, R = { interesa: 'Le interesa', pregunta: 'Tiene una pregunta', no: 'No es la persona' }, l = r.invitaciones;
     const cual = (x) => (x.respuesta ? `<b>${R[x.respuesta]}</b><br>${fecha(x.respondida)}` : x.abierta ? `<b>Lo abrió ${x.veces === 1 ? 'una vez' : x.veces + ' veces'}</b><br>La primera, ${fecha(x.abierta)}` : x.liga ? 'Todavía no lo abre' : 'Su liga venció');
     V.innerHTML = `<h1>Brochures</h1><p class="bajo">Uno para cada persona que decide. Cada quien recibe su propia liga, con los números de hoy, y ahí mismo contesta si le interesa o si no es la persona correcta.</p>
-      <div class="anuncios tres-b">${Object.entries({ accionista: ['Accionista', 'Cuánto recibe, qué decide, cómo sale y qué lo protege.'], terreno: ['Dueño del terreno', 'Cuánto debería ganar si lo aporta, contra venderlo o dejarlo igual.'], comercializador: ['Comercializador', 'Qué se renta, a qué ritmo y con qué material. No ve nada de la inversión.'] }).map(([k, [n, t]]) => `<article class="anuncio"><h3 style="margin-top:0">${n}</h3><p>${t}</p><div class="baja"><a class="boton quieto" href="/invitacion?ver=${k}" target="_blank">Ver y descargar</a></div></article>`).join('')}</div>
+      <div class="anuncios dos-b">${Object.entries({ accionista: ['Accionista', 'Cuánto recibe, qué decide, cómo sale y qué lo protege.'], terreno: ['Dueño del terreno', 'Cuánto debería ganar si lo aporta, contra venderlo o dejarlo igual.'] }).map(([k, [n, t]]) => `<article class="anuncio"><h3 style="margin-top:0">${n}</h3><p>${t}</p><div class="baja"><a class="boton quieto" href="/invitacion?ver=${k}" target="_blank">Ver y descargar</a></div></article>`).join('')}</div>
       <h2>Mandar uno</h2><form class="forma caja" style="max-width:760px" id="manda"><label><span>Para quién es</span><input name="alias" maxlength="60" required autocomplete="off"></label><label><span>Qué brochure recibe</span><select name="tipo">${Object.entries(N).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
-        <label data-de="terreno" hidden><span>Valor de su terreno</span><input name="valor" inputmode="numeric" value="${r.valor ? '$' + r.valor.toLocaleString('en-US') : ''}"></label><label data-de="terreno" hidden><span>Entre cuántos dueños</span><input name="duenos" type="number" min="1" max="40" value="${r.duenos}"></label><label class="todo" data-de="comercializador" hidden><span>Su comisión <i>(opcional: si la dejas vacía, dice que se acuerda con él o ella)</i></span><input name="comision" maxlength="300"></label>
+        <label data-de="terreno" hidden><span>Valor de su terreno</span><input name="valor" inputmode="numeric" value="${r.valor ? '$' + r.valor.toLocaleString('en-US') : ''}"></label><label data-de="terreno" hidden><span>Entre cuántos dueños</span><input name="duenos" type="number" min="1" max="40" value="${r.duenos}"></label>
         <p class="falla todo" role="alert" hidden></p><button class="boton todo">Crear su liga</button></form><div id="nueva" role="status"></div>
       <h2>A quién se le mandó</h2>${l.map((x) => `<div class="soli brochu" data-id="${x.id}"><div><h3>${esc(x.alias)}</h3><p>${N[x.tipo]}${x.valor ? `, terreno de $${x.valor.toLocaleString('en-US')}` : ''}</p></div><p>${cual(x)}</p><div>${x.mensaje ? `<p><b>${esc(x.mensaje)}</b></p>` : ''}${x.contacto ? `<p>${esc(x.contacto)}</p>` : ''}${x.inauguracion ? '<p>Quiere ir a la inauguración</p>' : ''}</div><div class="acc"><button class="liga" type="button" data-otra>Liga nueva</button><button class="liga" type="button" data-fuera>Borrar</button></div></div>`).join('') || '<p class="vacio">Todavía no mandas ninguno.</p>'}`;
     const f = V.querySelector('#manda'), falla = f.querySelector('.falla'), nueva = V.querySelector('#nueva');
@@ -53,19 +103,30 @@ const VER = {
     V.innerHTML = `<h1>Anuncios</h1><p class="bajo">Cada uno en dos tamaños: publicación (4:5) e historia (9:16). La liga dice de qué anuncio llegó cada solicitud.</p><h2>Próximamente en tu ciudad</h2><div class="anuncios">${ANUNCIOS.filter((a) => a.grupo === 'pronto').map(una).join('')}</div><h2>Los 9 anuncios</h2><div class="anuncios">${ANUNCIOS.filter((a) => a.grupo !== 'pronto').map(una).join('')}</div>`;
   },
 };
-const guarda = async (a) => {
-  const id = a.dataset.id, s = datos.solicitudes.find((x) => x.id === id), estado = a.querySelector('select').value, nota = a.querySelector('textarea').value, h = a.querySelector('.hecho');
-  if (estado === s.estado && nota === (s.nota || '')) return;
-  try { await pide('admin/solicitud', { id, estado, nota }); s.estado = estado; s.nota = nota; h.textContent = 'Guardado'; V.querySelectorAll('.filtros button').forEach((b) => { const k = b.dataset.f; if (k) b.textContent = ESTADOS.find((e) => e[0] === k)[1] + ' ' + datos.solicitudes.filter((x) => x.estado === k).length; }); setTimeout(() => { h.textContent = ''; }, 2500); } catch (e) { h.textContent = ''; alert(e.message); }
-};
-V.addEventListener('change', (e) => { const a = e.target.closest('article.soli'); if (a) guarda(a); });
+const tarjeta = (e) => { const a = e.target.closest('article.fila'); return a && [a, datos.solicitudes.find((x) => x.id === a.dataset.id)]; };
+const hace = async (a, ruta, d) => { a.querySelectorAll('button').forEach((b) => { b.disabled = true; }); try { await pide('admin/' + ruta, d); await refresca(); } catch (e) { alert(e.message); if (e.estado === 409) await refresca().catch(() => {}); else a.querySelectorAll('button').forEach((b) => { b.disabled = false; }); } };
+V.addEventListener('change', async (e) => {
+  const [a, s] = tarjeta(e) || []; if (!a) return; const h = a.querySelector('.hecho'), ok = (t) => { h.textContent = t; setTimeout(() => { h.textContent = ''; }, 2500); };
+  if ('nota' in e.target.dataset) try { await pide('admin/nota', { id: s.id, nota: e.target.value }); s.nota = e.target.value; ok('Guardado'); } catch (x) { alert(x.message); }
+  if ('zona' in e.target.dataset) await hace(a, 'zona', { id: s.id, zona: e.target.value });
+});
+V.addEventListener('submit', async (e) => {
+  const q = e.target.dataset.forma, [a, s] = (q && tarjeta(e)) || []; if (!a) return; e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+  if (q === 'entrega') return hace(a, 'entrega', { id: s.id, ...d });
+  await hace(a, 'etapa', { id: s.id, estado: s.estado, accion: q, ...d });
+});
 V.addEventListener('click', async (e) => {
-  const f = e.target.closest('[data-f]'), c = e.target.closest('[data-copia]'), b = e.target.closest('[data-borra]');
+  const f = e.target.closest('[data-f]'), c = e.target.closest('[data-copia]'), b = e.target.closest('button'), [a, s] = tarjeta(e) || [];
   if (f) { filtro = f.dataset.f; VER.solicitudes(); }
   if (c) { try { await navigator.clipboard.writeText(c.dataset.copia); c.textContent = 'Copiado'; } catch { c.textContent = 'No se pudo'; } setTimeout(() => { c.textContent = 'Copiar'; }, 1800); }
-  if (b) { const id = b.closest('.soli').dataset.id, s = datos.solicitudes.find((x) => x.id === id); if (!confirm(`Se borra la solicitud de ${s.nombre}. No se puede deshacer. ¿La borramos?`)) return; try { await pide('admin/borrar', { id }); datos.solicitudes = datos.solicitudes.filter((x) => x.id !== id); VER.solicitudes(); } catch (x) { alert(x.message); } }
+  if (!a || !b) return; const q = b.dataset;
+  if (q.abre) a.querySelectorAll('[data-forma]').forEach((x) => { x.hidden = x.dataset.forma !== q.abre || !x.hidden; if (!x.hidden) x.querySelector('textarea, select, input').focus(); });
+  if (q.hace === 'avisada') await hace(a, 'avisada', { id: s.id, estado: s.estado }); else if (q.hace) await hace(a, 'etapa', { id: s.id, estado: s.estado, accion: q.hace });
+  if (q.devuelto && confirm('¿Ya le devolviste el dinero? Aquí solo se anota; la app no lo mueve.')) await hace(a, 'devuelto', { id: q.devuelto });
+  if ('histo' in q) { const u = a.querySelector('.histo'); if (!u.hidden) { u.hidden = true; return; } try { const { historial: l } = await pide('admin/historial?id=' + s.id); u.innerHTML = l.map((x) => `<li>${fecha(x.cuando)}: <b>${cual(x.estado)}</b>. ${x.detalle ? esc(x.detalle) + '. ' : ''}${esc(x.quien)}</li>`).join('') || '<li>Solo ha llenado el pre registro.</li>'; u.hidden = false; } catch (x) { alert(x.message); } }
+  if ('borra' in q && confirm(`Se borran la solicitud, las fotos y el currículum de ${s.nombre}${s.lugar ? ', y su lugar en la lista' : ''}. No se puede deshacer. ¿La borramos?`)) await hace(a, 'borrar', { id: s.id });
 });
 try {
   datos = await pide('admin/solicitudes');
-  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['residentes', 'Residentes', 'llave'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
+  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['lista', 'Lista de espera', 'lista'], ['comercial', 'Comercialización', 'camino'], ['residentes', 'Residentes', 'llave'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
 } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); else V.innerHTML = `<h1>No pudimos abrir el tablero</h1><p class="bajo">${esc(e.message)}</p>`; }

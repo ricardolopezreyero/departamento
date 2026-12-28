@@ -43,3 +43,10 @@ export function calcula(caja, series, { monto = 5e6, alMover = () => {} } = {}) 
   i.oninput = () => { const v = +i.value.replace(/\D/g, ''); i.value = v ? pesos(v) : ''; if (v >= 1000 && v <= 1e10) { monto = v; pinta(); } }; i.onblur = () => { i.value = pesos(monto); };
   caja.onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { k = b.dataset.s; pinta(); } }; pinta(); return pinta;
 }
+
+// Cuántos departamentos rentados debe haber cada mes
+export function ritmo(caja, l, tope, ancho = 0) {
+  const W = ancho || Math.max(320, caja.clientWidth), chico = W < 620, H = ancho ? 190 : 260, L = 0, B = 30, T0 = 22, ab = (W - L) / l.length, an = Math.min(44, ab - (chico ? 6 : 16)), y = (v) => T0 + (H - T0 - B) * (1 - v / tope);
+  caja.innerHTML = `<svg width="${W}" height="${H}" tabindex="0" role="img" aria-label="Departamentos rentados: ${l.map((v, i) => `mes ${i + 1}, ${v}`).join('; ')}"><line class="cero" x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}"/>${l.map((v, i) => { const x = L + i * ab + (ab - an) / 2, h = y(v); return `<path fill="${C.tuyo}" d="M${x} ${y(0)}V${h + 4}q0 -4 4 -4h${an - 8}q4 0 4 4V${y(0)}z"/><text class="t" x="${x + an / 2}" y="${h - 7}" text-anchor="middle">${v}</text><text x="${x + an / 2}" y="${H - 8}" text-anchor="middle">${chico || i ? i + 1 : 'Mes 1'}</text>`; }).join('')}<line class="guia" y1="${T0}" y2="${H - B}" style="display:none"/></svg><div class="globo" hidden></div>`;
+  interactua(caja, caja.querySelector('svg'), l.length, (x) => Math.floor((x - L) / ab), (i) => [L + (i + .5) * ab, `<b>${l[i]} rentados</b>Mes ${i + 1}${i ? `, ${plural(l[i] - l[i - 1], 'más', 'más')} que el anterior` : ', al abrir'}`]);
+}

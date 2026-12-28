@@ -1,11 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  BROCHURES · accionista, dueño del terreno y comercializador. Cada uno trae lo que esa persona necesita para decidir.
+//  BROCHURES · accionista y dueño del terreno. Cada uno trae lo que esa persona necesita para decidir.
 //  Los montos los calcula el servidor (servidor/invitaciones.js) y llegan con la liga. Aquí solo están los textos.
 //  /invitacion#<clave>  la liga de una persona     /invitacion?ver=terreno  la muestra del administrador
 // ─────────────────────────────────────────────────────────────────────────────
 import { pide, esc } from '/forma.js';
-import { INCLUYE } from '/contenido.js';
-import { C, pesos, mill, corto, pct, anio, plural, tabla, marca, interactua, alCambiar, calcula, patrimonioDe, rinde1 } from '/graficas.js';
+import { C, pesos, mill, corto, pct, anio, plural, tabla, marca, alCambiar, calcula, patrimonioDe, rinde1 } from '/graficas.js';
 
 const T = document.querySelector('#todo'), clave = location.hash.slice(1), ver = new URLSearchParams(location.search).get('ver');
 const P3 = ['Años 1 a 5', 'Años 6 a 10', 'Años 11 a 20'], razones = (l) => `<div class="razones">${l.map(([t, p]) => `<div><h3>${t}</h3><p>${p}</p></div>`).join('')}</div>`, lista = (l) => `<ul>${l.map((x) => `<li>${x}</li>`).join('')}</ul>`;
@@ -50,27 +49,8 @@ const HOJA = {
         <h2>Si las cosas salen peor</h2>${tabla(['', 'En renta, 20 años', 'Tu parte del edificio', 'Rinde al año'], d.peor.map(([n, a, b, c]) => [n, corto(a), corto(b), rinde1(c)]))}`;
     const g = T.querySelector('#g'), cal = (w) => patrimonioDe(g, t, v, w); cal(); return { cal, letra: letra(d) };
   },
-  comercializador(d, alias) {
-    const dep = d.arranque.map((x) => Math.round(x * d.deptos)), n = dep.length, meta = dep[n - 1];
-    T.innerHTML += portada('sala', `Renta un edificio nuevo de ${d.deptos} departamentos.`, 'Están amueblados y todo va en un solo pago al mes. Buscamos a quien los llene.', alias)
-      + cifras([['Renta de cada departamento', pesos(d.renta), 'Más IVA, al mes. Todos cuestan lo mismo y todo se factura.'], ['La meta', `${meta} rentados`, `Son ${pct(d.ocupacion)} de ${d.deptos}, en el mes ${n} de abierto. Después, mantenerlos.`], ['Dura la obra', plural(d.obra, 'mes', 'meses'), 'Después abre el edificio. La lista de espera se forma desde hoy.']])
-      + `<h2>A qué ritmo se renta</h2><p class="lee">En el primer mes tienen que entrar ${dep[0]}. Por eso el trabajo empieza antes de abrir.</p><div class="graf" id="g"></div>
-        <h2>Qué se renta</h2><p class="lee">88 m², dos recámaras, dos baños y medio, terraza y techos de 3 metros. La persona llega con sus maletas. El pago incluye:</p><div class="lista">${lista(INCLUYE)}</div><div class="fotos-b">${['cocina', 'recamara', 'alberca'].map((f) => `<img src="/fotos/${f}-800.webp" alt="" width="800" height="500">`).join('')}</div>
-        <h2>Cómo es el contrato</h2>${razones([['Por mes', 'Quien vive aquí elige en la app hasta qué mes se queda. No hay plazo forzoso ni penalización.'], [`${plural(d.garantia, 'mes', 'meses')} de garantía`, `Son ${pesos(d.renta * d.garantia)}. Se devuelven al salir.`], ['Un solo precio', 'Todos los departamentos cuestan lo mismo y el pago ya trae todo. Es fácil de explicar.'], ['Todo desde la app', 'Elevador, visitas, gimnasio y rooftop. Construimos nuestra propia tecnología para que todo trabaje integrado y vivir ahí sea lo más cómodo posible.']])}
-        <h2>Quién hace qué</h2><div class="par"><div><h3>Tú</h3>${lista(['Atiendes a quien pregunta', 'Enseñas el departamento', 'Acompañas hasta la firma', 'Mantienes viva la lista de espera'])}</div><div><h3>Nosotros</h3>${lista(['Te damos la página, el pre registro, 12 anuncios, fotos y el brochure de renta', 'Revisamos y aprobamos a cada persona', 'Hacemos el contrato, la factura y el cobro', 'Entregamos el departamento listo y damos el mantenimiento'])}</div></div>
-        <h2>Cómo te pagamos</h2><p class="lee">${d.comision ? `<b>${esc(d.comision)}</b>${/[.!?]$/.test(d.comision) ? '' : '.'} Queda por escrito antes de empezar.` : 'Tu comisión se acuerda contigo y queda por escrito antes de empezar. Al contestar, dinos cuánto cobras y cómo trabajas.'} El edificio está en un fideicomiso: un banco paga contra tu factura.</p><p class="lee">Aquí solo se rentan departamentos. La inversión en el edificio es privada y no se ofrece ni se anuncia.</p>`;
-    const cal = (w) => ritmo(T.querySelector('#g'), dep, d.deptos, w); cal();
-    return { cal, letra: `<p class="letra">Es un proyecto en diseño, con datos del ${new Date(d.fecha + 'T12:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}. Las imágenes son ilustrativas. Medidas, acabados, servicios, precio y fechas pueden cambiar.</p>` };
-  },
 };
-// Cuántos departamentos rentados debe haber cada mes
-function ritmo(caja, l, tope, ancho = 0) {
-  const W = ancho || Math.max(320, caja.clientWidth), chico = W < 620, H = ancho ? 190 : 260, L = 0, B = 30, T0 = 22, ab = (W - L) / l.length, an = Math.min(44, ab - (chico ? 6 : 16)), y = (v) => T0 + (H - T0 - B) * (1 - v / tope);
-  caja.innerHTML = `<svg width="${W}" height="${H}" tabindex="0" role="img" aria-label="Departamentos rentados: ${l.map((v, i) => `mes ${i + 1}, ${v}`).join('; ')}"><line class="cero" x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}"/>${l.map((v, i) => { const x = L + i * ab + (ab - an) / 2, h = y(v); return `<path fill="${C.tuyo}" d="M${x} ${y(0)}V${h + 4}q0 -4 4 -4h${an - 8}q4 0 4 4V${y(0)}z"/><text class="t" x="${x + an / 2}" y="${h - 7}" text-anchor="middle">${v}</text><text x="${x + an / 2}" y="${H - 8}" text-anchor="middle">${chico || i ? i + 1 : 'Mes 1'}</text>`; }).join('')}<line class="guia" y1="${T0}" y2="${H - B}" style="display:none"/></svg><div class="globo" hidden></div>`;
-  interactua(caja, caja.querySelector('svg'), l.length, (x) => Math.floor((x - L) / ab), (i) => [L + (i + .5) * ab, `<b>${l[i]} rentados</b>Mes ${i + 1}${i ? `, ${plural(l[i] - l[i - 1], 'más', 'más')} que el anterior` : ', al abrir'}`]);
-}
-
-const SI = { accionista: 'Sí, quiero ver todas las cuentas', terreno: 'Sí, quiero platicarlo', comercializador: 'Sí, quiero rentarlo' };
+const SI = { accionista: 'Sí, quiero ver todas las cuentas', terreno: 'Sí, quiero platicarlo' };
 const LISTO = { interesa: ['Qué gusto. Te buscamos.', 'Ya nos llegó tu respuesta.'], pregunta: ['Recibimos tu pregunta.', 'Te contestamos al contacto que nos dejaste.'], no: ['Gracias por decirnos.', 'Es totalmente válido. Seguimos buscando a la persona correcta.'] };
 function contesta(b) {
   const s = document.createElement('section'), c = b.contesto || {}; s.className = 'contesta';
@@ -93,6 +73,6 @@ try {
   const b = ver ? await pide('admin/brochure', { tipo: ver }) : await pide('invitacion', { clave });
   T.innerHTML = `<div class="arriba"><a class="marca" href="/"><img src="/torre.svg" alt="">Departamento Ideal</a><button class="boton quieto pantalla" type="button" id="pdf">Guardar en PDF</button></div>`;
   const { cal, letra: pie } = HOJA[b.tipo](b.d, b.alias); T.append(contesta(b)); T.insertAdjacentHTML('beforeend', pie);
-  document.title = `Departamento Ideal · ${{ accionista: 'Accionista', terreno: 'Dueño del terreno', comercializador: 'Comercializador' }[b.tipo]}`;
+  document.title = `Departamento Ideal · ${{ accionista: 'Accionista', terreno: 'Dueño del terreno' }[b.tipo]}`;
   document.querySelector('#pdf').onclick = () => print(); alCambiar(() => cal()); addEventListener('beforeprint', () => cal(690)); addEventListener('afterprint', () => cal());
 } catch (e) { T.innerHTML = `<div class="solo"><h1>Este brochure no abre</h1><p>${esc(e.message)}</p></div>`; }

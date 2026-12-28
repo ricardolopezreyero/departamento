@@ -5,14 +5,19 @@
 import { AMENIDADES, DEPARTAMENTO, EDIFICIO, LEYENDA } from '/contenido.js';
 import { forma, pide, esc } from '/forma.js';
 import { menu, ico, CANDADO } from '/menu.js';
+import { PRECIO } from '/contenido.js';
+import { ADULTOS, CAMINO, FOTOS, HORAS, INGRESOS, LUGAR, PAGA, PASO } from '/etapas.js';
 const V = document.querySelector('#vista'), HOJAS = 8;
-const PASOS = [['recibida', 'Recibida'], ['revision', 'En revisión'], ['espera', 'Lista de espera'], ['invitada', 'Te toca']];
 const DICE = {
-  recibida: ['Recibimos tu solicitud', 'No tienes que hacer nada más. Mientras, conoce el edificio.'],
-  revision: ['Estamos revisando tu solicitud', 'Si nos falta algún dato, te escribimos por WhatsApp.'],
-  espera: ['Estás en la lista de espera', 'Te avisamos por WhatsApp cuando abra en tu ciudad.'],
-  invitada: ['Ya te toca', 'Te vamos a escribir por WhatsApp para el siguiente paso.'],
-  cerrada: ['Tu solicitud está cerrada', 'Si crees que es un error, escríbenos al correo del aviso de privacidad.'],
+  recibida: ['Cuéntanos de ti', 'Son cinco minutos. Con esto revisamos si el departamento es para ti antes de pedirte nada más.'],
+  revision: ['Estamos revisando tu precalificación', 'Te avisamos por WhatsApp. No tienes que hacer nada.'],
+  preaprobada: ['Tienes la preaprobación. Queremos conocerte', 'Mándanos fotos, el currículum y las redes de cada adulto que va a vivir ahí. Solo lo ve quien decide.'],
+  autorizar: ['Recibimos todo', 'Lo revisa una persona, no una máquina. Te avisamos por WhatsApp.'],
+  autorizada: ['Ya tienes tu preautorización', 'Aparta tu lugar en la lista de espera para que te avisemos entre los primeros cuando haya un departamento en tu zona.'],
+  espera: ['Estás en la lista de espera', 'Puede ser en un día o en varios años. Cuando te toque, te avisamos por WhatsApp.'],
+  invitada: ['Hay un departamento para ti', ''], acepta: ['Es tuyo', 'Te escribimos por WhatsApp para firmar el contrato y ponernos de acuerdo en el día que entras.'],
+  vive: ['Ya es tu casa', 'Tu departamento ya está en la app.'],
+  cerrada: ['Por ahora no seguimos con tu solicitud', 'Si quieres saber por qué, o corregir algo, escríbenos al correo del aviso de privacidad.'],
 };
 const CERRADO = {
   molde: ['Recorrido 3D', 'El edificio completo, para girarlo, cortarlo y entrar a cada cuarto. Ya está construido.'],
@@ -31,6 +36,80 @@ let datos;
 const foto = (f, n) => `<button type="button" data-foto="${f}" data-n="${n}"><img src="/fotos/${f}-800.webp" width="800" height="500" alt="" loading="lazy">${n}</button>`;
 const galeria = (t, l) => `<h2>${t}</h2><div class="fotos">${l.map((x) => foto(x.foto, x.nombre)).join('')}</div>`;
 
+// ── Lo que toca hacer en cada paso ──────────────────────────────────────────
+const opc = (l, v) => `<option value="">Elige una</option>${l.map((x) => `<option${x === v ? ' selected' : ''}>${x}</option>`).join('')}`;
+const marca = (n, x) => `<label class="acepto todo"><input type="checkbox" name="${n}"><span>${x}</span></label>`;
+async function manda(f, ruta, d) {
+  const falla = f.querySelector('.falla'), b = [...f.querySelectorAll('button')]; falla.hidden = true; b.forEach((x) => { x.disabled = true; });
+  try { const r = await pide('mia/' + ruta, d); if (r.solicitud) { datos.solicitud = r.solicitud; VER.solicitud(); scrollTo(0, 0); V.focus({ preventScroll: true }); } return r; } catch (e) { falla.textContent = e.message; falla.hidden = false; falla.scrollIntoView({ block: 'center' }); } finally { b.forEach((x) => { x.disabled = false; }); }
+}
+const SIGUE = {
+  recibida(el, s) {
+    const p = s.prec || {};
+    el.innerHTML = `<h2>Precalifica</h2><form class="forma caja" novalidate>
+      <label class="todo"><span>¿En qué ciudad o zona quieres vivir?</span><input name="zona" maxlength="60" value="${esc(s.zona || s.ciudad)}"></label>
+      <label><span>Adultos que van a vivir ahí</span><select name="adultos">${Array.from({ length: ADULTOS }, (_, i) => `<option${p.adultos === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></label><label><span>Menores de edad</span><select name="menores">${[0, 1, 2, 3, 4, 5].map((i) => `<option${p.menores === i ? ' selected' : ''}>${i}</option>`).join('')}</select></label>
+      <label class="todo"><span>Mascotas <i>(opcional: cuáles y cuántas)</i></span><input name="mascotas" maxlength="80" value="${esc(p.mascotas)}"></label>
+      <label class="todo"><span>¿A qué te dedicas y dónde trabajas?</span><input name="ocupacion" maxlength="160" value="${esc(p.ocupacion)}"></label>
+      <label><span>¿Cuánto entra a tu casa al mes?</span><select name="ingreso">${opc(INGRESOS, p.ingreso)}</select></label><label><span>¿Quién pagaría la renta?</span><select name="paga">${opc(PAGA, p.paga)}</select></label>
+      <p class="todo nota-f">La renta es de ${PRECIO} al mes más IVA, con todo incluido.</p>
+      <label class="todo"><span>¿Por qué quieres vivir aquí?</span><textarea name="porque" maxlength="800">${esc(p.porque)}</textarea></label>
+      ${marca('vivir', 'Lo quiero para vivir ahí, no para rentarlo ni para poner un negocio.')}${marca('acepto', 'Acepto que usen lo que digo de mis ingresos para revisar mi solicitud, como dice el <a href="/privacidad" target="_blank">aviso de privacidad</a>.')}
+      <p class="falla todo" role="alert" hidden></p><button class="boton todo">Enviar para revisión</button></form>`;
+    const f = el.querySelector('form'); f.onsubmit = (e) => { e.preventDefault(); manda(f, 'precalifica', { ...Object.fromEntries(new FormData(f)), adultos: +f.adultos.value, menores: +f.menores.value, vivir: f.vivir.checked, acepto: f.acepto.checked }); };
+  },
+  preaprobada(el, s) {
+    const n = s.prec?.adultos || 1, E = s.expediente || [];
+    el.innerHTML = `<h2>Tu expediente</h2><form class="caja expe" novalidate>
+      <h3>Fotos</h3><p>De ${FOTOS[0]} a ${FOTOS[1]}, donde se vea a ${n === 1 ? 'ti' : 'quienes van a vivir ahí'}. No mandes fotos de menores de edad. A cada foto le quitamos la ubicación antes de guardarla.</p><div class="mias" id="fotos"></div>
+      ${Array.from({ length: n }, (_, i) => `<fieldset><legend>${i ? `Persona ${i + 1}` : 'Tú'}</legend><div class="forma"><label class="todo"><span>Nombre completo</span><input data-q="nombre" maxlength="90" value="${esc(E[i]?.nombre ?? (i ? '' : s.nombre))}"></label><label class="todo"><span>Redes sociales <i>(la liga o el usuario; al menos una)</i></span><textarea data-q="redes" maxlength="300" placeholder="Instagram, LinkedIn, Facebook, TikTok">${esc(E[i]?.redes)}</textarea></label>
+        <div class="todo"><span class="rotulo">Currículum</span><div class="cv" data-cv="${i}"></div></div><label class="todo"><span>O una liga a su currículum <i>(LinkedIn, Drive)</i></span><input data-q="liga" type="url" maxlength="200" value="${esc(E[i]?.liga)}"></label></div></fieldset>`).join('')}
+      ${n > 1 ? marca('acuerdo', 'Las demás personas saben que mando sus datos y están de acuerdo. Ya leyeron el <a href="/privacidad" target="_blank">aviso de privacidad</a>.') : ''}
+      <p class="falla" role="alert" hidden></p><button class="boton">Enviar mi expediente</button><p class="guardo" role="status"></p></form>`;
+    const f = el.querySelector('form'), falla = f.querySelector('.falla'), G = f.querySelector('.guardo'), lee = () => [...f.querySelectorAll('fieldset')].map((x) => Object.fromEntries([...x.querySelectorAll('[data-q]')].map((q) => [q.dataset.q, q.value])));
+    const dice = (t) => { falla.textContent = t; falla.hidden = !t; if (t) falla.scrollIntoView({ block: 'center' }); };
+    const pinta = () => {
+      const l = s.archivos.filter((a) => a.tipo === 'foto');
+      f.querySelector('#fotos').innerHTML = l.map((a, i) => `<figure><img src="/api/archivo/${a.id}" alt="Foto ${i + 1}"><button type="button" class="liga" data-quita="${a.id}">Quitar</button></figure>`).join('') + (l.length < FOTOS[1] ? '<label class="sube"><input type="file" accept="image/*" multiple data-sube="foto"><span>Subir fotos</span></label>' : '');
+      f.querySelectorAll('[data-cv]').forEach((c) => { const a = s.archivos.find((x) => x.tipo === 'cv' && x.persona === +c.dataset.cv); c.innerHTML = `${a ? `<a href="/api/archivo/${a.id}">Currículum en PDF</a><button type="button" class="liga" data-quita="${a.id}">Quitar</button>` : ''}<label class="sube chica"><input type="file" accept="application/pdf" data-sube="cv" data-persona="${c.dataset.cv}"><span>${a ? 'Cambiar' : 'Subir PDF'}</span></label>`; });
+    }; pinta();
+    let espera; f.oninput = (e) => { if (!e.target.dataset.q) return; clearTimeout(espera); espera = setTimeout(async () => { s.expediente = lee(); try { await pide('mia/expediente', { personas: s.expediente }); G.textContent = 'Guardamos lo que llevas.'; } catch {} }, 900); };
+    f.onchange = async (e) => {
+      const q = e.target; if (!q.dataset.sube) return; const l = [...q.files], tipo = q.dataset.sube; dice(''); q.disabled = true; q.nextElementSibling.textContent = 'Subiendo…';
+      try { for (const a of tipo === 'foto' ? l.slice(0, FOTOS[1] - s.archivos.filter((x) => x.tipo === 'foto').length) : l.slice(0, 1)) { const persona = +(q.dataset.persona || 0), { id } = await sube(tipo, persona, tipo === 'foto' ? await achica(a) : a); if (tipo === 'cv') s.archivos = s.archivos.filter((x) => !(x.tipo === 'cv' && x.persona === persona)); s.archivos.push({ id, persona, tipo }); } } catch (x) { dice(x.message); }
+      pinta();
+    };
+    f.onclick = async (e) => { const b = e.target.closest('[data-quita]'); if (!b) return; b.disabled = true; try { await pide('mia/archivo/borrar', { id: b.dataset.quita }); s.archivos = s.archivos.filter((x) => x.id !== b.dataset.quita); } catch (x) { dice(x.message); } pinta(); };
+    f.onsubmit = (e) => { e.preventDefault(); clearTimeout(espera); manda(f, 'expediente', { personas: lee(), enviar: true, acuerdo: !!f.acuerdo?.checked }); };
+  },
+  autorizada: (el) => paga(el, `Aparta tu lugar por $${LUGAR.toLocaleString('en-US')}`),
+  espera(el, s) {
+    if (!s.pagado) return paga(el, 'Falta tu pago para conservar tu lugar');
+    el.innerHTML = `<div class="caja turno"><p>Tu lugar en ${esc(s.zona)}</p><b>${s.numero}</b><p>${s.numero === 1 ? 'Eres la primera persona a la que le avisamos.' : `Hay ${s.numero - 1} ${s.numero === 2 ? 'persona' : 'personas'} antes que tú.`} Si algún día te toca y no puedes, lo dejas pasar y conservas tu lugar.</p></div>`;
+  },
+  invitada(el, s) {
+    const o = s.oferta; if (!o) return;
+    el.innerHTML = `<form class="caja oferta" novalidate><p>Departamento</p><b>${esc(o.depto)}</b><p>${esc(o.zona)}. ${PRECIO} al mes más IVA, con todo incluido.</p><p>${o.vence ? `Contesta antes del <strong>${new Date(o.vence).toLocaleString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}</strong>` : `Desde que te avisemos por WhatsApp tienes ${HORAS} horas para contestar.`} Si no contestas, se lo ofrecemos a quien sigue y tú conservas tu lugar.</p><p class="falla" role="alert" hidden></p><div class="acc"><button class="boton" type="button" data-a="1">Lo quiero</button><button class="boton quieto" type="button" data-a="">Esta vez no puedo</button></div></form>`;
+    const f = el.querySelector('form'); f.onclick = (e) => { const b = e.target.closest('[data-a]'); if (b && (b.dataset.a || confirm('Se lo ofrecemos a quien sigue. Tú conservas tu lugar para el próximo. ¿Lo dejas pasar?'))) manda(f, 'oferta', { id: o.id, acepta: !!b.dataset.a }); };
+  },
+  vive: (el) => { el.innerHTML = '<div class="caja"><a class="boton" href="/app">Abrir la app de mi departamento</a></div>'; },
+};
+// El pago. Mientras sea demostración lo dice tres veces: arriba, en el botón y después de apretarlo
+function paga(el, titulo) {
+  el.innerHTML = `<form class="caja cobro" novalidate><h2>${titulo}</h2><ul class="palomas"><li>Es un solo pago, no cada mes.</li><li>Tu lugar es el que tengas en la fila de tu zona el día que pagas.</li><li>No es la renta ni la garantía, y no asegura una fecha.</li></ul><p class="demo"><b>Demostración.</b> Todavía no cobramos: no te pedimos tarjeta y no se mueve dinero. Las condiciones de devolución van a estar aquí antes del primer cobro.</p><p class="falla" role="alert" hidden></p><button class="boton">Simular el pago de $${LUGAR.toLocaleString('en-US')}</button></form>`;
+  const f = el.querySelector('form'); f.onsubmit = async (e) => { e.preventDefault(); const r = await manda(f, 'pago', {}); if (r?.demo) await manda(f, 'pago/demo', { id: r.id }); else if (r?.liga) location.assign(r.liga); };
+}
+// Las fotos se achican en el celular: suben rápido y no llevan más detalle del necesario
+async function achica(a) {
+  let m; try { m = await createImageBitmap(a, { imageOrientation: 'from-image' }); } catch { throw new Error('No pudimos leer esa foto. Prueba con una en JPG o PNG.'); }
+  const k = Math.min(1, 1600 / Math.max(m.width, m.height)), c = document.createElement('canvas'); c.width = Math.round(m.width * k); c.height = Math.round(m.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(m, 0, 0, c.width, c.height); m.close();
+  return new Promise((si, no) => c.toBlob((b) => (b ? si(b) : no(new Error('No pudimos leer esa foto.'))), 'image/jpeg', 0.86));
+}
+async function sube(tipo, persona, cuerpo) {
+  let r; try { r = await fetch(`/api/mia/archivo?tipo=${tipo}&persona=${persona}`, { method: 'POST', headers: { 'content-type': tipo === 'foto' ? 'image/jpeg' : 'application/pdf' }, body: cuerpo }); } catch { throw new Error('No hay conexión. Revisa tu internet e inténtalo otra vez.'); }
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'No se pudo subir.'); return d;
+}
+
 const VER = {
   solicitud() {
     const s = datos.solicitud, nombre = esc((s?.nombre || datos.yo.nombre || '').split(' ')[0]);
@@ -38,13 +117,15 @@ const VER = {
       V.innerHTML = `<h1>${nombre ? `Hola, ${nombre}` : 'Tu solicitud'}</h1><p class="bajo">Con esta cuenta todavía no hay una solicitud. Llénala aquí; es gratis y no te compromete a nada.</p><div class="caja" id="f"></div>`;
       return forma(V.querySelector('#f'), { cuenta: datos.yo, alTerminar: async () => { datos = await pide('mia'); VER.solicitud(); scrollTo(0, 0); } });
     }
-    const n = PASOS.findIndex((p) => p[0] === s.estado), [t, d] = DICE[s.estado];
+    const n = PASO[s.estado] ?? -1, [t, d] = DICE[s.estado], p = s.prec;
     V.innerHTML = `<h1>Hola, ${nombre}</h1><p class="bajo">Solicitud ${esc(s.folio)}, enviada el ${new Date(s.creada).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
-      <div class="caja"><p class="estado-t">${t}</p><p>${d}</p>${n < 0 ? '' : `<ol class="pasos">${PASOS.map((p, i) => `<li class="${i < n ? 'ya' : i === n ? 'aqui' : ''}"${i === n ? ' aria-current="step"' : ''}>${p[1]}</li>`).join('')}</ol>`}</div>
+      <div class="caja"><p class="estado-t">${t}</p>${d ? `<p>${d}</p>` : ''}${n < 0 ? '' : `<ol class="pasos siete">${CAMINO.map((x, i) => `<li class="${i < n || s.estado === 'vive' ? 'ya' : i === n ? 'aqui' : ''}"${i === n ? ' aria-current="step"' : ''}>${x}</li>`).join('')}</ol>`}</div>
+      ${s.pide ? `<div class="caja pide"><h2>Nos falta esto</h2><p>${esc(s.pide)}</p></div>` : ''}<section id="sigue"></section>
       <h2>Mientras esperas</h2><div class="atajos"><a href="#brochure"><img src="/fotos/edificio-800.webp" alt="">Brochure</a><a href="#fotos"><img src="/fotos/sala-800.webp" alt="">Fotos</a><a href="#amenidades"><img src="/fotos/alberca-800.webp" alt="">Amenidades</a></div>
-      <h2>Lo que nos mandaste</h2><dl class="datos">${[['Nombre', s.nombre], ['Correo', s.correo], ['WhatsApp', s.telefono], ['Ciudad', s.ciudad], ['Cuántos van a vivir ahí', s.personas], ['Para cuándo', s.mudanza], ['Qué te gustaría saber', s.mensaje]].filter((x) => x[1]).map((x) => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
+      <h2>Lo que nos mandaste</h2><dl class="datos">${[['Nombre', s.nombre], ['Correo', s.correo], ['WhatsApp', s.telefono], ['Zona', s.zona || s.ciudad], ['Para cuándo', s.mudanza], ['Van a vivir ahí', p ? `${p.adultos} ${p.adultos === 1 ? 'adulto' : 'adultos'}${p.menores ? ` y ${p.menores} ${p.menores === 1 ? 'menor' : 'menores'}` : ''}` : s.personas], ['Mascotas', p?.mascotas], ['A qué te dedicas', p?.ocupacion], ['Ingreso de tu casa al mes', p?.ingreso], ['Quién paga la renta', p?.paga], ['Por qué quieres vivir aquí', p?.porque], ['Qué te gustaría saber', s.mensaje]].filter((x) => x[1]).map((x) => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
       <button class="liga" type="button" id="borra">Borrar mi solicitud y mis datos</button>`;
-    V.querySelector('#borra').onclick = async () => { if (!confirm('Se borran tu solicitud y tus datos. No se puede deshacer. ¿Los borramos?')) return; try { await pide('mia/borrar', {}); datos = await pide('mia'); VER.solicitud(); scrollTo(0, 0); } catch (e) { alert(e.message); } };
+    SIGUE[s.estado]?.(V.querySelector('#sigue'), s);
+    V.querySelector('#borra').onclick = async () => { if (!confirm(`Se borran tu solicitud, tus fotos y tus datos${datos.solicitud.numero ? ', y pierdes tu lugar en la lista' : ''}. No se puede deshacer. ¿Los borramos?`)) return; try { await pide('mia/borrar', {}); datos = await pide('mia'); VER.solicitud(); scrollTo(0, 0); } catch (e) { alert(e.message); } };
   },
   brochure() {
     V.innerHTML = `<h1>Brochure</h1><p class="bajo">El proyecto en ${HOJAS} páginas.</p><a class="boton" href="/brochure/departamento-ideal.pdf" download="Departamento Ideal.pdf">Descargar en PDF</a><div class="hojas">${Array.from({ length: HOJAS }, (_, i) => `<img src="/brochure/${i + 1}.webp" width="1600" height="900" alt="Página ${i + 1} del brochure"${i > 1 ? ' loading="lazy"' : ''}>`).join('')}</div>`;

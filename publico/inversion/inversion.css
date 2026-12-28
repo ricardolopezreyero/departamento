@@ -27,3 +27,16 @@
 .dos.par { grid-template-columns: 1fr 1fr; margin-bottom: 20px; } .dos ol { margin: 0; padding: 0; list-style: none; counter-reset: paso; } .dos ol li { counter-increment: paso; display: flex; gap: 14px; } .dos ol li::before { content: counter(paso); color: var(--naranja); font-weight: 600; min-width: 1ch; }
 @media (max-width: 860px) { .dos.par { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .abre::after { background: linear-gradient(0deg, #0b0c10f2 45%, #0b0c10cc 78%, #0b0c1066 100%); } }
+
+/* Estados financieros */
+.pantalla > .bajo { margin: 10px 0 34px; max-width: 46em; color: var(--suave); }
+.cifras.tres-c { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 40px; } .barra .acc { display: flex; flex-wrap: wrap; gap: 10px; } .larga.est .tot th, .larga.est .tot td { background: #20242e; } .notas { max-width: 62em; } .notas li { padding: 9px 0; border-top: 1px solid var(--linea); color: var(--suave); } .papel { display: none; }
+@media (max-width: 860px) { .cifras.tres-c { grid-template-columns: minmax(0, 1fr); } }
+@media print {
+  @page { size: letter landscape; margin: 9mm 11mm 8mm; }
+  body { display: block; background: #fff; color: #14161b; } #menu, .pantalla { display: none !important; } .vista { padding: 0; max-width: none; } .vista > *:not(.papel):not(.pantalla) { break-inside: avoid; }
+  .papel { display: block; } .papel header p { display: flex; justify-content: space-between; font-size: 9pt; color: #4a505c; } .papel h1 { font-size: 17pt; margin: 3px 0 9px; } .salto { break-after: page; }
+  .hoja { border-collapse: collapse; width: 100%; font-size: 7.6pt; line-height: 1.25; font-variant-numeric: tabular-nums; } .hoja th, .hoja td { text-align: right; padding: 2.6px 0 2.6px 7px; font-weight: 400; border-bottom: .5px solid #d5d8de; white-space: nowrap; } .hoja th:first-child { text-align: left; padding-left: 0; white-space: normal; width: 58mm; } .hoja.ancha th:first-child { width: 78mm; } .hoja thead th { font-weight: 600; vertical-align: bottom; border-bottom: 1px solid #14161b; }
+  .hoja .grupo th { font-weight: 700; padding-top: 5px; } .hoja .suma th, .hoja .suma td { font-weight: 700; } .hoja .total th, .hoja .total td { font-weight: 700; border-top: 1px solid #14161b; border-bottom: 1px solid #14161b; } .hoja .dato th, .hoja .dato td { color: #4a505c; }
+  .papel .notas { margin-top: 9px; columns: 2; column-gap: 28px; } .papel .notas li { font-size: 7.6pt; line-height: 1.35; padding: 3px 0; border: 0; color: #4a505c; break-inside: avoid; }
+}

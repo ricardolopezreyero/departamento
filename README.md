@@ -110,20 +110,33 @@ entre inversionista y operador. Sigue calculando hasta encontrar el mes en que s
 - El mes de garantía no es ingreso: se devuelve. El operador solo cobra si hay utilidad. La recuperación del IVA de la obra supone que la renta amueblada causa IVA; lo confirma un fiscalista.
 
 - **Accionistas:** así les decimos a quienes ponen el dinero o el terreno; en el contrato son los Aportantes. `porPeso` da lo que recibe cada quien por cada peso que pone, y con eso se calcula cualquier monto.
+- **Estado de resultados y flujo de efectivo proyectados** (`publico/inversion/estados.js`): salen de la misma corrida y cuadran mes por mes. La vida contable, el ISR y la renovación de muebles se cambian en «Ajustar números», y las fija el contador. `herramientas/estados.py` arma el mismo libro en Excel con fórmulas vivas; se guarda en `out/`, fuera del repo.
 - **Gráficas y tablas compartidas** con los brochures: `publico/graficas.js` y `publico/graficas.css`.
 
 ## Brochures
 
-Hay tres, uno por cada persona que decide: **accionista**, **dueño del terreno** y **comercializador** (quien renta los departamentos; no ofrece participaciones).
+Hay dos, uno por cada persona que decide: **accionista** y **dueño del terreno**. No hay comercializador: la selección es interna.
 El brochure para quien quiere vivir ahí es otro y está en `publico/brochure/`.
 
 - **Mandar uno:** `/admin#brochures`. Cada persona recibe su propia liga (`/invitacion#…`), que sirve 90 días. La clave va después del `#` y en la base solo queda su huella.
-- **Los números** se calculan en `servidor/invitaciones.js` con la corrida guardada en KV y solo se manda lo que esa persona debe ver. El comercializador no recibe nada de la inversión; nadie recibe sueldos ni partidas.
+- **Los números** se calculan en `servidor/invitaciones.js` con la corrida guardada en KV y solo se manda lo que esa persona debe ver. Nadie recibe sueldos ni partidas.
 - **Los textos** están en `publico/invitacion/pagina.js`. Lo que dicen del fideicomiso sale del contrato: si cambia una cláusula, se revisan.
 - **El terreno** lleva su propio valor y cuántos dueños son. Si vale distinto del que está en el presupuesto, cambia lo que hay que juntar.
 - **Contestar:** le interesa, tiene una pregunta o no es la persona correcta. También puede pedir que lo inviten a la inauguración. La respuesta llega al tablero.
 - **Papel:** «Guardar en PDF» lo imprime en carta, con fondo blanco.
 - **Caben 60 invitados** entre accionistas y dueños de terreno: es una oferta privada, no al público.
+
+## Selección y lista de espera
+
+Todo pasa en la aplicación: pre registro, precalificación, preaprobación, expediente (fotos, currículum y redes de cada adulto), autorización, pago de $3,333, lista por zona, oferta y contrato.
+
+- **Los pasos** están en `publico/etapas.js` y los cambios de estado en `servidor/seleccion.js`. Solo `pasa()` cambia un estado, y solo si nadie lo cambió antes; todo queda en `historial`.
+- **La fila** es por zona, en el orden en que pagaron. La oferta dura 72 horas desde que se marca «Ya le avisé». Quien la deja pasar conserva su lugar.
+- **Cerrar una solicitud** pide un motivo de una lista cerrada (`MOTIVOS`): solo razones que se pueden comprobar.
+- **Los archivos** van a R2 (`EXPEDIENTES`), solo los ven su dueño y el administrador, y a las fotos se les quita la ubicación. Se borran 30 días después de cerrar o 12 meses después de autorizar.
+- **El pago es una demostración** (`servidor/pago.js`, `PROVEEDOR = 'demo'`). Para cobrar de verdad se escribe el adaptador del proveedor con `abre` y `lee` y se cambia `PROVEEDOR`. Quien pagó en demostración conserva su lugar, pero se le pide el pago real antes de ofrecerle un departamento.
+- **Los avisos** son mensajes de WhatsApp ya escritos: el administrador los manda con un toque.
+- **El documento interno** está en `/admin#comercial` y se guarda en PDF.
 
 ## Suscripción por mes
 

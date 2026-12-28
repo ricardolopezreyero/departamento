@@ -80,8 +80,8 @@
 
 <section class="registro" id="pre-registro">
   <div class="franja">
-    <div><h2>Aparta tu lugar en la lista.</h2><p class="guia">Es gratis y no te compromete a nada.</p>
-      <ol><li>Llenas tu pre registro.</li><li>Entras con Google en «Ingreso» para ver cómo va, el brochure y todas las fotos.</li><li>Te avisamos por WhatsApp cuando abra en tu ciudad.</li></ol></div>
+    <div><h2>Aparta tu lugar en la lista.</h2><p class="guia">El pre registro es gratis y no te compromete a nada.</p>
+      <ol><li>Llenas tu pre registro.</li><li>Entras con Google y precalificas en cinco minutos.</li><li>Si avanzas, te pedimos fotos, currículum y redes de los adultos que van a vivir contigo.</li><li>Con tu autorización, apartas tu lugar en la lista con un solo pago de $3,333.</li><li>Te avisamos por WhatsApp cuando haya un departamento en tu zona.</li></ol></div>
     <div id="forma"></div>
   </div>
 </section>
@@ -99,7 +99,7 @@ $('#incluye').innerHTML = INCLUYE.map((x) => `<li>${x}</li>`).join('');
 $('#depa').innerHTML = DEPARTAMENTO.slice(0, 6).map((d, i) => foto(d.foto, d.nombre, '', i ? '(max-width: 640px) 94vw, 46vw' : '96vw')).join('');
 const todas = AMENIDADES.flatMap((p) => p.lista);
 $('#comparte').innerHTML = ['gym', 'workspace', 'amanecer', 'cine', 'cafe', 'repartidores'].map((k) => todas.find((a) => a.foto === k)).map((a) => foto(a.foto, a.nombre, a.texto, '(max-width: 640px) 94vw, 32vw')).join('');
-forma($('#forma'), { alTerminar: (nombre) => { $('#forma').innerHTML = `<div class="listo-r"><h3>Listo, ${esc(nombre)}. Recibimos tu pre registro.</h3><p>Entra con tu cuenta de Google para ver cómo va, el brochure y todas las fotos. Si ya te habías registrado con ese correo, se conserva tu primera solicitud.</p><a class="boton" href="/ingreso">Entrar a mi solicitud</a></div>`; $('#forma').scrollIntoView({ block: 'center' }); } });
+forma($('#forma'), { alTerminar: (nombre) => { $('#forma').innerHTML = `<div class="listo-r"><h3>Listo, ${esc(nombre)}. Recibimos tu pre registro.</h3><p>Sigue precalificar: son cinco minutos. Entra con tu cuenta de Google; ahí también están el brochure y todas las fotos. Si ya te habías registrado con ese correo, se conserva tu primera solicitud.</p><a class="boton" href="/ingreso">Entrar y precalificar</a></div>`; $('#forma').scrollIntoView({ block: 'center' }); } });
 const tope = $('.tope'), pinta = () => tope.classList.toggle('lleno', scrollY > 60); addEventListener('scroll', pinta, { passive: true }); pinta();
 </script>
 </body>
