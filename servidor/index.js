@@ -14,6 +14,8 @@ import * as residente from './residente.js';
 import * as fideicomiso from './fideicomiso.js';
 import * as invitaciones from './invitaciones.js';
 import * as seleccion from './seleccion.js';
+import { esDia } from './turnos.js';
+import { PASOS, CALIFICA } from '../publico/admin-avance.js';
 
 const AVISO = '2026-12-27.2', GALLETA = 'di_pase';
 const SOLO_ADMIN = /^\/(molde|cuadros|estilos\.css|anuncios\/|admin|cabina|fideicomiso)/;
@@ -68,6 +70,20 @@ const limpia = (c) => ({
   referencia: { nombre: texto(c.referencia?.nombre, 90), tasa: num(c.referencia?.tasa ?? 0, 0, 1) },
 });
 
+// En qué paso vamos con cada constructora. Se guarda aparte de su ficha, para poder cambiar la investigación sin perder lo escrito
+async function constructores(post, req, env, yo) {
+  if (!post) { const { results } = await env.DB.prepare('SELECT * FROM constructores').all(); return json({ avance: Object.fromEntries(results.map((x) => [x.id, x])) }); }
+  const c = await req.json(), id = texto(c.id, 40), p = await env.ACCESO.get('proyecto', 'json'), dia = texto(c.dia, 10), notas = String(c.notas ?? '').replace(/\r/g, '').trim();
+  if (!p?.constructores?.secciones.some((s) => s.b.some((b) => b.k === 'fichas' && b.l.some((x) => x.id === id)))) return mal('Esa constructora no existe.', 404);
+  if (!PASOS.some(([k]) => k === c.paso)) return mal('Escoge en qué paso van.');
+  if (dia && !esDia(dia)) return mal('Revisa la fecha.');
+  if (notas.length > 4000) return mal('Las notas pasan de 4,000 letras.');
+  let nota; try { nota = CALIFICA.map(([k]) => (c[k] ? num(c[k], 1, 5) : null)); } catch { return mal('La calificación va del 1 al 5.'); } if (nota.some((x) => x && !Number.isInteger(x))) return mal('La calificación va del 1 al 5.');
+  const l = [id, c.paso, ...nota, texto(c.persona, 160), texto(c.sigue, 200), dia || null, notas, yo.correo, new Date().toISOString(), c.antes ? String(c.antes) : null], campos = ['paso', 'acabados', 'estructura', 'gente', 'respaldo', 'persona', 'sigue', 'dia', 'notas', 'quien', 'cuando'];
+  const a = await env.DB.prepare(`INSERT INTO constructores (id, ${campos.join(', ')}) VALUES (?1${campos.map((_, i) => `, ?${i + 2}`).join('')}) ON CONFLICT (id) DO UPDATE SET ${campos.map((k) => `${k} = excluded.${k}`).join(', ')} WHERE constructores.cuando IS ?13 RETURNING *`).bind(...l).first();
+  return a ? json({ avance: a }) : mal('Alguien más guardó esta ficha después de que la abriste. Copia lo que escribiste y vuelve a cargar la página.', 409);
+}
+
 async function api(req, env, url) {
   const ruta = url.pathname.slice(5), post = req.method === 'POST';
   if (post && req.headers.get('origin') !== url.origin) return mal('Origen no permitido.', 403);
@@ -108,6 +124,7 @@ async function api(req, env, url) {
   const r = ruta.startsWith('admin/') && (await residente.admin(ruta.slice(6), post, req, env) || await fideicomiso.admin(ruta.slice(6), post, req, env) || await invitaciones.admin(ruta.slice(6), post, req, env) || await seleccion.admin(ruta.slice(6), post, req, env, url, yo)); if (r) return r;
   // El lote, los constructores y sus fotos: en KV, nunca en el repositorio ni en la página pública
   if (ruta === 'admin/proyecto' && !post) return json({ proyecto: await env.ACCESO.get('proyecto', 'json') });
+  if (ruta === 'admin/constructores') return constructores(post, req, env, yo);
   if (ruta.startsWith('admin/imagen/') && !post) {
     const n = ruta.slice(13), f = /^[a-z0-9-]{1,40}$/.test(n) && await env.ACCESO.get('imagen:' + n, 'arrayBuffer'); if (!f) return mal('No existe.', 404);
     return new Response(f, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
