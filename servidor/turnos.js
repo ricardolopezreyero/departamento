@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  TURNOS · departamentos, horario de Torreón y a quién le toca el rooftop
+//  TURNOS · departamentos, horario del centro de México y a quién le toca el rooftop
 //  44 departamentos entre 4 terrazas = un turno cada 11 días. Cada día le toca a un piso completo, y las terrazas
 //  se recorren un lugar por vuelta: de cada cuatro turnos, tres son con alberca. Como 11 no es múltiplo de 7, el día de la semana también cambia.
 // ─────────────────────────────────────────────────────────────────────────────

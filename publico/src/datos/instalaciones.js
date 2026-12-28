@@ -132,7 +132,7 @@ export const CISTERNA = {
   ],
 };
 
-// Azotea técnica: las bombas de calor toman el aire caliente de Torreón y los tanques guardan el agua a 60 °C
+// Azotea técnica: las bombas de calor toman el aire caliente de la calle y los tanques guardan el agua a 60 °C
 export const AZOTEA = {
   mampara: [1.60, 8.30, 8.60, 16.40],
   muebles: [

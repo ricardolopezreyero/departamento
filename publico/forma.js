@@ -18,7 +18,7 @@ export function forma(el, { cuenta = null, alTerminar }) {
     <label class="todo"><span>Nombre completo</span><input name="nombre" autocomplete="name" maxlength="90" required value="${esc(cuenta?.nombre)}"></label>
     ${cuenta ? '' : '<label><span>Correo</span><input name="correo" type="email" autocomplete="email" maxlength="120" required></label>'}
     <label${cuenta ? ' class="todo"' : ''}><span>WhatsApp</span><input name="telefono" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" required></label>
-    <label class="todo"><span>¿En qué ciudad quieres vivir?</span><input name="ciudad" autocomplete="address-level2" maxlength="80" required></label>
+    <label class="todo"><span>¿En qué ciudad quieres vivir? <i>El primer edificio va en San Pedro Garza García</i></span><input name="ciudad" autocomplete="address-level2" maxlength="80" required></label>
     <label><span>¿Cuántos van a vivir ahí?</span><select name="personas">${op(['Una persona', 'Dos', 'Tres', 'Cuatro o más'])}</select></label>
     <label><span>¿Para cuándo?</span><select name="mudanza">${op(['Lo antes posible', 'En los próximos 6 meses', 'En un año', 'Solo quiero información'])}</select></label>
     <label class="todo"><span>¿Qué te gustaría saber? <i>(opcional)</i></span><textarea name="mensaje" maxlength="600"></textarea></label>

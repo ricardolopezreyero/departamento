@@ -2,7 +2,7 @@
 //  CONTENIDO · lo que dicen el home, el portal y el brochure. Se cambia aquí y cambia en los tres.
 //  `foto` es el nombre del archivo en /fotos (hay uno grande y uno -800).
 // ─────────────────────────────────────────────────────────────────────────────
-export const PRECIO = '$43,000';
+export const PRECIO = '$55,000', ZONA = 'Valle Oriente, San Pedro Garza García';   // la calle y el lote no se publican: van en el tablero
 export const INCLUYE = ['Luz, hasta 700 kWh al mes', 'Agua', 'Internet', 'Mantenimiento', 'Muebles', 'Gimnasio 24/7', 'Work space y salas de juntas', 'Parque elevado', 'Rooftop privado cada 11 días', 'Seguridad 24/7', 'Lugar de estacionamiento', 'Todo se factura'];
 
 export const AMENIDADES = [
@@ -35,12 +35,13 @@ export const AMENIDADES = [
 ];
 
 export const DEPARTAMENTO = [
-  { foto: 'sala', nombre: 'Sala' }, { foto: 'cocina', nombre: 'Cocina con isla' }, { foto: 'recamara', nombre: 'Recámara principal' },
-  { foto: 'recamara-tele', nombre: 'Recámara y terraza' }, { foto: 'multiusos', nombre: 'Segunda recámara' }, { foto: 'closet', nombre: 'Clóset de piso a techo' },
+  { foto: 'real-sala', nombre: 'Sala y cocina' }, { foto: 'real-cocina', nombre: 'La cocina, con su isla' }, { foto: 'real-recamara', nombre: 'Recámara principal' },
+  { foto: 'real-vista', nombre: 'La vista desde la cama' }, { foto: 'real-multiusos', nombre: 'Segunda recámara, con escritorio' },
+  { foto: 'closet', nombre: 'Clóset de piso a techo' },
   { foto: 'llegada', nombre: 'Tu lobby privado' }, { foto: 'sala-noche', nombre: 'Sala de noche' }, { foto: 'departamento-noche', nombre: 'El departamento desde arriba' },
 ];
 export const EDIFICIO = [
-  { foto: 'edificio', nombre: 'El edificio al atardecer' }, { foto: 'entrada', nombre: 'La entrada' }, { foto: 'parque', nombre: 'Desde la fuente' }, { foto: 'dia', nombre: 'De día' },
-  { foto: 'noche', nombre: 'De noche' }, { foto: 'terrazas', nombre: 'Las terrazas' }, { foto: 'corona', nombre: 'El rooftop y el parque' }, { foto: 'julietas', nombre: 'Las cortinas de plantas' }, { foto: 'rooftop-aereo', nombre: 'El rooftop desde arriba' }, { foto: 'alberca-dentro', nombre: 'Desde el agua' }, { foto: 'alberca-noche', nombre: 'La alberca de noche' },
+  { foto: 'real-frente', nombre: 'El edificio' }, { foto: 'real-calle', nombre: 'Desde la calle' }, { foto: 'real-llegada', nombre: 'Llegando a tu casa' }, { foto: 'real-noche', nombre: 'Al anochecer' }, { foto: 'real-terraza', nombre: 'Tu terraza del rooftop' }, { foto: 'real-alberca', nombre: 'La alberca y la sierra' },
+  { foto: 'terrazas', nombre: 'Las terrazas' }, { foto: 'corona', nombre: 'El rooftop y el parque' }, { foto: 'julietas', nombre: 'Las cortinas de plantas' }, { foto: 'rooftop-aereo', nombre: 'El rooftop desde arriba' }, { foto: 'alberca-dentro', nombre: 'Desde el agua' }, { foto: 'alberca-noche', nombre: 'La alberca de noche' },
 ];
-export const LEYENDA = 'Imágenes ilustrativas de un proyecto en diseño. Medidas, acabados, servicios y precio pueden cambiar.';
+export const LEYENDA = 'Imágenes ilustrativas de un proyecto en diseño. Medidas, acabados, servicios, ubicación y precio pueden cambiar.';

@@ -13,7 +13,7 @@ const DICE = {
   revision: ['Estamos revisando tu precalificación', 'Te avisamos por WhatsApp. No tienes que hacer nada.'],
   preaprobada: ['Tienes la preaprobación. Queremos conocerte', 'Mándanos fotos, el currículum y las redes de cada adulto que va a vivir ahí. Solo lo ve quien decide.'],
   autorizar: ['Recibimos todo', 'Lo revisa una persona, no una máquina. Te avisamos por WhatsApp.'],
-  autorizada: ['Ya tienes tu preautorización', 'Aparta tu lugar en la lista de espera para que te avisemos entre los primeros cuando haya un departamento en tu zona.'],
+  autorizada: ['Ya tienes tu preautorización', 'Aparta tu lugar en la lista de espera para que te avisemos entre los primeros cuando haya un departamento para ti.'],
   espera: ['Estás en la lista de espera', 'Puede ser en un día o en varios años. Cuando te toque, te avisamos por WhatsApp.'],
   invitada: ['Hay un departamento para ti', ''], acepta: ['Es tuyo', 'Te escribimos por WhatsApp para firmar el contrato y ponernos de acuerdo en el día que entras.'],
   vive: ['Ya es tu casa', 'Tu departamento ya está en la app.'],

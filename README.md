@@ -16,12 +16,15 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/constancia#…` | Quien recibe su liga | Sube su constancia de situación fiscal. La liga sirve una vez y vence en 30 días |
 | `/app` | Residente y administrador | Elevador, códigos y visitas, gimnasio, rooftop y contrato de su departamento. El administrador ve uno de muestra |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
-| `/admin` | Administrador | Solicitudes, residentes, elevadores, brochures y los 12 anuncios, con texto, liga y descarga |
+| `/admin` | Administrador | Solicitudes, residentes, elevadores, ubicación, constructores, brochures y los 12 anuncios, con texto, liga y descarga |
 | `/molde` | Administrador | El modelo 3D con planos, rayos X, cortes, capas y cuartos de máquinas |
 
 - El candado está en el servidor (`servidor/index.js`), no en la página: sin permiso, el archivo no se entrega.
 - Quién es administrador se guarda en KV (`rol:<correo>` = `dueno`), nunca en este repositorio.
 - Las solicitudes viven en D1 (`migraciones/`) y se borran solas a los 24 meses.
+- La primera ubicación es Valle Oriente, San Pedro Garza García. En lo público se dice solo la zona: el lote, sus fotos aéreas y los constructores están en KV
+  (`proyecto`, `imagen:<nombre>`) y se ven en `/admin#ubicacion` y `/admin#constructores`. La corrida y el contrato de la ubicación anterior quedaron en `inversion-torreon` y `fideicomiso-torreon`.
+- Las fotos `real-…` se hicieron en Blender con la misma geometría del molde (luz física y materiales); las demás salen de `herramientas/estudio.mjs`.
 - Los textos de venta están en `publico/contenido.js`; los de los anuncios, en `publico/anuncios/textos.js`.
 - Rehacer renders: `node herramientas/estudio.mjs`. Rehacer el video del inicio: `node herramientas/giro.mjs`. Rehacer anuncios y brochure: `npm run anuncios`.
 

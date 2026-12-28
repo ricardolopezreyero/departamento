@@ -39,7 +39,7 @@ async function codigos(env, k) {
 }
 
 // ── Suscripción ──────────────────────────────────────────────────────────────
-const RENTA = 43000;                                                             // la de la página, por si la corrida todavía no está guardada
+const RENTA = 55000;                                                             // la de la página, por si la corrida todavía no está guardada
 const rentaDeHoy = async (env) => (await env.ACCESO.get('inversion', 'json'))?.renta || RENTA;
 const abreContrato = async (env, k, inicio, renta) => env.DB.prepare('INSERT INTO contratos (depto, inicio, renta) VALUES (?,?,?) ON CONFLICT DO NOTHING').bind(k, inicio, renta ?? await rentaDeHoy(env)).run();
 const leeContrato = (env, k) => env.DB.prepare('SELECT inicio, renta, hasta, aviso FROM contratos WHERE depto = ?').bind(k).first();

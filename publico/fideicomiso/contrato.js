@@ -224,7 +224,8 @@ export function contrato(d, hoy) {
 
 // ── Lo que tienen que confirmar los que firman. Va aparte: no es parte del contrato ─
 export const REVISAR = [
-  ['Notaría', 'Estado civil, poderes y titularidad del terreno. El impuesto de adquisición era de 2.5 % en la ley de Torreón que está publicada (2021): confirmar la tasa vigente y desde cuándo se causa en un fideicomiso.'],
+  ['Notaría', 'Estado civil, poderes y titularidad del terreno. El terreno está en Nuevo León: confirmar que la notaría escogida puede escriturarlo e inscribirlo allá, la tasa vigente del impuesto de adquisición y desde cuándo se causa en un fideicomiso.'],
+  ['Abogado de Nuevo León', 'Que el contrato mes a mes conviva con la reforma del 26 de septiembre de 2025 al Código Civil del estado: para vivienda marca seis meses, prorrogables, un mes de depósito como máximo y un tope al aumento anual. Hay otra reforma aprobada en febrero de 2026: confirmar cuál texto está vigente, si la renta con muebles y servicios cae ahí y si quien vive puede irse antes.'],
   ['Banco fiduciario', 'Sus honorarios, sus cláusulas obligatorias si acepta la liquidación en mensualidades y la firma electrónica de instrucciones, y si puede registrar una cesión en 10 días hábiles.'],
   ['Fiscalista', 'Si la renta con servicios se trata como actividad empresarial, cuándo se considera vendido el terreno al aportarlo, cómo se pide la devolución del IVA de la obra y cuánto tarda, y si lo que gana la serie preferente se trata como reparto o como interés. También si conviene la deducción inmediata del Plan México para construcciones: con nuestras cuentas, no. Y cómo paga impuestos quien vende sus dos partes en un solo pago.'],
   ['Abogado financiero', 'Que la invitación a inversionistas siga siendo privada: menos de 100 personas, sin publicidad del rendimiento. Las dos series y su orden de cobro. Que quien sale pueda cobrar su Parte del Flujo y conservar la del Activo.'],

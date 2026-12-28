@@ -6,6 +6,7 @@ import { menu } from '/menu.js';
 import { ANUNCIOS } from '/anuncios/textos.js';
 import { ESTADOS, HORAS, LUGAR } from '/etapas.js';
 import { comercial } from '/admin-comercial.js';
+import { documento } from '/admin-proyecto.js';
 const V = document.querySelector('#vista');
 let datos, filtro = null;
 const fecha = (f) => new Date(f).toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -68,6 +69,8 @@ const VER = {
     V.querySelectorAll('[data-retira]').forEach((b) => { b.onclick = async () => { if (!confirm('Se retira la oferta. Quien la tenía regresa a la fila con su mismo lugar. ¿La retiramos?')) return; try { await pide('admin/vacante', { id: b.dataset.retira }); await refresca(); } catch (x) { alert(x.message); } }; });
   },
   comercial: () => comercial(V, () => location.hash === '#comercial'),
+  ubicacion: () => documento(V, 'ubicacion', 'Ubicación', () => location.hash === '#ubicacion'),
+  constructores: () => documento(V, 'constructores', 'Constructores', () => location.hash === '#constructores'),
   async residentes() {
     V.innerHTML = '<h1>Residentes</h1>'; const r = await pide('admin/residentes'); if (location.hash !== '#residentes') return;
     V.innerHTML = `<h1>Residentes</h1><p class="bajo">Quien agregues aquí entra con Google a la app de su departamento. Quien no está, solo ve cómo va a ser. <a href="/app">Abrir la app de muestra</a></p>
@@ -100,7 +103,7 @@ const VER = {
   },
   anuncios() {
     const una = (a) => `<article class="anuncio"><img src="/anuncios/${a.id}-4x5.jpg" width="1080" height="1350" alt="${esc(a.nombre)}" loading="lazy"><h3>${esc(a.nombre)}</h3><dl>${[['Texto', a.texto], ['Título', a.titulo], ['Descripción', a.descripcion], ['Botón', a.boton], ['Liga', `https://departamento.capitaltorreon.com/?utm_source=facebook&utm_medium=anuncio&utm_campaign=pre-registro&utm_content=${a.id}`]].map(([n, t]) => `<div><dt>${n}</dt><dd>${esc(t)}</dd>${n === 'Botón' ? '' : `<button class="copia" type="button" data-copia="${esc(t)}">Copiar</button>`}</div>`).join('')}</dl><div class="baja"><a class="boton" href="/anuncios/${a.id}-4x5.jpg" download>Publicación</a><a class="boton quieto" href="/anuncios/${a.id}-9x16.jpg" download>Historia</a></div></article>`;
-    V.innerHTML = `<h1>Anuncios</h1><p class="bajo">Cada uno en dos tamaños: publicación (4:5) e historia (9:16). La liga dice de qué anuncio llegó cada solicitud.</p><h2>Próximamente en tu ciudad</h2><div class="anuncios">${ANUNCIOS.filter((a) => a.grupo === 'pronto').map(una).join('')}</div><h2>Los 9 anuncios</h2><div class="anuncios">${ANUNCIOS.filter((a) => a.grupo !== 'pronto').map(una).join('')}</div>`;
+    V.innerHTML = `<h1>Anuncios</h1><p class="bajo">Cada uno en dos tamaños: publicación (4:5) e historia (9:16). La liga dice de qué anuncio llegó cada solicitud.</p><h2>Próximamente en San Pedro</h2><div class="anuncios">${ANUNCIOS.filter((a) => a.grupo === 'pronto').map(una).join('')}</div><h2>Los 9 anuncios</h2><div class="anuncios">${ANUNCIOS.filter((a) => a.grupo !== 'pronto').map(una).join('')}</div>`;
   },
 };
 const tarjeta = (e) => { const a = e.target.closest('article.fila'); return a && [a, datos.solicitudes.find((x) => x.id === a.dataset.id)]; };
@@ -128,5 +131,5 @@ V.addEventListener('click', async (e) => {
 });
 try {
   datos = await pide('admin/solicitudes');
-  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['lista', 'Lista de espera', 'lista'], ['comercial', 'Comercialización', 'camino'], ['residentes', 'Residentes', 'llave'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
+  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['lista', 'Lista de espera', 'lista'], ['comercial', 'Comercialización', 'camino'], ['ubicacion', 'Ubicación', 'lugar'], ['constructores', 'Constructores', 'casco'], ['residentes', 'Residentes', 'llave'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
 } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); else V.innerHTML = `<h1>No pudimos abrir el tablero</h1><p class="bajo">${esc(e.message)}</p>`; }

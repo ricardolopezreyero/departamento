@@ -14,7 +14,7 @@ const gente = [0, 0, 0, 0, 0, 2, 5, 7, 6, 3, 2, 1, 1, 2, 1, 2, 4, 6, 9, 10, 7, 4
 const API = (r, conViaje) => ({
   mia: { yo, solicitud: null }, 'cabina/estado': { viaje: null, fuera: false, bloqueado: 0 }, 'cabina/codigo': { ok: true, tipo: 'entrega', segundos: 20, otro: 0 },
   'app/mia': { yo, depto: '6A', demo: false, real: true, lugares: { casa: 'P6', auto: 'E4' }, carro: 1, hoy: { dia: HOY, hora: 5 }, aforo: 12, grados: { min: 26, max: 32, base: 29 }, turno: { abre: 10, horas: 18 }, proximo: turno('2027-09-18', ''), ultima: { nombre: 'La cena', tipo: 'entrega', cuando: '2027-09-14T02:40:00Z' }, fuera: [], viaje: null },
-  'app/contrato': { hoy: HOY, contrato: { inicio: '2027-05-01', renta: 43000, hasta: '2028-02-01', aviso: null, siguiente: '2027-10-01' } },
+  'app/contrato': { hoy: HOY, contrato: { inicio: '2027-05-01', renta: 55000, hasta: '2028-02-01', aviso: null, siguiente: '2027-10-01' } },
   'app/elevador': { viaje: conViaje ? viaje : null, rooftop: false },
   'app/codigos': { casa: { id: 'c', tipo: 'casa', nombre: 'Tu código', codigo: '7304' }, otros: [{ id: '1', tipo: 'visita', nombre: 'Mamá', codigo: '4186', desde: '2027-09-15T06:00:00Z', hasta: '2027-09-16T06:00:00Z' }, { id: '2', tipo: 'entrega', nombre: 'El súper', codigo: '9052', desde: '2027-09-15T00:10:00Z', hasta: '2027-09-15T01:10:00Z' }] },
   'app/visitas': { visitas: [['La cena', 'entrega', '14T02:40'], ['Papá', 'visita', '13T00:15'], ['Limpieza', 'visita', '10T15:02']].map(([nombre, tipo, c], i) => ({ id: i, nombre, tipo, cuando: `2027-09-${c}:00Z` })) },

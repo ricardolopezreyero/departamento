@@ -106,6 +106,12 @@ async function api(req, env, url) {
   if (!yo.admin) return mal('Tu cuenta no tiene acceso.', 403);
   if (ruta.startsWith('cabina/')) return residente.cabina(ruta.slice(7), post, req, env, url);
   const r = ruta.startsWith('admin/') && (await residente.admin(ruta.slice(6), post, req, env) || await fideicomiso.admin(ruta.slice(6), post, req, env) || await invitaciones.admin(ruta.slice(6), post, req, env) || await seleccion.admin(ruta.slice(6), post, req, env, url, yo)); if (r) return r;
+  // El lote, los constructores y sus fotos: en KV, nunca en el repositorio ni en la página pública
+  if (ruta === 'admin/proyecto' && !post) return json({ proyecto: await env.ACCESO.get('proyecto', 'json') });
+  if (ruta.startsWith('admin/imagen/') && !post) {
+    const n = ruta.slice(13), f = /^[a-z0-9-]{1,40}$/.test(n) && await env.ACCESO.get('imagen:' + n, 'arrayBuffer'); if (!f) return mal('No existe.', 404);
+    return new Response(f, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
+  }
   if (ruta === 'admin/inversion' && post) {
     let datos; try { datos = limpia(await req.json()); } catch { return mal('Hay un número vacío o fuera de rango. Revísalo y guarda otra vez.'); }
     await env.ACCESO.put('inversion', JSON.stringify(datos)); return json({ ok: true, datos });
