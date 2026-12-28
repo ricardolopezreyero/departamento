@@ -11,7 +11,7 @@ const B = {
   p: (b) => `<p class="lee">${T(b.t)}</p>`,
   lista: (b) => lista(b.l),
   dos: (b) => `<div class="dos">${b.l.map(([t, l]) => `<div><h3>${T(t)}</h3>${lista(l)}</div>`).join('')}</div>`,
-  tabla: (b) => `<div class="tabla ancha"><table><thead><tr>${b.cab.map((x) => `<th scope="col">${T(x)}</th>`).join('')}</tr></thead><tbody>${b.l.map(([a, ...r]) => `<tr><th scope="row">${T(a)}</th>${r.map((x) => `<td>${T(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+  tabla: (b) => `<div class="tabla ancha"><table><thead><tr>${b.cab.map((x) => `<th scope="col">${T(x)}</th>`).join('')}</tr></thead><tbody>${b.l.map(([a, ...r]) => `<tr><th scope="row">${T(a)}</th>${r.map((x, i) => `<td data-t="${b.cab[i + 1].replace(/"/g, '&quot;')}">${T(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
   pasos: (b) => `<ol class="camino">${b.l.map(([t, p, q], i) => `<li><b>${i + 1}</b><div><h3>${T(t)}</h3><p>${T(p)}</p></div><span>${T(q)}</span></li>`).join('')}</ol>`,
   fotos: (b) => `<div class="fotos dos-f">${b.l.map(([f, n]) => `<button type="button" data-foto="/api/admin/imagen/${encodeURIComponent(f)}" data-nombre="${esc(n)}"><img src="/api/admin/imagen/${encodeURIComponent(f)}" alt="${esc(n)}">${T(n)}</button>`).join('')}</div>`,
   lugares: (b) => `<ol class="lugares">${b.l.map((c, i) => `<li><b class="num">${c.reserva ? 'R' : i + 1}</b><div><h3>${T(c.nombre)}</h3><p class="lema">${T(c.lema)}</p>${c.porque.map((x) => `<p>${T(x)}</p>`).join('')}<p><strong>Lo que nos frena.</strong> ${T(c.contra)}</p><p class="contacto">${T(c.contacto)}</p></div></li>`).join('')}</ol>`,
