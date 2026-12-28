@@ -1,0 +1,43 @@
+/* Departamento Ideal · /3d, el edificio en 3D para todos. Los colores y botones salen de sitio.css */
+html, body { height: 100%; overflow: hidden; } body { position: fixed; inset: 0; }
+#lienzo { position: absolute; inset: 0; background: linear-gradient(var(--cielo-3, #12131a), var(--cielo-1, #0b0c10)); overflow: hidden; }
+#lienzo canvas { display: block; position: absolute; inset: 0; touch-action: none; cursor: grab; } #lienzo canvas:active { cursor: grabbing; }
+#corte { position: absolute; inset: 0; background: var(--fondo); opacity: 0; pointer-events: none; transition: opacity .2s; } #corte.on { opacity: 1; }
+
+.arriba { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; padding: max(14px, env(safe-area-inset-top)) clamp(16px, 3vw, 40px) 40px; background: linear-gradient(#0b0c10cc, #0b0c1000); pointer-events: none; }
+.arriba > * { pointer-events: auto; } .arriba .marca { min-height: 46px; } .arriba .boton { min-height: 46px; padding: 9px 20px; font-size: 16px; }
+
+.abajo { position: absolute; inset: auto 0 0; z-index: 5; padding: 70px 0 max(14px, env(safe-area-inset-bottom)); background: linear-gradient(#0b0c1000, #0b0c10e0 58%); pointer-events: none; visibility: hidden; } .vivo .abajo { visibility: visible; animation: sube .6s .1s both; } .abajo > * { pointer-events: auto; }
+@keyframes sube { from { translate: 0 24px; opacity: 0; } }
+.mandos { display: flex; align-items: center; gap: 10px; padding: 0 clamp(16px, 3vw, 40px) 14px; pointer-events: none; } .mandos > * { pointer-events: auto; }
+#titulo { font: 600 clamp(22px, 2.2vw, 32px)/1.1 var(--titulo); letter-spacing: -.02em; margin-right: auto; text-shadow: 0 1px 14px #0b0c10; }
+.mandos button { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 11px; background: #0b0c10c9; box-shadow: inset 0 0 0 1.5px #4b5160; color: var(--texto); font: 600 16px/1.2 Inter, sans-serif; cursor: pointer; white-space: nowrap; }
+.mandos button:hover { box-shadow: inset 0 0 0 1.5px #aab1bc; } .mandos button[aria-pressed=true] { background: var(--texto); color: #0b0c10; box-shadow: none; }
+.horas { display: flex; border-radius: 11px; background: #0b0c10c9; box-shadow: inset 0 0 0 1.5px #4b5160; } .horas button, .horas button:hover { background: none; box-shadow: none; }
+
+.escenas { display: flex; gap: 10px; overflow-x: auto; padding: 4px clamp(16px, 3vw, 40px) 8px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 16px; } .escenas::-webkit-scrollbar { display: none; }
+.escenas { align-items: flex-start; } .escenas button { flex: 1 0 132px; max-width: 176px; padding: 0; border: 0; background: none; color: var(--texto); text-align: left; font: 500 16px/1.25 Inter, sans-serif; cursor: pointer; scroll-snap-align: start; }
+.escenas img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 9px; margin-bottom: 7px; opacity: .78; transition: opacity .2s; } .escenas button:hover img { opacity: 1; }
+.escenas button[aria-current=true] img { opacity: 1; outline: 3px solid var(--naranja); outline-offset: -3px; } .escenas button[aria-current=true] { font-weight: 700; }
+
+#etiquetas { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .etq { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
+.etq.cuarto { font: 600 13px/1.3 Inter, sans-serif; background: #0b0c10d9; padding: 3px 9px; border-radius: 6px; }
+.etq.unidad { font: 600 17px/1 var(--titulo); text-shadow: 0 0 6px #0b0c10, 0 0 2px #0b0c10; } .etq.rumbo { display: none; } body.mirada #etiquetas { display: none; }
+#ficha { position: absolute; z-index: 4; right: clamp(16px, 3vw, 40px); top: 92px; width: 300px; background: #0b0c10ee; border-radius: 14px; padding: 20px; box-shadow: 0 18px 50px #0006; }
+#ficha .sobre { display: none; } #ficha h3 { font-size: 22px; } #ficha .cuarto { font-weight: 600; margin-top: 10px; } #ficha .med { color: var(--suave); } #ficha .med b { color: var(--texto); font-weight: 600; } #ficha .nota { color: var(--suave); font-size: 16px; line-height: 1.45; margin-top: 8px; }
+#ficha button { margin-top: 16px; width: 100%; min-height: 46px; border: 0; border-radius: 11px; background: var(--texto); color: #0b0c10; font: 700 16px/1.2 Inter, sans-serif; cursor: pointer; }
+
+/* Mientras carga, el edificio se apila piso por piso. Solo mueve transform y opacity: sigue vivo aunque el navegador esté ocupado armando el modelo */
+#cargando { position: absolute; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 34px; text-align: center; background: var(--fondo); transition: opacity .7s; padding: 24px; } .listo #cargando { opacity: 0; pointer-events: none; }
+#cargando b { display: block; font: 600 clamp(26px, 3vw, 38px)/1.1 var(--titulo); letter-spacing: -.02em; } #cargando span { display: block; margin-top: 10px; color: var(--suave); }
+.torre { display: flex; flex-direction: column-reverse; gap: 4px; } .torre i { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 92px; height: 11px; padding: 2px 5px; border-radius: 2px; background: #7a4a30; animation: piso 4.2s calc(var(--i) * .16s) infinite both; } .torre i b, .torre i s { background: #ffc878; border-radius: 1px; }
+@keyframes piso { 0% { transform: translateY(-70px); opacity: 0; } 11% { transform: none; opacity: 1; } 84% { transform: none; opacity: 1; } 92%, 100% { transform: none; opacity: 0; } }
+.falla3d { max-width: 28em; } .falla3d .boton { margin-top: 24px; }
+
+@media (max-width: 760px) {
+  .marca span { display: none; } .marca img { width: 30px; height: 30px; }
+  .mandos { flex-wrap: wrap; } #titulo { flex: 1; } #separa { order: 1; } .horas { order: 2; flex: 1 0 100%; } .horas button { flex: 1; } #gafas { order: 3; }
+  .escenas button { flex-basis: 124px; } #ficha { left: 16px; right: 16px; width: auto; top: 76px; padding: 16px; }
+}
+@media (max-height: 560px) { .escenas img { display: none; } .escenas button { flex: 0 0 auto; min-height: 44px; padding: 0 6px; } .abajo { padding-top: 30px; } }
+@media (prefers-reduced-motion: reduce) { .torre i, .vivo .abajo { animation: none; } }

@@ -8,6 +8,7 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | Página | Quién entra | Qué hay |
 |---|---|---|
 | `/` | Todos | La página de venta y el pre registro |
+| `/3d` | Todos | El edificio en 3D: se arma, se gira, se separan sus pisos y se entra a los lugares que se le enseñan a quien quiere vivir aquí |
 | `/invitacion` | Quien recibe la liga de un brochure | Los números que le tocan, y contesta si le interesa |
 | `/ingreso` | Quien entra con Google | Su solicitud, brochure, fotos y amenidades. Lo demás se ve cerrado |
 | `/inversionista` | Inversionista invitado y administrador | La propuesta, los 240 meses y las cuentas. El administrador también mueve los números y da acceso |
@@ -16,13 +17,13 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/app` | Residente y administrador | Elevador, códigos y visitas, gimnasio, rooftop y contrato de su departamento. El administrador ve uno de muestra |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
 | `/admin` | Administrador | Solicitudes, residentes, elevadores, brochures y los 12 anuncios, con texto, liga y descarga |
-| `/molde` | Administrador | El modelo 3D completo |
+| `/molde` | Administrador | El modelo 3D con planos, rayos X, cortes, capas y cuartos de máquinas |
 
 - El candado está en el servidor (`servidor/index.js`), no en la página: sin permiso, el archivo no se entrega.
 - Quién es administrador se guarda en KV (`rol:<correo>` = `dueno`), nunca en este repositorio.
 - Las solicitudes viven en D1 (`migraciones/`) y se borran solas a los 24 meses.
 - Los textos de venta están en `publico/contenido.js`; los de los anuncios, en `publico/anuncios/textos.js`.
-- Rehacer renders: `node herramientas/estudio.mjs`. Rehacer anuncios y brochure: `npm run anuncios`.
+- Rehacer renders: `node herramientas/estudio.mjs`. Rehacer el video del inicio: `node herramientas/giro.mjs`. Rehacer anuncios y brochure: `npm run anuncios`.
 
 ## Qué se puede hacer en la página
 

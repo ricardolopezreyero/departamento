@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El edificio en 3D · Departamento Ideal</title>
+<meta name="description" content="Gira el edificio, entra a tu departamento y sube al rooftop. Todo en 3D y desde tu navegador.">
+<link rel="canonical" href="https://departamento.capitaltorreon.com/3d">
+<meta property="og:type" content="website"><meta property="og:url" content="https://departamento.capitaltorreon.com/3d">
+<meta property="og:title" content="Entra al edificio en 3D"><meta property="og:description" content="Gíralo, entra a tu departamento y sube al rooftop.">
+<meta property="og:image" content="https://departamento.capitaltorreon.com/fotos/og.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0c10"><link rel="icon" href="/torre.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/sitio.css"><link rel="stylesheet" href="/tresde.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/vendor/three.module.js",
+  "three/addons/controls/OrbitControls.js": "/vendor/OrbitControls.js",
+  "three/addons/utils/BufferGeometryUtils.js": "/vendor/BufferGeometryUtils.js",
+  "three/addons/environments/RoomEnvironment.js": "/vendor/RoomEnvironment.js"
+} }
+</script>
+</head>
+<body data-modo="publico">
+<main id="lienzo" aria-label="Modelo 3D del edificio">
+  <div id="etiquetas"></div>
+  <div id="ficha" hidden></div>
+  <div id="corte" aria-hidden="true"></div>
+</main>
+
+<header class="arriba">
+  <a class="marca" href="/"><img src="/torre.svg" alt=""><span>Departamento Ideal</span></a>
+  <a class="boton" href="/#pre-registro">Hacer mi pre registro</a>
+</header>
+
+<div class="abajo">
+  <div class="mandos">
+    <p id="titulo" role="status"></p>
+    <div class="horas" role="group" aria-label="Hora del día"><button type="button" data-hora="10.5">Día</button><button type="button" data-hora="18.6">Atardecer</button><button type="button" data-hora="20.4">Noche</button></div>
+    <button type="button" id="separa" aria-pressed="false">Separar pisos</button>
+    <button type="button" id="gafas" hidden>Entrar con gafas</button>
+  </div>
+  <nav class="escenas" id="escenas" aria-label="Lugares del edificio"></nav>
+</div>
+
+<div id="cargando" role="status">
+  <div class="torre" aria-hidden="true"></div>
+  <p><b>Armando el edificio</b><span>La primera vez tarda unos segundos.</span></p>
+</div>
+<noscript><p style="padding:120px 24px">El 3D necesita JavaScript. <a href="/">Volver al inicio</a></p></noscript>
+<script type="module" src="/tresde.js"></script>
+</body>
+</html>

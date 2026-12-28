@@ -20,7 +20,7 @@ createServer(async (req, res) => {
     await writeFile(join(SALIDA, nombre), Buffer.concat(partes)); res.end('ok'); return;
   }
   const base = ruta.startsWith('/herramientas/') ? RAIZ : join(RAIZ, 'publico');
-  const archivo = join(base, ruta === '/' ? 'index.html' : extname(ruta) ? ruta : ruta + '.html');
+  const archivo = join(base, ruta === '/' ? 'inicio.html' : extname(ruta) ? ruta : ruta === '/3d' ? 'tresde.html' : ruta + '.html');
   try { const d = await readFile(archivo); res.writeHead(200, { 'content-type': TIPO[extname(archivo)] || 'application/octet-stream', 'cache-control': 'no-store' }).end(d); }
   catch { res.writeHead(404).end('no existe'); }
 }).listen(8790, '127.0.0.1', () => console.log('Estudio en http://127.0.0.1:8790/molde'));

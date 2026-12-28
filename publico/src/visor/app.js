@@ -24,6 +24,9 @@ import { crearCielo, TONOS } from '../motor/cielo.js';
 const $ = (s, r = document) => r.querySelector(s);
 const P = E.planta;
 const lienzo = $('#lienzo');
+// /3d es la versión para todos: el mismo modelo, sin panel, sin planos y sin cuartos de máquinas (ver publico/tresde.js)
+const PUBLICO = document.body.dataset.modo === 'publico';
+const al = (s, ev, fn) => $(s)?.addEventListener(ev, fn);
 
 // ── Estado ───────────────────────────────────────────────────────────────────
 const estado = {
@@ -143,6 +146,7 @@ function ponerRelleno() {
 let sucio = true, sombras = true;
 const pedir = (conSombra = false) => { sucio = true; if (conSombra) sombras = true; };
 
+let arma = null;                                             // el edificio se arma piso por piso: cada uno cae sobre el anterior
 function yNivel(n) { return n.y0 + (n.indice - iLobby) * estado.separar; }
 
 // Los frentes de los muebles se dibujan dos veces, cerrados y abiertos; la luz interior solo existe con el mueble abierto
@@ -156,6 +160,7 @@ function visibles() {
     const g = n.grupo;
     g.visible = estado.gafas ? n.id === estado.gafas : !act || (n.indice <= act.indice && (!estado.solo || n.indice === act.indice));
     g.position.y = yNivel(n);
+    if (arma && n.indice >= iLobby) { const k = Math.min(1, Math.max(0, (arma.t - (n.indice - iLobby) * arma.paso) / arma.cae)); if (!k) g.visible = false; g.position.y += (1 - k) ** 3 * arma.alto; }
     for (const o of g.children) {
       const capa = o.userData.capa, k = capa === 'equipos' ? 'muebles' : capa;         // los equipos se apagan con los muebles
       if (o.userData.tapa) { o.visible = hayCorte && !estado.rayos; continue; }
@@ -177,7 +182,8 @@ function aplicar() {
   // x y z cortan lo de más allá; con `inv` cortan lo de más acá (lo usan las vistas de guardado, para ver un mueble de frente)
   planos[1].normal.x = c.x.on && c.x.inv ? 1 : -1; planos[1].constant = c.x.on ? (c.x.inv ? -c.x.v : c.x.v) : LEJOS;
   planos[2].normal.z = c.z.on && c.z.inv ? 1 : -1; planos[2].constant = c.z.on ? (c.z.inv ? -c.z.v : c.z.v) : LEJOS;
-  terreno.visible = !(estado.rayos || estado.separar > 0 || (act && act.y0 < 0));
+  terreno.visible = !(estado.rayos || (estado.separar > 0 && !PUBLICO) || (act && act.y0 < 0));
+  if (PUBLICO) estado.capas.etiquetas = !!act;
   for (const o of entorno.children) o.visible = estado.capas.entorno && (o.userData.capa !== 'vegetacion' || estado.capas.vegetacion);
   marca.visible = false;
   ponerRelleno();
@@ -283,16 +289,22 @@ function volar(pos, obj, ms = 900) {
 }
 const ARRIBA = new THREE.Vector3(0, 1, 0);
 const cimaY = () => yNivel(niveles.at(-1)) + 1.4;
-const cajaEdificio = (sotanos = estado.separar > 0) => new THREE.Box3(new THREE.Vector3(-P.cx, sotanos ? yNivel(niveles[0]) : E.terreno, -P.cy), new THREE.Vector3(P.cx, cimaY(), P.cy));
+const cajaEdificio = (sotanos = estado.separar > 0 && !PUBLICO) => new THREE.Box3(new THREE.Vector3(-P.cx, sotanos ? yNivel(niveles[0]) : E.terreno, -P.cy), new THREE.Vector3(P.cx, cimaY(), P.cy));
 const cajaNivel = (n, r = [0, 0, P.ancho, P.largo]) => { const y = yNivel(n);
   return new THREE.Box3(new THREE.Vector3(r[0] - P.cx, y, r[1] - P.cy), new THREE.Vector3(r[2] - P.cx, y + Math.min(n.h, 3), r[3] - P.cy)); };
 
 // Coloca la cámara en la dirección `dir` a la distancia justa para que la caja quepa en pantalla.
+// En /3d los controles tapan una franja arriba y otra abajo (en pixeles): el modelo se centra en lo que queda libre
+const franja = { arriba: 0, abajo: 0 };
+function centrarLibre() {
+  const w = lienzo.clientWidth, h = lienzo.clientHeight, corre = Math.round((franja.abajo - franja.arriba) / 2);
+  if (corre) camara.setViewOffset(w, h, 0, corre, w, h);
+}
 function encuadrar(dir, caja, margen = 1.07, ms) {
   const obj = caja.getCenter(new THREE.Vector3());
   const f = new THREE.Vector3(...dir).normalize().negate();
   const der = new THREE.Vector3().crossVectors(f, ARRIBA).normalize(), arr = new THREE.Vector3().crossVectors(der, f);
-  const tv = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)), th = tv * camara.aspect;
+  const h = lienzo.clientHeight, lleno = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)), th = lleno * camara.aspect, tv = lleno * (h - franja.arriba - franja.abajo) / h;
   let d = 0; const c = new THREE.Vector3();
   for (let i = 0; i < 8; i++) {
     c.set(i & 1 ? caja.max.x : caja.min.x, i & 2 ? caja.max.y : caja.min.y, i & 4 ? caja.max.z : caja.min.z).sub(obj);
@@ -599,10 +611,10 @@ function armarEtiquetas() {
       const y = yNivel(act) + 0.1;
       for (const c of cuartosDe(act)) {
         const [x1, y1, x2, y2] = c.r;
-        if ((x2 - x1) * (y2 - y1) < 1.6) continue;
+        if ((x2 - x1) * (y2 - y1) < 1.6 || (PUBLICO && act.tipo === 'depto' && c.unidad !== 'A')) continue;       // para todos, solo el departamento A: los otros tres son su espejo
         etiqueta(c.nombre, 'cuarto', new THREE.Vector3((x1 + x2) / 2 - P.cx, y, (y1 + y2) / 2 - P.cy), { tam: Math.max(x2 - x1, y2 - y1) });
       }
-      if (act.tipo === 'depto' || act.tipo === 'rooftop') for (const [u, x, z] of [['A', -4.2, -13.6], ['B', 4.2, -13.6], ['C', -4.2, 13.6], ['D', 4.2, 13.6]])
+      if (!PUBLICO && (act.tipo === 'depto' || act.tipo === 'rooftop')) for (const [u, x, z] of [['A', -4.2, -13.6], ['B', 4.2, -13.6], ['C', -4.2, 13.6], ['D', 4.2, 13.6]])
         etiqueta((act.tipo === 'depto' ? 'Depto ' : 'Terraza ') + u, 'unidad', new THREE.Vector3(x, y, z), {});
     } else {
       const bajoTierra = estado.separar > 0 || estado.cortes.x.on || estado.cortes.z.on;
@@ -863,7 +875,7 @@ async function descargarPlano(zona, boton) {
 
 // ── Panel ────────────────────────────────────────────────────────────────────
 const lista = $('#niveles');
-for (const n of [...niveles].reverse()) {
+if (lista) for (const n of [...niveles].reverse()) {
   if (!n.etiqueta) continue;
   const b = document.createElement('button');
   b.dataset.nivel = n.id; b.className = 'fila ' + n.tipo;
@@ -882,27 +894,29 @@ document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click
 }));
 document.querySelectorAll('[data-maquina]').forEach(b => b.addEventListener('click', () => { salirMirada(); salirGuardado(); verMaquinas(b.dataset.maquina); }));
 document.querySelectorAll('[data-capa]').forEach(c => c.addEventListener('change', () => { estado.capas[c.dataset.capa] = c.checked; aplicar(); }));
-$('#abrir-muebles').addEventListener('change', e => { estado.abrir = e.target.checked; if (estado.abrir && !estado.nivel) return VISTAS.guardado(); aplicar(); });
-$('#luz-mueble').addEventListener('change', e => { estado.luzMueble = e.target.checked; aplicar(); });
+al('#abrir-muebles', 'change', e => { estado.abrir = e.target.checked; if (estado.abrir && !estado.nivel) return VISTAS.guardado(); aplicar(); });
+al('#luz-mueble', 'change', e => { estado.luzMueble = e.target.checked; aplicar(); });
 document.querySelectorAll('[data-corte]').forEach(c => {
   const k = c.dataset.corte, r = $(`[data-corte-v="${k}"]`);
   c.addEventListener('change', () => { estado.cortes[k].on = c.checked; estado.cortes[k].inv = false; aplicar(); });
   r.addEventListener('input', () => { estado.cortes[k].v = +r.value; estado.cortes[k].on = true; estado.cortes[k].inv = false; aplicar(); });
 });
-$('#solo').addEventListener('change', e => { estado.solo = e.target.checked; aplicar(); });
-$('#separar').addEventListener('input', e => { estado.separar = +e.target.value; aplicar(); });
-$('#separar').addEventListener('change', () => { if (!estado.nivel) { const d = camara.position.clone().sub(control.target).normalize(); if (estado.separar > 0) d.y = Math.max(d.y, 0.42); encuadrar(d.toArray(), cajaEdificio()); } });
-$('#hora').addEventListener('input', e => { estado.hora = +e.target.value; ponerSol(); pintarPanel(); });
+al('#solo', 'change', e => { estado.solo = e.target.checked; aplicar(); });
+al('#separar', 'input', e => { estado.separar = +e.target.value; aplicar(); });
+al('#separar', 'change', () => { if (!estado.nivel) { const d = camara.position.clone().sub(control.target).normalize(); if (estado.separar > 0) d.y = Math.max(d.y, 0.42); encuadrar(d.toArray(), cajaEdificio()); } });
+al('#hora', 'input', e => { estado.hora = +e.target.value; ponerSol(); pintarPanel(); });
 // Momentos del día: la hora cambia suave, para ver cómo se van encendiendo las luces
 let reloj = null;
 document.querySelectorAll('[data-hora]').forEach(b => b.addEventListener('click', () => { reloj = { h0: estado.hora, h1: +b.dataset.hora, t0: performance.now(), ms: 1600 }; pedir(); }));
-$('#abrir').addEventListener('click', () => document.body.classList.toggle('panel-abierto'));
+al('#abrir', 'click', () => document.body.classList.toggle('panel-abierto'));
 // En teléfono el panel es un cajón: se cierra al elegir vista o nivel, o al tocar el modelo
 const cerrarCajon = () => document.body.classList.remove('panel-abierto');
 renderer.domElement.addEventListener('pointerdown', cerrarCajon);
 document.querySelectorAll('[data-vista], [data-maquina], #niveles .fila').forEach(b => b.addEventListener('click', cerrarCajon));
 
 function pintarPanel() {
+  document.querySelectorAll('[data-hora]').forEach(b => { const si = Math.abs(+b.dataset.hora - estado.hora) < 0.3; b.classList.toggle('activo', si); b.setAttribute('aria-pressed', si); });
+  if (!lista) return;
   lista.querySelectorAll('.fila').forEach(b => {
     const n = porId[b.dataset.nivel], act = estado.nivel ? porId[estado.nivel] : null;
     b.classList.toggle('activo', estado.nivel === n.id);
@@ -920,16 +934,15 @@ function pintarPanel() {
   const hh = Math.floor(estado.hora), mm = Math.round((estado.hora - hh) * 60);
   $('#hora-t').textContent = (hh % 24) + ':' + String(mm).padStart(2, '0');
   $('#hora').value = estado.hora;
-  document.querySelectorAll('[data-hora]').forEach(b => b.classList.toggle('activo', Math.abs(+b.dataset.hora - estado.hora) < 0.3));
 }
-$('[data-corte-v="alto"]').min = FONDO - 0.5; $('[data-corte-v="alto"]').max = ALTO + 1;
+if (lista) { $('[data-corte-v="alto"]').min = FONDO - 0.5; $('[data-corte-v="alto"]').max = ALTO + 1; }
 
 // ── Ciclo ────────────────────────────────────────────────────────────────────
 function medir() {
   const w = lienzo.clientWidth, h = lienzo.clientHeight;
   renderer.setSize(w, h, false);
   renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px';
-  camara.aspect = w / h; if (miradaEn) lenteMirada(); camara.updateProjectionMatrix();
+  camara.aspect = w / h; if (miradaEn) lenteMirada(); centrarLibre(); camara.updateProjectionMatrix();
   pedir();
 }
 new ResizeObserver(medir).observe(lienzo);
@@ -949,6 +962,15 @@ hayGafas().then((si) => {
 });
 let gafasEn = null;
 
+// Arma el edificio desde la banqueta. Regresa una promesa que se cumple cuando cae el último piso
+function armar({ paso = 0.2, cae = 0.75, alto = 16 } = {}) {
+  if (QUIETO) return Promise.resolve();
+  return new Promise((listo) => { const ahora = performance.now(); arma = { t0: ahora, t: 0, sombra: ahora, paso, cae, alto, fin: paso * (niveles.length - iLobby) + cae, listo }; visibles(); pedir(true); });
+}
+// Separa o junta los pisos, con calma
+let abre = null;
+function separarPisos(b) { if (QUIETO) { estado.separar = b; aplicar(); return; } abre = { a: estado.separar, b, t0: performance.now(), ms: 1100 }; pedir(); }
+
 const reflejar = crearEspejos(renderer, escena, mats, planos, telefono);
 function ciclo(t) {
   if (renderer.xr.isPresenting) {
@@ -961,6 +983,15 @@ function ciclo(t) {
     camara.position.lerpVectors(vuelo.p0, vuelo.p1, s); control.target.lerpVectors(vuelo.o0, vuelo.o1, s);
     if (k >= 1) vuelo = null;
     sucio = true;
+  }
+  if (arma) {
+    arma.t = (t - arma.t0) / 1000; visibles(); sucio = true;
+    if (t - arma.sombra > 140) { arma.sombra = t; sombras = true; }            // la sombra crece con el edificio, sin recalcularla en cada cuadro
+    if (arma.t > arma.fin) { const listo = arma.listo; arma = null; visibles(); pedir(true); listo(); }
+  }
+  if (abre) {
+    const k = Math.min(1, (t - abre.t0) / abre.ms); estado.separar = abre.a + (abre.b - abre.a) * k * k * (3 - 2 * k); visibles(); sucio = true;
+    if (k >= 1) { abre = null; aplicar(); }
   }
   if (reloj) {
     const k = Math.min(1, (t - reloj.t0) / reloj.ms);
@@ -978,7 +1009,7 @@ function ciclo(t) {
   const cerca = THREE.MathUtils.clamp(camara.position.distanceTo(control.target) * 0.15, 0.03, AGUA_U.uDentro.value ? 0.05 : Math.abs(camara.position.x) < P.cx + 1 && Math.abs(camara.position.z) < P.cy + 1 && camara.position.y < 56 ? 0.08 : 0.4);
   if (Math.abs(cerca - camara.near) > camara.near * 0.12) { camara.near = cerca; camara.updateProjectionMatrix(); }
   boveda.malla.position.copy(camara.position);
-  if (!estado.rayos) reflejar(camara, niveles.map(n => n.grupo));
+  if (!estado.rayos && !arma) reflejar(camara, niveles.map(n => n.grupo));
   renderer.render(escena, camara);
   moverEtiquetas();
 }
@@ -987,7 +1018,7 @@ medir(); ponerSol(); aplicar();
 VISTAS.edificio(); camara.position.copy(vuelo.p1); control.target.copy(vuelo.o1); vuelo = null;
 miradaDelLink();                                            // si el link trae una mirada, se abre ahí
 renderer.setAnimationLoop(ciclo);                            // en pantalla va al ritmo del navegador; en las gafas, al de las gafas
-document.body.classList.add('listo');
+if (!PUBLICO) document.body.classList.add('listo');              // en /3d avisa tresde.js, cuando ya hay algo que ver
 
 // Para inspeccionar y modificar en vivo desde la consola
-window.SL01 = { verMirada, salirMirada, MIRADAS, verGuardado, E, estado, niveles, aplicar, ponerSol, VISTAS, verNivel, verMaquinas, armarPlano, encuadrar, cajaNivel, porId, escena, camara, control, renderer, mats, entorno, boveda, pedir, detallarCerca, reflejar: () => reflejar(camara, niveles.map(n => n.grupo)) };
+window.SL01 = { libre: (arriba, abajo) => { Object.assign(franja, { arriba, abajo }); medir(); }, armar, separarPisos, cajaEdificio, ficha, volar, ponerHora: (h) => { reloj = { h0: estado.hora, h1: h, t0: performance.now(), ms: 1600 }; pedir(); }, verMirada, salirMirada, MIRADAS, verGuardado, E, estado, niveles, aplicar, ponerSol, VISTAS, verNivel, verMaquinas, armarPlano, encuadrar, cajaNivel, porId, escena, camara, control, renderer, mats, entorno, boveda, pedir, detallarCerca, reflejar: () => reflejar(camara, niveles.map(n => n.grupo)) };

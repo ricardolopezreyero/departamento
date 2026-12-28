@@ -1,12 +1,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  SERVIDOR · quién entra a dónde, y las solicitudes
-//    Todos             /  ·  /privacidad  ·  /fotos
+//    Todos             /  ·  /3d  (el edificio en 3D, con el código del modelo)  ·  /privacidad  ·  /fotos
 //    Con cuenta        /ingreso  (portal del solicitante: precalifica, manda su expediente y aparta su lugar)  ·  /brochure
 //    Residente         /app  (elevador, códigos, gimnasio y rooftop de su departamento; quién vive dónde está en D1)  ·  también el administrador
 //    Inversionista     /inversionista  (la corrida; los montos viven en KV)  ·  también el administrador
 //    Con su liga       /constancia  (cada parte del fideicomiso sube la suya; la liga trae la clave)
 //    Con su liga       /invitacion  (el brochure del accionista o del dueño del terreno; ahí mismo contesta)
-//    Administrador     /admin  ·  /fideicomiso  (quién participa y el contrato)  ·  /cabina (el teclado del elevador)  ·  /molde  ·  /anuncios  y todo el código del modelo
+//    Administrador     /admin  ·  /fideicomiso  (quién participa y el contrato)  ·  /cabina (el teclado del elevador)  ·  /molde  (con planos, cortes y cuartos de máquinas)  ·  /anuncios
 //  Quién es quién vive en KV (ACCESO, llave rol:<correo> = dueno o inversionista), no aquí: el repo es público.
 // ─────────────────────────────────────────────────────────────────────────────
 import { verificarPase } from './verificar.js';
@@ -16,7 +16,7 @@ import * as invitaciones from './invitaciones.js';
 import * as seleccion from './seleccion.js';
 
 const AVISO = '2026-12-27.2', GALLETA = 'di_pase';
-const SOLO_ADMIN = /^\/(molde|cuadros|src\/|vendor\/|arte\/|estilos\.css|anuncios\/|admin|cabina|fideicomiso)/;
+const SOLO_ADMIN = /^\/(molde|cuadros|estilos\.css|anuncios\/|admin|cabina|fideicomiso)/;
 const DE_RESIDENTE = /^\/app(\/|$)/;
 const DE_INVERSION = /^\/(inversionista|inversion\/)/;
 const CON_CUENTA = /^\/(ingreso|brochure|capturas)/;
@@ -123,7 +123,7 @@ async function api(req, env, url) {
   return mal('No existe.', 404);
 }
 
-const PAGINAS = { '/': '/inicio.html', '/ingreso': '/ingreso.html', '/admin': '/admin.html', '/app': '/app.html', '/cabina': '/cabina.html', '/inversionista': '/inversionista.html', '/fideicomiso': '/fideicomiso.html', '/constancia': '/constancia.html', '/invitacion': '/invitacion.html', '/molde': '/molde.html', '/privacidad': '/privacidad.html', '/cuadros': '/cuadros.html' };
+const PAGINAS = { '/': '/inicio.html', '/ingreso': '/ingreso.html', '/admin': '/admin.html', '/app': '/app.html', '/cabina': '/cabina.html', '/inversionista': '/inversionista.html', '/fideicomiso': '/fideicomiso.html', '/constancia': '/constancia.html', '/invitacion': '/invitacion.html', '/molde': '/molde.html', '/3d': '/tresde.html', '/privacidad': '/privacidad.html', '/cuadros': '/cuadros.html' };
 const pagina = (env, url, ruta) => env.ASSETS.fetch(new Request(url.origin + ruta));
 
 export default {
@@ -137,7 +137,7 @@ export default {
       if (ruta.startsWith('/api/')) return await api(req, env, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return mal('Método no permitido.', 405);
       if (ruta.length > 1 && ruta.endsWith('/')) return Response.redirect(url.origin + ruta.slice(0, -1) + url.search, 301);
-      if (/^\/(inicio|index|ingreso|admin|app|cabina|inversionista|fideicomiso|constancia|invitacion|molde|privacidad|cuadros)\.html$/.test(ruta)) return Response.redirect(url.origin + (/inicio|index/.test(ruta) ? '/' : ruta.slice(0, -5)) + url.search, 301);
+      if (/^\/(inicio|index|ingreso|admin|app|cabina|inversionista|fideicomiso|constancia|invitacion|molde|tresde|privacidad|cuadros)\.html$/.test(ruta)) return Response.redirect(url.origin + (/inicio|index/.test(ruta) ? '/' : /tresde/.test(ruta) ? '/3d' : ruta.slice(0, -5)) + url.search, 301);
       if (ruta === '/puerta.html') return Response.redirect(url.origin + '/ingreso', 302);
 
       const admin = SOLO_ADMIN.test(ruta), socio = DE_INVERSION.test(ruta), cuenta = CON_CUENTA.test(ruta), vive = DE_RESIDENTE.test(ruta), esPagina = !!PAGINAS[ruta];
@@ -157,7 +157,16 @@ export default {
       h.set('x-content-type-options', 'nosniff'); h.set('referrer-policy', 'strict-origin-when-cross-origin'); h.set('x-frame-options', 'SAMEORIGIN');
       if (admin || socio || cuenta || vive) { h.set('cache-control', 'private, no-cache'); h.set('x-robots-tag', 'noindex'); h.set('vary', 'cookie'); }
       else if (ruta === '/constancia' || ruta === '/invitacion') { h.set('x-robots-tag', 'noindex'); h.set('referrer-policy', 'no-referrer'); h.set('x-frame-options', 'DENY'); }
-      else if (ruta.startsWith('/fotos/') && r.ok) h.set('cache-control', 'public, max-age=604800');
+      else if (/^\/(src|vendor|arte)\//.test(ruta) && r.ok) h.set('cache-control', 'public, no-cache');          // se guarda, pero siempre pregunta si cambió: los módulos deben ir parejos
+      else if (/^\/(fotos|giro)\//.test(ruta) && r.ok) h.set('cache-control', 'public, max-age=604800');
+      // El iPhone pide el video por partes y no lo reproduce si se le entrega completo
+      const parte = ruta.endsWith('.mp4') && r.status === 200 && /^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range') || '');
+      if (parte) {
+        const todo = await r.arrayBuffer(), de = +parte[1], a = Math.min(parte[2] ? +parte[2] : Infinity, todo.byteLength - 1); h.set('accept-ranges', 'bytes');
+        if (de > a) { h.set('content-range', `bytes */${todo.byteLength}`); h.delete('content-length'); return new Response(null, { status: 416, headers: h }); }
+        h.set('content-range', `bytes ${de}-${a}/${todo.byteLength}`); h.set('content-length', a - de + 1);
+        return new Response(todo.slice(de, a + 1), { status: 206, headers: h });
+      }
       return new Response(r.body, { status: r.status, headers: h });
     } catch (e) { console.error(e && e.message); return ruta.startsWith('/api/') ? mal('Algo falló de nuestro lado. Inténtalo otra vez.', 500) : new Response('Algo falló. Inténtalo otra vez.', { status: 500 }); }
   },

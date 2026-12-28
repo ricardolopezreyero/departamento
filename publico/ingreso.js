@@ -20,7 +20,6 @@ const DICE = {
   cerrada: ['Por ahora no seguimos con tu solicitud', 'Si quieres saber por qué, o corregir algo, escríbenos al correo del aviso de privacidad.'],
 };
 const CERRADO = {
-  molde: ['Recorrido 3D', 'El edificio completo, para girarlo, cortarlo y entrar a cada cuarto. Ya está construido.'],
   planos: ['Planos', 'El plano de cada piso y de tu departamento, con agua y electricidad. Ya están listos.'],
   muebles: ['Muebles por dentro', 'Cada clóset y cada gabinete abierto, con sus medidas. Ya están diseñados.'],
   maquinas: ['Cuartos de máquinas', 'Cisterna, baterías, agua caliente e internet. Ya están resueltos.'],
@@ -154,9 +153,9 @@ V.addEventListener('click', (e) => {
 try {
   datos = await pide('mia'); const c = { cerrado: true };
   menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [
-    { l: [['solicitud', 'Mi solicitud', 'solicitud'], ['brochure', 'Brochure', 'brochure'], ['fotos', 'Fotos', 'fotos'], ['amenidades', 'Amenidades', 'amenidades']] },
+    { l: [['solicitud', 'Mi solicitud', 'solicitud'], ['molde', 'El edificio en 3D', 'molde', { href: '/3d' }], ['brochure', 'Brochure', 'brochure'], ['fotos', 'Fotos', 'fotos'], ['amenidades', 'Amenidades', 'amenidades']] },
     { t: 'Cuando vivas aquí', l: [['elevador', 'Elevador', 'elevador', c], ['visitas', 'Visitas', 'accesos', c], ['gimnasio', 'Gimnasio', 'gimnasio', c], ['rooftop', 'Rooftop', 'amenidades', c]] },
-    { t: 'Sin acceso todavía', l: [['molde', 'Recorrido 3D', 'molde', c], ['planos', 'Planos', 'planos', c], ['muebles', 'Muebles por dentro', 'muebles', c], ['maquinas', 'Cuartos de máquinas', 'maquinas', c]] },
+    { t: 'Sin acceso todavía', l: [['planos', 'Planos', 'planos', c], ['muebles', 'Muebles por dentro', 'muebles', c], ['maquinas', 'Cuartos de máquinas', 'maquinas', c]] },
     ...(datos.yo.admin ? [{ t: 'Administrador', l: [['tablero', 'Tablero', 'solicitudes', { href: '/admin' }]] }] : []),
   ] });
 } catch (e) { if (e.estado === 401) location.reload(); else V.innerHTML = `<h1>No pudimos abrir tu solicitud</h1><p class="bajo">${esc(e.message)}</p>`; }
