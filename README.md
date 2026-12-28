@@ -103,6 +103,8 @@ entre inversionista y operador. Sigue calculando hasta encontrar el mes en que s
 - **IVA de la obra:** con `iva.regresa` se pide en devolución durante la obra y baja lo que hay que juntar; en 0 se acredita contra la renta.
 - **Dos series** (`dosSeries`): la preferente cobra primero hasta su tasa y sale, con un crédito en el mes `series.mes` si hace falta. La patrimonial recibe lo demás y el edificio. Con `series.parte` en 0 todos entran por igual.
 - **Un crédito para repartir** (`conCredito`) solo sube el rendimiento si el banco cobra menos de lo que rinde el edificio. «Ajustar números» lo calcula siempre.
+- **Dos ganancias:** la renta, que es líquida, y el valor del edificio (`valorEdificio`: m² × precio de la zona × lo que sube al año), que se cobra al vender. `dosFormas` da el promedio simple de cada una sobre lo que se puso. `tasa` es la que se compara con un banco y ya incluye el edificio: no se le suma otra vez.
+- **Venta en dos partes** (`venta`): el flujo, a `salida.veces` la utilidad de 12 meses menos lo que se deba, y el edificio a su valor de ese día. Es lo que se pide, no lo que alguien está obligado a pagar. La página siempre enseña al lado qué pasa si solo pagan el edificio.
 - **Accesos** (solo administrador): agrega o quita correos. Se guardan en KV como `rol:<correo>` = `inversionista`; un cambio puede tardar un minuto.
 - El mes de garantía no es ingreso: se devuelve. El operador solo cobra si hay utilidad. La recuperación del IVA de la obra supone que la renta amueblada causa IVA; lo confirma un fiscalista.
 
@@ -118,6 +120,7 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 - **Los datos no están en este repositorio.** Los montos salen de KV (`inversion`), el banco y la notaría de KV (`fideicomiso`) y las personas de D1 (`partes`).
 - **La constancia** se lee en el navegador de quien la sube (`publico/constancia/leer.js`, con pdf.js). El PDF nunca llega al servidor; solo los datos que van en el contrato.
 - **La liga** lleva su clave después del `#`, que el navegador no manda al servidor. En la base solo se guarda su huella.
+- **Salida en dos partes:** el contrato suma la Parte del Flujo y la Parte del Activo, y el comprador paga las dos juntas. Si nadie compra, el fideicomiso solo paga la del flujo, porque sale de la renta; la del activo se conserva hasta que se venda.
 - **La serie de cada quien** está en `partes.serie` (`migraciones/0004_series.sql`). El terreno siempre es patrimonial.
 - **Los números de cláusula** se acomodan solos: se agregan en `LISTA` y se citan por nombre con `vaya()`.
 - **El Word** se arma sin librerías en `publico/fideicomiso/word.js`.
@@ -509,6 +512,7 @@ de arriba: se quedaron, y el parque se acomodó a ellos. Todo está en `PARQUE` 
 
 ## Dónde el molde se aparta de los planos (V1.2)
 
+- **Se queda en 44 departamentos** (decidido en diciembre de 2026). Con 88 rinde más, pero sería otro concepto: aquí los vecinos se conocen y alcanza la economía de escala sin ser multitud.
 - **44 departamentos, no 40.** Los planos marcan amenidades a +7.10 y diez pisos de departamentos.
   La página del proyecto, que es posterior, habla de 44 departamentos en 11 pisos. Caben en la misma
   altura total: lobby y amenidades de 3.55 m cada uno y el primer piso de departamentos en +7.10.

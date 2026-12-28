@@ -47,8 +47,14 @@ export const salida = (p, r, m, de = 'tuyo') => (p.salida?.veces ?? 6) * reparto
 // Primer mes en que lo recibido más el precio de salida iguala lo que se puso
 export const saleParejo = (p, r) => r.filas.find((f) => f.m >= 12 && f.acumulado + salida(p, r, f.m) >= r.pone)?.m ?? null;
 
-// Lo que vale el edificio a los `meses`, a precio de venta de la zona, ya pagada la salida del operador
-export const alFinal = (p, r, meses = MESES) => (p.valor?.m2 ? Math.max(0, p.valor.m2 * p.valor.precio * (1 + p.valor.sube) ** ((p.obra + meses) / 12) - salida(p, r, meses, 'operador')) : 0);
+// Lo que vale el edificio al mes `m` de abierto, a precio de venta de la zona
+export const valorEdificio = (p, m) => (p.valor?.m2 ? p.valor.m2 * p.valor.precio * (1 + p.valor.sube) ** ((p.obra + m) / 12) : 0);
+// Lo que queda para quienes aportan si el edificio completo se vende: antes se paga la salida del operador
+export const alFinal = (p, r, meses = MESES) => (p.valor?.m2 ? Math.max(0, valorEdificio(p, meses) - salida(p, r, meses, 'operador')) : 0);
+// Primer mes en que la renta recibida más lo que vale el edificio pasa de lo que pusieron
+export const conEdificio = (p, r) => (p.valor?.m2 ? r.filas.find((f) => f.m <= MESES && f.acumulado + valorEdificio(p, f.m) >= r.pone)?.m ?? null : null);
+// Las dos ganancias, como promedio simple al año sobre lo que pusieron, del año `a` al `b`. No es la tasa: esa la da `tasa`, que sí cuenta lo que costó hacer el edificio
+export const dosFormas = (p, r, a, b) => { const n = b - a + 1, renta = r.filas.slice(a * 12 - 12, b * 12).reduce((s, x) => s + x.recibe, 0) / n / r.pone, edificio = (valorEdificio(p, b * 12) - valorEdificio(p, a * 12 - 12)) / n / r.pone; return { renta, edificio, suma: renta + edificio }; };
 
 // ── Rendimiento ─────────────────────────────────────────────────────────────
 // Tasa anual de una lista de flujos mensuales: lo que se pone va en negativo. `final` se cobra junto con el último mes
@@ -84,6 +90,13 @@ export function dosSeries(p, r = corrida(p)) {
 }
 // Precio de salida de la patrimonial completa: lo que vale a tantas veces, menos lo que se debe a la preferente y al banco
 export const salidaPatrimonial = (p, r, d, m) => Math.max(0, salida(p, r, m) - d.debe[m - 1]);
+// Vender en el mes `m` tiene dos partes: el flujo (tantas veces la utilidad del año, menos lo que se deba) y el edificio a su valor de ese día.
+// Es lo que se pide, no lo que alguien está obligado a pagar: la renta sale del mismo edificio. Por eso también se calcula solo con el edificio.
+export function venta(p, r, d, m) {
+  const l = d ? d.patrimonial.meses : r.filas.slice(0, MESES).map((x) => x.recibe), w = d ? 1 - p.series.parte : 1, debe = d ? d.debe[m - 1] : 0, neto = salida(p, r, m) - debe, vale = valorEdificio(p, m), suma = (a, b) => l.slice(a, b).reduce((s, x) => s + x, 0);
+  const flujo = Math.max(0, neto), edificio = Math.max(0, vale + Math.min(0, neto)), precio = flujo + edificio, solo = Math.max(0, vale - debe), f = [...llamadas(p).map((x) => -x * w), ...l.slice(0, m)], recibio = suma(0, m);
+  return { puso: r.pone * w, recibio, flujo, edificio, precio, solo, total: recibio + precio, tasa: rinde(f, precio), tasaSolo: rinde(f, solo), comprador: precio > 0 && m + 12 <= MESES ? suma(m, m + 12) / precio : null };
+}
 // Pedir un crédito en el mes `s.mes`, repartirlo entre todos y pagarlo con la renta: qué rinde así
 export function conCredito(p, r = corrida(p)) {
   const s = p.series, i = s.banco.tasa / 12, n = s.banco.meses, f = i ? (1 - (1 + i) ** -n) / i : n, cuota = Math.max(0, reparto12(r, s.mes)) / 12 / s.banco.cubre, resta = Math.max(0, s.mes + n - MESES), debe = resta ? cuota * (i ? (1 - (1 + i) ** -resta) / i : resta) : 0;

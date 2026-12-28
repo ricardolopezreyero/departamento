@@ -31,3 +31,5 @@
 
 .por { font-size: 22px; margin: 30px 0 12px; }
 @media (max-width: 520px) { .tabla td, .tabla th { padding-left: 6px; padding-right: 6px; font-size: 15px; } .tabla th:first-child { padding-left: 0; } }
+.dos.par { grid-template-columns: 1fr 1fr; margin-bottom: 20px; } .dos ol { margin: 0; padding: 0; list-style: none; counter-reset: paso; } .dos ol li { counter-increment: paso; display: flex; gap: 14px; } .dos ol li::before { content: counter(paso); color: var(--naranja); font-weight: 600; min-width: 1ch; }
+@media (max-width: 860px) { .dos.par { grid-template-columns: minmax(0, 1fr); } }
