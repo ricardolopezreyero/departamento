@@ -93,8 +93,8 @@ export const AMENIDADES = {
   ],
   muebles: [
     ...rep(5, i => ({ t: 'caminadora', r: [1.20, 1.75 + i * 1.10 + (i > 3 ? 0.17 : 0), 3.10, 2.60 + i * 1.10 + (i > 3 ? 0.17 : 0)], cara: 'O' })),   // entre la 4 y la 5 pasa la bajante de los baños
-    ...rep(3, i => ({ t: 'maquinaGym', r: [6.70, 1.95 + i * 1.12, 8.20, 2.85 + i * 1.12], cara: 'O' })),
-    ...rep(3, i => ({ t: 'maquinaGym', r: [8.65, 1.95 + i * 1.12, 10.15, 2.85 + i * 1.12], cara: 'E' })),
+    ...rep(3, i => ({ t: 'maquinaGym', r: [6.70, 1.95 + i * 1.12, 8.20, 2.85 + i * 1.12], cara: 'O', k: i })),              // polea alta, prensa y pecho
+    ...rep(3, i => ({ t: 'maquinaGym', r: [8.65, 1.95 + i * 1.12, 10.15, 2.85 + i * 1.12], cara: 'E', k: i + 3 })),      // remo, extensión de pierna y poleas cruzadas
     { t: 'tapete', r: [7.90, 5.80, 9.00, 7.60], color: 'caucho2' },
     ...rep(6, i => ({ t: 'biciFija', c: [10.95 + i * 0.98, 9.85], tam: [0.55, 1.10], rot: 0 })),
     ...rep(4, i => ({ t: 'tapete', r: [12.80 + (i % 2) * 1.7, 1.50 + Math.floor(i / 2) * 1.0, 14.30 + (i % 2) * 1.7, 2.15 + Math.floor(i / 2) * 1.0], color: 'caucho2' })),

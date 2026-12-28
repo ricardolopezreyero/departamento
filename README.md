@@ -64,7 +64,12 @@ y lo repite en los 11 pisos. Cambiar una medida ahí cambia los 44 departamentos
 | La página de tableros (se genera sola desde los datos) | `publico/cuadros.html` |
 | Pisos: de qué es cada uno, tamaño de la pieza y la cuenta de piezas enteras y cortadas | `publico/src/datos/acabados.js` |
 | Colores y acabados | `publico/src/motor/materiales.js` |
-| El dibujo de un acabado (ladrillo, duela, cantera, terrazo…) | `publico/src/motor/texturas.js` |
+| La veta de cada madera, el acomodo de las duelas y el aparejo del ladrillo | `publico/src/motor/materia.js` |
+| El dibujo de los demás acabados (cantera, terrazo, telas…) | `publico/src/motor/texturas.js` |
+| La versión fina de cada mueble, planta y aparato: la que se ve de cerca | `publico/src/motor/finas.js` y `fino.js` |
+| El agua: olas, reflejo, rayos de sol y la red de luz en el fondo | `publico/src/motor/agua.js` |
+| Los espejos | `publico/src/visor/espejos.js` |
+| El recorrido con gafas | `publico/src/visor/gafas.js` |
 | El predio y el barrio: plaza, espejos de agua, barda, calles, parque de enfrente, casas, farolas | `publico/src/datos/entorno.js` |
 | Qué lámpara va en cada cuarto (focos, tiras de LED, bañadores, luz de cortesía) | `publico/src/datos/iluminacion.js` |
 | El cielo: colores del día, nubes, sol, luna, estrellas y sierra | `publico/src/motor/cielo.js` |

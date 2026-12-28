@@ -11,7 +11,12 @@ import { calculo as calculoLuz, MARCAS, BATERIAS, INTERNET, CIRCUITOS, DATOS_DEP
 import { guardado, HERRAJE, ACABADOS } from '../datos/guardado.js';
 import { MIRADAS } from '../datos/miradas.js';
 import { crearMateriales } from '../motor/materiales.js';
-import { construir, cuartosDe, CUADRANTES } from '../motor/construir.js';
+import { luzDeSol } from '../motor/materia.js';
+import { crearEspejos } from './espejos.js';
+import { hayGafas, crearGafas } from './gafas.js';
+import { AGUA_U } from '../motor/agua.js';
+import { ALBERCA, alturas as alturasAlberca } from '../datos/alberca.js';
+import { construir, acercar, cuartosDe, CUADRANTES } from '../motor/construir.js';
 import { PISO, despiece } from '../datos/acabados.js';
 import { construirEntorno } from '../motor/entorno.js';
 import { crearCielo, TONOS } from '../motor/cielo.js';
@@ -54,7 +59,7 @@ escena.environmentIntensity = 0.42;
 const camara = new THREE.PerspectiveCamera(32, 1, 0.4, 2400);
 const control = new OrbitControls(camara, renderer.domElement);
 control.enableDamping = true; control.dampingFactor = 0.08;
-control.minDistance = 2.5; control.maxDistance = 330;
+control.minDistance = 0.22; control.zoomToCursor = true; control.maxDistance = 330;
 control.maxPolarAngle = Math.PI * 0.497;
 control.screenSpacePanning = true;
 
@@ -144,16 +149,17 @@ function yNivel(n) { return n.y0 + (n.indice - iLobby) * estado.separar; }
 // Solo se abren los del nivel activo: los demás pisos no se ven por dentro y no vale la pena dibujarlos abiertos.
 const FRENTES = { puertas: ab => !ab, abierto: ab => ab, luzMueble: ab => ab && estado.luzMueble };
 
-function aplicar() {
+function visibles() {
   const act = estado.nivel ? porId[estado.nivel] : null;
   const hayCorte = Object.values(estado.cortes).some(c => c.on);
   for (const n of niveles) {
     const g = n.grupo;
-    g.visible = !act || (n.indice <= act.indice && (!estado.solo || n.indice === act.indice));
+    g.visible = estado.gafas ? n.id === estado.gafas : !act || (n.indice <= act.indice && (!estado.solo || n.indice === act.indice));
     g.position.y = yNivel(n);
     for (const o of g.children) {
       const capa = o.userData.capa, k = capa === 'equipos' ? 'muebles' : capa;         // los equipos se apagan con los muebles
       if (o.userData.tapa) { o.visible = hayCorte && !estado.rayos; continue; }
+      if (n.cerca ? o.userData.lejos : o.userData.fino) { o.visible = false; continue; }    // dos versiones de lo mismo: nunca las dos a la vez
       const cuerpo = capa === 'estructura' || capa === 'pisos', fantasma = estado.rayos && cuerpo;
       o.visible = estado.rayos ? cuerpo || capa === 'equipos' || (estado.rayos === 'agua' ? capa === 'instalaciones' || capa === 'agua' : capa === 'cables' || capa === 'luces')
         : capa in FRENTES ? estado.capas.muebles && FRENTES[capa](estado.abrir && n === act) : k in estado.capas ? estado.capas[k] : true;
@@ -161,6 +167,10 @@ function aplicar() {
       o.castShadow = !fantasma && o.userData.sombra;
     }
   }
+}
+function aplicar() {
+  const act = estado.nivel ? porId[estado.nivel] : null;
+  visibles();
   mats._fantasma.opacity = estado.rayos && estado.solo && act ? 0.19 : 0.085;      // un nivel solo: sus muros se marcan más, como en un plano
   const c = estado.cortes;
   planos[0].constant = c.alto.on ? c.alto.v : LEJOS;
@@ -174,6 +184,38 @@ function aplicar() {
   armarEtiquetas();
   pintarPanel();
   pedir(true);
+}
+
+// ── De cerca ─────────────────────────────────────────────────────────────────
+// Los muebles, plantas, aparatos y apagadores existen en dos versiones: una ligera, que es la que se ve en todo el edificio, y una
+// fina, que se arma la primera vez que alguien se acerca. Solo hay uno o dos pisos finos a la vez: por eso el celular aguanta.
+const CERCA = telefono ? 9 : 14, adentroDe = new THREE.Vector3();
+const QUIETO = matchMedia('(prefers-reduced-motion: reduce)').matches; let mueveAgua = false, tAgua = 0;
+const ojo = () => camara.getWorldPosition(adentroDe);
+const ROOFTOP_VASO = (p) => { const [x1, y1, x2, y2] = ALBERCA.vaso, x = Math.min(p.x + P.cx, P.cx - p.x), y = Math.min(p.z + P.cy, P.cy - p.z); return x > x1 && x < x2 + 0.2 && y > y1 && y < y2; };
+function pisosCerca() {
+  if (estado.rayos || !estado.capas.muebles) return [];
+  const p = ojo(), out = [];
+  for (const n of niveles) {
+    if (!n.finos?.length || !n.grupo.visible) continue;
+    const y = yNivel(n), dx = Math.max(0, Math.abs(p.x) - P.cx), dz = Math.max(0, Math.abs(p.z) - P.cy), dy = Math.max(y - p.y, 0, p.y - y - n.h), d = Math.hypot(dx, dy, dz);
+    // con el piso abierto (sin techo) se ve todo desde arriba: ahí cuenta la distancia a lo que se está mirando
+    const abierto = estado.nivel === n.id, tope = abierto ? CERCA * 1.7 : dx + dz > 0 && dy > 0.5 ? CERCA * 0.5 : CERCA;
+    if (d < tope) out.push([d + (abierto ? -5 : 0), n]);
+  }
+  return out.sort((a, b) => a[0] - b[0]).slice(0, telefono ? 1 : 2).map(([, n]) => n);
+}
+// `ya` = de un jalón (miradas y fotos); si no, un mueble por cuadro, para no trabar el paseo
+function detallarCerca(ya = false) {
+  const van = pisosCerca(); let cambio = false, falta = false;
+  for (const n of van) if (!n.cerca) { if (acercar(n, mats, ya ? Infinity : 1)) { n.cerca = true; cambio = true; } else falta = true; }
+  for (const n of niveles) if (n.cerca && !van.includes(n)) { n.cerca = false; cambio = true; }
+  if (cambio) { visibles(); pedir(true); }
+  if (falta) pedir();
+  // el agua solo se mueve si hay alguien cerca para verla: lejos no gasta batería
+  const p = ojo(), rt = porId.RT, y = p.y - yNivel(rt); AGUA_U.uAguaY.value = yNivel(rt) + alturasAlberca.agua;
+  mueveAgua = !QUIETO && !estado.rayos && (van.includes(rt) || (p.y < E.terreno + 9 && Math.hypot(Math.max(0, Math.abs(p.x) - P.cx), Math.max(0, Math.abs(p.z) - P.cy)) < 26));
+  AGUA_U.uDentro.value = y < alturasAlberca.agua && y > -1.2 && ROOFTOP_VASO(p) ? 1 : 0;
 }
 
 // Al caer el sol se encienden las luminarias. Son de dos clases, y ninguna es una lámpara "de verdad":
@@ -200,7 +242,7 @@ function ponerSol() {
   const luna = boveda.u.uLuna.value;
 
   // Una sola luz con sombra: de día es el sol; de noche, la luna
-  const deNoche = k < -0.10;
+  const deNoche = k < -0.10; luzDeSol.value.copy(deNoche ? luna : dir);
   sol.position.copy(deNoche ? luna : dir).multiplyScalar(210).add(new THREE.Vector3(0, 20, 0));
   sol.target.position.set(0, 20, 0);
   sol.intensity = deNoche ? 0.42 * (1 - paso(k, -0.30, -0.10)) : (0.25 + 3.0 * Math.max(k, 0)) * paso(k, -0.10, 0.03);
@@ -216,6 +258,7 @@ function ponerSol() {
   mats.arte.emissiveIntensity = 0.10 + 0.16 * luces; mats.tele.emissiveIntensity = 0.85 + 0.45 * luces;
   for (const [k2, v] of Object.entries(HALO)) { mats[k2].opacity = v * luces; mats[k2].visible = luces > 0.02; }
   encendido = luces; ponerRelleno();
+  AGUA_U.uSolI.value = deNoche ? 0 : Math.max(k, 0) * paso(k, 0, 0.1); AGUA_U.uFoco.value = luces;
 
   // Cielo y bruma
   const u = boveda.u, cen = u.uCenit.value, hor = u.uHorizonte.value;
@@ -224,6 +267,7 @@ function ponerSol() {
   u.uSuelo.value.copy(hor).lerp(tinta2.set('#B9AF9A').multiplyScalar(0.5 * dia + 0.04), 0.30);
   u.uSol.value.copy(dir); u.uColorSol.value.copy(SOL_BAJO).lerp(SOL_ALTO, Math.min(1, Math.max(k, 0) * 1.6));
   u.uDia.value = dia; u.uTarde.value = tarde; u.uNoche.value = noche; u.uDeriva.value = estado.hora * 0.035;
+  AGUA_U.uCieloA.value.copy(cen); AGUA_U.uCieloB.value.copy(hor);
   escena.fog.color.copy(u.uSuelo.value);
   mats.llano.userData.tapa.color.set('#8C8272').multiplyScalar(1 - 0.72 * noche);          // el corte del terreno también anochece
   lienzo.classList.toggle('noche', noche > 0.5);
@@ -502,7 +546,9 @@ function verMirada(k) {
   const punto = ([id, x, y, z]) => new THREE.Vector3(x - P.cx, (id ? porId[id].y0 : E.terreno) + z, y - P.cy);
   control.maxPolarAngle = Math.PI * 0.75;                    // parado en la calle también se mira hacia arriba
   camara.position.copy(punto(m.de)); control.target.copy(punto(m.a));
+  if (!m.cerca) { const v = camara.position.clone().sub(control.target), d = v.length(); if (d < 2.5) camara.position.copy(control.target).addScaledVector(v, 2.5 / d); }
   lenteMirada(); camara.updateProjectionMatrix(); control.update();
+  detallarCerca(true);
   return true;
 }
 // Al elegir cualquier otra vista se regresa al lente normal, sin cortes, y el link deja de apuntar a la mirada
@@ -890,8 +936,26 @@ new ResizeObserver(medir).observe(lienzo);
 control.addEventListener('change', () => pedir());
 control.addEventListener('start', () => { vuelo = null; document.body.classList.add('usado'); });
 
+// ── Gafas ────────────────────────────────────────────────────────────────────
+let gafas = null;
+hayGafas().then((si) => {
+  if (!si) return; const b = $('#gafas'); b.hidden = false;
+  b.addEventListener('click', async () => {
+    gafas ??= crearGafas({ renderer, escena, camara,
+      pisoDe: (p) => { const n = niveles.filter((x) => yNivel(x) <= p.y).at(-1), dentro = Math.abs(p.x) < P.cx + 0.3 && Math.abs(p.z) < P.cy + 0.3; gafasEn = dentro && n ? n.id : null; return dentro && n ? yNivel(n) : E.terreno; },
+      alEntrar: () => { if (vuelo) vuelo = null; estado.gafas = gafasEn; aplicar(); detallarCerca(true); }, alSalir: () => { estado.gafas = null; aplicar(); medir(); } });
+    try { await gafas.entrar(); } catch { b.textContent = 'No se pudo abrir en las gafas'; }
+  });
+});
+let gafasEn = null;
+
+const reflejar = crearEspejos(renderer, escena, mats, planos, telefono);
 function ciclo(t) {
-  requestAnimationFrame(ciclo);
+  if (renderer.xr.isPresenting) {
+    if (mueveAgua) AGUA_U.uT.value += 0.012;
+    gafas.paso(t); if (sucio) { sucio = false; detallarCerca(); } if (sombras) { renderer.shadowMap.needsUpdate = true; sombras = false; }
+    boveda.malla.position.copy(ojo()); renderer.render(escena, camara); return;
+  }
   if (vuelo) {
     const k = Math.min(1, (t - vuelo.t0) / vuelo.ms), s = k * k * (3 - 2 * k);
     camara.position.lerpVectors(vuelo.p0, vuelo.p1, s); control.target.lerpVectors(vuelo.o0, vuelo.o1, s);
@@ -904,11 +968,17 @@ function ciclo(t) {
     if (k >= 1) reloj = null;
     ponerSol(); pintarPanel();
   }
+  if (mueveAgua && !document.hidden && t - tAgua > (telefono ? 48 : 30)) { AGUA_U.uT.value += Math.min(0.1, (t - tAgua) / 1000); tAgua = t; sucio = true; }
   control.update();
   if (!sucio) return;
   sucio = false;
+  detallarCerca();
   if (sombras) { renderer.shadowMap.needsUpdate = true; sombras = false; }
+  // el plano cercano se acerca con uno: así se puede poner la nariz en la veta sin que la mesa desaparezca
+  const cerca = THREE.MathUtils.clamp(camara.position.distanceTo(control.target) * 0.15, 0.03, AGUA_U.uDentro.value ? 0.05 : Math.abs(camara.position.x) < P.cx + 1 && Math.abs(camara.position.z) < P.cy + 1 && camara.position.y < 56 ? 0.08 : 0.4);
+  if (Math.abs(cerca - camara.near) > camara.near * 0.12) { camara.near = cerca; camara.updateProjectionMatrix(); }
   boveda.malla.position.copy(camara.position);
+  if (!estado.rayos) reflejar(camara, niveles.map(n => n.grupo));
   renderer.render(escena, camara);
   moverEtiquetas();
 }
@@ -916,8 +986,8 @@ function ciclo(t) {
 medir(); ponerSol(); aplicar();
 VISTAS.edificio(); camara.position.copy(vuelo.p1); control.target.copy(vuelo.o1); vuelo = null;
 miradaDelLink();                                            // si el link trae una mirada, se abre ahí
-requestAnimationFrame(ciclo);
+renderer.setAnimationLoop(ciclo);                            // en pantalla va al ritmo del navegador; en las gafas, al de las gafas
 document.body.classList.add('listo');
 
 // Para inspeccionar y modificar en vivo desde la consola
-window.SL01 = { verMirada, salirMirada, MIRADAS, verGuardado, E, estado, niveles, aplicar, ponerSol, VISTAS, verNivel, verMaquinas, armarPlano, encuadrar, cajaNivel, porId, escena, camara, control, renderer, mats, entorno, boveda, pedir };
+window.SL01 = { verMirada, salirMirada, MIRADAS, verGuardado, E, estado, niveles, aplicar, ponerSol, VISTAS, verNivel, verMaquinas, armarPlano, encuadrar, cajaNivel, porId, escena, camara, control, renderer, mats, entorno, boveda, pedir, detallarCerca, reflejar: () => reflejar(camara, niveles.map(n => n.grupo)) };

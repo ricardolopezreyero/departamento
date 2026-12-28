@@ -2,7 +2,8 @@
 //  MATERIALES · la paleta del edificio
 //  Cambiar un color aquí lo cambia en todo el modelo.
 //  clave: [color, rugosidad, metal, extras]
-//    tex   → textura de texturas.js      bump → relieve de esa textura
+//    tex   → textura de texturas.js      bump → cuánto relieve lleva (1 = el de la textura; si no se dice, 1)
+//    micro → detalle fino que solo se nota de cerca: 'poro' · 'fibra' · 'hilo' (con su fuerza)
 //    tapa  → color con que se ve por dentro al cortarlo
 // ─────────────────────────────────────────────────────────────────────────────
 import * as THREE from 'three';
@@ -10,55 +11,55 @@ import { crearTexturas } from './texturas.js';
 
 export const PALETA = {
   // ── Fachada ──
-  ladrillo:  ['#FFFFFF', 0.90, 0, { tex: 'ladrillo', bump: 0.9, tapa: '#8A6A4C' }],   // ladrillo arena: el cuerpo del edificio
+  ladrillo:  ['#FFFFFF', 0.90, 0, { tapa: '#8A6A4C' }],   // ladrillo arena: el cuerpo del edificio
+  ladrilloSuelto: ['#FFFFFF', 0.92, 0, { tapa: '#8A6A4C' }],                           // el mismo, pieza por pieza, en la celosía del núcleo
   cantera:   ['#EFE6D6', 0.84, 0, { tex: 'cantera', tapa: '#A89E8C' }],               // cornisas, marcos y pretiles
   basalto:   ['#5E5952', 0.86, 0, { tex: 'cantera', tapa: '#2E2B28' }],               // zócalo a nivel de calle
-  muro:      ['#F1EADF', 0.93, 0, { tapa: '#6F6A63' }],                               // estuco de las logias
+  muro:      ['#F1EADF', 0.93, 0, { tex: 'estuco', tapa: '#6F6A63' }],                               // estuco de las logias
   marco:     ['#4E3D2A', 0.42, 0.78],                                                 // bronce oscuro: cancelería y barandales
-  celosia:   ['#8E6B45', 0.58, 0.30],                                                 // celosías corredizas
-  celosiaLadrillo: ['#FFFFFF', 0.92, 0, { tex: 'celosia', alphaTest: 0.4, side: THREE.DoubleSide }],
-  plafonMadera: ['#B98E62', 0.68, 0, { tex: 'listones' }],                            // plafón de las logias
+  celosia:   ['#8E6B45', 0.58, 0.05],                                                 // celosías corredizas
+  plafonMadera: ['#B98E62', 0.68, 0],                            // plafón de las logias
   vidrio:    ['#A9C4C2', 0.04, 0.55, { transparent: true, opacity: 0.30, depthWrite: false }],
   barandal:  ['#D6E6EA', 0.05, 0.10, { transparent: true, opacity: 0.14, depthWrite: false }],
   oro:       ['#B8973A', 0.32, 0.85],
 
   // ── Estructura y entrepiso acústico ──
-  muroInt:   ['#F5F1EA', 0.95, 0, { tapa: '#6F6A63' }],
+  muroInt:   ['#F5F1EA', 0.95, 0, { tex: 'estuco', bump: 0.7, tapa: '#6F6A63' }],
   losa:      ['#C9C5BC', 0.92, 0, { tex: 'concreto', tapa: '#55514C' }],              // losa maciza de 25 cm
   firme:     ['#DAD6CE', 0.92, 0, { tapa: '#B4AEA4' }],                               // firme flotante
   manta:     ['#C9A23A', 0.90, 0, { tapa: '#E2A91B' }],                               // manta acústica (se ve en los cortes)
   lana:      ['#E6D58A', 1.00, 0, { tapa: '#EDD564' }],                               // lana mineral sobre el plafón
-  plafon:    ['#F8F6F1', 0.96, 0, { tapa: '#FFFFFF' }],                               // plafón desacoplado
+  plafon:    ['#F8F6F1', 0.96, 0, { tex: 'estuco', bump: 0.35, tapa: '#FFFFFF' }],                               // plafón desacoplado
   concreto:  ['#BDB9B1', 0.95, 0, { tex: 'concreto', tapa: '#55514C' }],
-  inox:      ['#C3C7CA', 0.30, 0.90],
+  inox:      ['#C3C7CA', 0.30, 0.90, { tex: 'cepillado' }],
   ledMueble: ['#FFF1D6', 0.50, 0, { emissive: '#FFD08A', emissiveIntensity: 2.6 }],   // tira de LED dentro de los muebles: prende al abrir, a cualquier hora
   luz:       ['#FFF1D6', 0.50, 0, { emissive: '#FFC878', emissiveIntensity: 0 }],     // luminarias cálidas (2700 K): se encienden al atardecer
   luzNeutra: ['#F4F6FA', 0.50, 0, { emissive: '#E6EEFF', emissiveIntensity: 0 }],     // luminarias neutras (4000 K): gimnasio, trabajo, estacionamiento
   luzVerde:  ['#BFE8CF', 0.50, 0, { emissive: '#54E08A', emissiveIntensity: 0 }],     // pilotos: cargador listo, montacoches libre
 
   // ── Pisos ──
-  madera:    ['#D2AE82', 0.62, 0, { tex: 'duela' }],
+  madera:    ['#D2AE82', 0.62, 0],
   piedra:    ['#EFE8DC', 0.48, 0, { tex: 'terrazo' }],
-  azulejo:   ['#ECEBE7', 0.30, 0, { tex: 'loseta', bump: 0.4 }],                      // porcelanato 40 × 40: baños y lavandería
-  porcelanato: ['#EFE8DC', 0.36, 0, { tex: 'terrazo40', bump: 0.3 }],                 // tipo terrazo, 40 × 40: lobby, vestíbulos y corredores
+  azulejo:   ['#ECEBE7', 0.24, 0, { tex: 'loseta' }],                      // porcelanato 40 × 40: baños y lavandería
+  porcelanato: ['#EFE8DC', 0.36, 0, { tex: 'terrazo40' }],                 // tipo terrazo, 40 × 40: lobby, vestíbulos y corredores
   cenefa:    ['#8F806C', 0.40, 0, { tex: 'terrazo40' }],                              // el borde oscuro que absorbe lo que no da pieza entera
-  duelaCeramica: ['#CFAA7E', 0.50, 0, { tex: 'duela20' }],                            // tipo madera, 20 × 120: café, work space y salas de juntas
-  exterior:  ['#DCD2C1', 0.86, 0, { tex: 'placa', bump: 0.6 }],                       // 2 cm, 40 × 80, sobre soportes: terrazas del rooftop
+  duelaCeramica: ['#CFAA7E', 0.50, 0],                            // tipo madera, 20 × 120: café, work space y salas de juntas
+  exterior:  ['#DCD2C1', 0.86, 0, { tex: 'placa' }],                       // 2 cm, 40 × 80, sobre soportes: terrazas del rooftop
   mosaico:   ['#FFFFFF', 0.25, 0, { tex: 'mosaico' }],
-  deck:      ['#B38D66', 0.80, 0, { tex: 'deck', bump: 0.8 }],
+  deck:      ['#B38D66', 0.80, 0],
   caucho:    ['#55585B', 0.95, 0, { tex: 'asfalto' }],
   caucho2:   ['#8FB7A5', 0.95, 0],
   asfalto:   ['#7C7D7F', 0.97, 0, { tex: 'asfalto' }],
-  adoquin:   ['#C9C0B2', 0.90, 0, { tex: 'loseta', bump: 0.5 }],
+  adoquin:   ['#C9C0B2', 0.90, 0, { tex: 'loseta', bump: 1.3, micro: ['poro', 0.5] }],
   linea:     ['#F2D36B', 0.80, 0],
   pintura:   ['#F4F2EC', 0.80, 0],                                                   // rayas de cajones y cruces peatonales
   pinturaVerde: ['#6FA58A', 0.85, 0],                                                // andador peatonal del estacionamiento
 
-  pergola:   ['#8A6748', 0.70, 0, { tex: 'fibra' }],                                  // pino termotratado: aguanta el sol sin barniz
+  pergola:   ['#8A6748', 0.70, 0],                                  // pino termotratado: aguanta el sol sin barniz
 
   // ── Mobiliario ──
-  nogal:     ['#7E5C40', 0.62, 0, { tex: 'fibra' }],
-  roble:     ['#C39D70', 0.68, 0, { tex: 'fibra' }],
+  nogal:     ['#7C6049', 0.60, 0],
+  roble:     ['#C39D70', 0.68, 0],
   blanco:    ['#FAFAF7', 0.60, 0],
   tela:      ['#E4DCCF', 0.98, 0, { tex: 'tejido' }],
   telaGris:  ['#8C8F92', 0.98, 0, { tex: 'tejido' }],
@@ -66,6 +67,17 @@ export const PALETA = {
   telaTerra: ['#BA714F', 0.98, 0, { tex: 'tejido' }],
   telaVerde: ['#8F9C7F', 0.98, 0, { tex: 'tejido' }],
   negro:     ['#1F1F21', 0.50, 0.20],
+  fruta:     ['#E58A1F', 0.55, 0],
+  telaNegra: ['#232326', 0.90, 0, { tex: 'tejido' }],                                   // malla de las bocinas
+  lanaTela:  ['#E4DCCF', 1.00, 0, { tex: 'lana' }],                                    // tapetes: rizo de lana
+  lanaGris:  ['#8C8F92', 1.00, 0, { tex: 'lana' }],
+  goma:      ['#2A2B2D', 0.82, 0],                                                    // mangos, llantas y discos recubiertos
+  cromo:     ['#E6E9EB', 0.09, 1.00],                                                 // ejes, guías y llaves
+  tapiz:     ['#2B2C30', 0.46, 0.02, { tex: 'estuco', bump: 1.4 }],                     // vinil del gimnasio
+  pintado:   ['#34373B', 0.36, 0.35],                                                 // acero con pintura al horno: máquinas
+  acento:    ['#C9702E', 0.42, 0.10],                                                 // palancas y pernos: se ven sin buscarlos
+  ceramica:  ['#FBFBF9', 0.10, 0],                                                    // WC, lavabos y tazas
+  papel:     ['#F6F1E6', 0.95, 0],
   cuarzo:    ['#F5F2EC', 0.22, 0, { tex: 'veta' }],
   espejo:    ['#DDE3E6', 0.03, 1.00],
   pantalla:  ['#0E1013', 0.12, 0.40],
@@ -78,6 +90,7 @@ export const PALETA = {
   julieta:   ['#4F8A3C', 0.90, 0, { side: THREE.DoubleSide }],                         // Julietas de los costados: tres verdes, de la hoja madura al brote
   julieta2:  ['#6FA544', 0.90, 0, { side: THREE.DoubleSide }],
   julieta3:  ['#A4C257', 0.90, 0, { side: THREE.DoubleSide }],
+  sombraVerde: ['#3D5E2E', 1.00, 0],                                                    // lo de adentro de una copa: sombra, no hueco
   tronco:    ['#6A4D38', 0.95, 0],
   tierra:    ['#5B4A3B', 1.00, 0, { tapa: '#D8CFBD' }],
   agua:      ['#49B3CF', 0.05, 0.20, { transparent: true, opacity: 0.70 }],
@@ -132,6 +145,22 @@ export const HALOS = {
   haloMueble: '#FFB870',     // la luz interior de un mueble abierto
 };
 
+// Detalle fino por textura: qué grano lleva y qué tanto se nota
+const MICRO = { fibra: ['fibra', 0.16], duela: ['fibra', 0.14], duela20: ['fibra', 0.12], deck: ['fibra', 0.20], listones: ['fibra', 0.16], tejido: ['hilo', 0.20], lana: ['hilo', 0.24], cantera: ['poro', 0.20], ladrillo: ['poro', 0.34], concreto: ['poro', 0.24], placa: ['poro', 0.22], asfalto: ['poro', 0.40], pasto: ['fibra', 0.10], estuco: ['poro', 0.045], loseta: ['poro', 0.05], terrazo40: ['poro', 0.08], terrazo: ['poro', 0.08], veta: ['poro', 0.04], mosaico: ['poro', 0.12], cepillado: ['fibra', 0.10] };
+const CANAL = { poro: [1, 0, 0], fibra: [0, 1, 0], hilo: [0, 0, 1] }, METROS = { poro: 0.16, fibra: 0.34, hilo: 0.07 };
+function detallar(mat, micro, [tipo, fuerza], mapa) {
+  const k = new THREE.Vector2(1 / mapa.repeat.x / METROS[tipo], 1 / mapa.repeat.y / METROS[tipo]), c = new THREE.Vector3(...CANAL[tipo]);
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uMicro: { value: micro }, uMicroK: { value: k }, uMicroC: { value: c }, uMicroF: { value: fuerza } });
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uMicro; uniform vec2 uMicroK; uniform vec3 uMicroC; uniform float uMicroF; float grano;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\ngrano = dot(texture2D(uMicro, vMapUv * uMicroK).rgb, uMicroC) - 0.5; diffuseColor.rgb *= 1.0 + grano * 2.0 * uMicroF;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + grano * uMicroF, 0.03, 1.0);');
+  };
+}
+
+import { hacerAgua, hacerFondo } from './agua.js';
+import { hacerEspejo } from '../visor/espejos.js';
+import { ESPECIE, hacerMadera, hacerLadrillo } from './materia.js';
 export function crearMateriales(planos, alCargar) {
   const m = {}, tex = crearTexturas(alCargar), tapas = new Map();
   const tapa = color => {
@@ -139,15 +168,28 @@ export function crearMateriales(planos, alCargar) {
     return tapas.get(color);
   };
   for (const [k, [color, roughness, metalness, extra = {}]] of Object.entries(PALETA)) {
-    const { tex: t, bump, tapa: colorTapa, ...resto } = extra;
+    const { tex: t0, bump, micro, tapa: colorTapa, ...resto } = extra, viva = k in ESPECIE || k.startsWith('ladrillo'), t = viva ? null : t0;
     const o = { color, roughness, metalness, ...resto, clippingPlanes: planos, clipShadows: true };
-    if (t && tex[t]) { o.map = tex[t].map; if (bump && tex[t].bump) { o.bumpMap = tex[t].bump; o.bumpScale = bump; } }
+    if (t && tex[t]) { o.map = tex[t].map; if (tex[t].normal && bump !== 0) { o.normalMap = tex[t].normal; o.normalScale = new THREE.Vector2(bump || 1, bump || 1); } }
     m[k] = new THREE.MeshStandardMaterial(o);
+    if (o.map && tex._micro) detallar(m[k], tex._micro, micro || MICRO[t] || ['poro', 0.12], o.map);
+    if (viva) (k.startsWith('ladrillo') ? hacerLadrillo : hacerMadera)(m[k], k);
+    if (k === 'agua' || k === 'espejoAgua') hacerAgua(m[k], k === 'agua'); if (k === 'mosaico') hacerFondo(m[k]); if (k === 'espejo') hacerEspejo(m[k]);
     m[k].name = k;
     // Tapa de corte: se ve por dentro de los sólidos cuando un plano los rebana
     m[k].userData.tapa = tapa(colorTapa || '#2A2623');
   }
   m._tapa = tapa('#2A2623');
+
+  // Follaje: ramos recortados. La luz se calcula como si toda la copa fuera una esfera, no cuadros sueltos
+  for (const [k, color] of [['fronda1', '#6F9C52'], ['fronda2', '#86B45C'], ['fronda3', '#A9C873'], ['frondaSeca', '#C9B56A']]) {
+    const f = m[k] = new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0, map: tex._follaje || null, alphaTest: tex._follaje ? 0.42 : 0, side: THREE.DoubleSide, clippingPlanes: planos, clipShadows: true });
+    f.name = k; f.userData.tapa = m._tapa;
+    f.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal;')
+        .replace('#include <alphatest_fragment>', '{ float nivel = 0.5 * log2(max(dot(dFdx(vMapUv * 1024.0), dFdx(vMapUv * 1024.0)), dot(dFdy(vMapUv * 1024.0), dFdy(vMapUv * 1024.0)))); diffuseColor.a *= 1.0 + max(0.0, nivel) * 0.28; }\n#include <alphatest_fragment>');   // de lejos la hoja no se adelgaza
+    };
+  }
 
   // Imágenes: los cuadros (galería de portadas) y las teles encendidas brillan con su propia imagen
   for (const [k, mapa, brillo] of [['arte', tex._arte, 0.16], ['tele', tex._teles, 0.95], ['panel', tex._panel, 0.55]]) {

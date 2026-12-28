@@ -32,6 +32,7 @@ export async function retratar(mirada, ancho, alto, o = {}) {
 
   const fov = (ajuste && ajuste.fov) || base.fov, antes = { asp: camara.aspect, fov: camara.fov };
   camara.aspect = ancho / alto; camara.fov = fov; camara.updateProjectionMatrix();
+  S.reflejar();                                           // los espejos, con el encuadre de la foto
   const sol = escena.children.find((l) => l.isDirectionalLight && l !== techo), cielo = escena.children.find((l) => l.isHemisphereLight);
   const cl = luzDeCielo(), I = { cielo: cielo.intensity, amb: escena.environmentIntensity, sol: sol.position.clone(), mapa: sol.shadow.mapSize.x };
   cielo.intensity = I.cielo * (1 - contacto); escena.environmentIntensity = I.amb * (1 - contacto * 0.45);

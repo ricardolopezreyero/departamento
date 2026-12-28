@@ -13,6 +13,7 @@ import { E } from '../datos/edificio.js';
 import { CONTACTOS, CIRCUITOS, DATOS_DEPTO, CENTRO, CARRIL, PARED_X, DUCTO_E as D, PATIO, CUARTO_E, ANTENAS, SITE, WIFI, BATERIAS } from '../datos/electricidad.js';
 import { ROOFTOP } from '../datos/niveles.js';
 import { PIEZAS } from './piezas.js';
+import { placaFina } from './finas.js';
 import { colocar } from './lote.js';
 
 const P = E.planta, K = 'cables', EQ = 'equipos';
@@ -39,13 +40,20 @@ function tablero(l, [x1, y1, x2, y2], z0, z1, cara = '-y') {
   else l.caja('negro', x1 - g, y1 + m, x1, y2 - m, z0 + m, z1 - m, EQ);
 }
 // Placa en el muro (o repetidor en el plafón)
-function placa(l, [x, y, z, t, cara], techo) {
+function placa(l, p, techo) { l.lejos = true; dibujaPlaca(l, p, techo); l.lejos = false; (l.placas ??= []).push(p); }
+// Al terminar un lote, todas sus placas se anotan juntas: de cerca salen con sus teclas, ranuras y tornillos
+export function anotarPlacas(l, techo) {
+  const ps = l.placas; if (!ps) return; l.placas = null;
+  l.finos.push({ clave: 'placas:' + ps.map(p => p.map(v => (typeof v === 'number' ? v.toFixed(3) : v)).join(',')).join(';'), dibujar: x => ps.forEach(p => dibujaPlaca(x, p, techo)), sx: 1, sz: 1 });
+}
+function dibujaPlaca(l, [x, y, z, t, cara], techo) {
   if (z === null) {
     if (t === 'w') { l.cilindro('blanco', x, y, 0.09, techo - 0.035, techo, EQ, null, 12); l.cilindro('luzVerde', x, y, 0.014, techo - 0.04, techo - 0.035, 'luces', null, 6); }
     return;
   }
   if (t === 'l') return;                                       // la luz de cortesía ya está dibujada
   const enX = cara === undefined ? PARED_X.some(v => Math.abs(v - x) < 0.006) : cara, g = 0.006, a = t === 'f' ? 0.06 : 0.04, h = 0.058;
+  if (l.fino) return placaFina(l, x, y, z, t, enX);
   const mat = t === 'f' ? 'negro' : t === 'd' ? 'pantalla' : 'blanco';
   if (enX) l.caja(mat, x - g, y - a, x + g, y + a, z - h, z + h, EQ); else l.caja(mat, x - a, y - g, x + a, y + g, z - h, z + h, EQ);
 }

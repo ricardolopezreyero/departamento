@@ -2,15 +2,18 @@
 // Así 44 departamentos amueblados se dibujan con unos cientos de llamadas.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { plumaFina, masa } from './fino.js';
+import { ESPECIE, vetear, entablar, aparejar, rosca } from './materia.js';
 
 const EJE_Y = new THREE.Vector3(0, 1, 0);
 
 // Coordenadas de textura en metros reales, proyectadas según hacia dónde mira cada cara
 // `o` = punto donde arranca la primera pieza [x, y, z] (planta y altura): así las juntas caen a escuadra con el cuarto
 function uvCaja(g, [ox, oy, oz] = [0, 0, 0]) {
-  const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
+  const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), N = n.array, paso = g.index ? 1 : 3;
+  let ax = 0, ay = 0, az = 0;
   for (let i = 0; i < p.count; i++) {
-    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    if (i % paso === 0) { ax = ay = az = 0; for (let k = i; k < i + paso; k++) { ax += N[3 * k]; ay += N[3 * k + 1]; az += N[3 * k + 2]; } ax = Math.abs(ax); ay = Math.abs(ay); az = Math.abs(az); }   // un triángulo, una sola proyección
     if (ay >= ax && ay >= az) { uv[2 * i] = p.getX(i) - ox; uv[2 * i + 1] = p.getZ(i) - oy; }
     else if (ax >= az) { uv[2 * i] = p.getZ(i) - oy; uv[2 * i + 1] = p.getY(i) - oz; }
     else { uv[2 * i] = p.getX(i) - ox; uv[2 * i + 1] = p.getY(i) - oz; }
@@ -20,7 +23,7 @@ function uvCaja(g, [ox, oy, oz] = [0, 0, 0]) {
 
 // Invierte el sentido de los triángulos (hace falta después de un espejo)
 function voltear(g) {
-  for (const nombre of ['position', 'normal', 'uv']) {
+  for (const nombre of ['position', 'normal', 'uv', 'leno', 'hilada']) {
     const a = g.attributes[nombre]; if (!a) continue;
     const v = a.array, k = a.itemSize;
     for (let i = 0; i < v.length; i += 3 * k) for (let j = 0; j < k; j++) { const t = v[i + k + j]; v[i + k + j] = v[i + 2 * k + j]; v[i + 2 * k + j] = t; }
@@ -33,14 +36,19 @@ export const galeria = i => { const c = ((i % 48) + 48) % 48, x = c % 8, y = Mat
 export const escena = i => [0.004, 1 - (i + 0.995) / 3, 0.996, 1 - (i + 0.005) / 3];                    // 3 escenas de tele, una sobre otra
 
 export class Lote {
-  constructor() { this.partes = new Map(); }
+  // `fino` = se dibuja la versión de cerca. `lejos` = lo que se agregue ahora se esconde cuando ya se ve la de cerca.
+  // `finos` guarda cómo volver a dibujar cada cosa con detalle, para cuando alguien se acerque.
+  constructor(fino = false) { this.partes = new Map(); this.fino = fino; this.lejos = false; this.finos = []; }
 
   _agrega(mat, capa, g, M, uvPropia = false) {
     if (g.index) { const n = g.toNonIndexed(); g.dispose(); g = n; }
-    for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal' && !(uvPropia && a === 'uv')) g.deleteAttribute(a);
+    for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal' && a !== 'leno' && a !== 'hilada' && !(uvPropia && a === 'uv')) g.deleteAttribute(a);
+    const madera = ESPECIE[mat]; if (madera && !madera.tabla && !g.attributes.leno) vetear(g, { familia: M ? M.elements[12] * 3.1 + M.elements[14] : 0 });
     if (M) g.applyMatrix4(M);
-    if (!uvPropia) uvCaja(g);
-    const k = mat + '|' + capa;
+    if (madera && !madera.tabla) g.deleteAttribute('uv');
+    else if (mat === 'ladrillo' || mat === 'ladrilloSuelto') g.deleteAttribute('uv');
+    else { if (!uvPropia) uvCaja(g); if (madera) { entablar(g); g.deleteAttribute('uv'); } }
+    const k = mat + '|' + capa + (this.lejos ? '|L' : '');
     if (!this.partes.has(k)) this.partes.set(k, []);
     this.partes.get(k).push(g);
   }
@@ -107,6 +115,9 @@ export class Lote {
     this._agrega(mat, capa, g, M);
   }
 
+  // Arco de dovelas (ver materia.js)
+  rosca(mat, eje, centro, zs, r, d0, d1, capa = 'estructura') { this._agrega(mat, capa, rosca(eje, centro, zs, r, d0, d1)); }
+
   // Lámina: un rectángulo plano con su propia imagen (cuadros, pantallas, halos de luz).
   //   o = esquina [x, y, z]; a y b = sus dos lados [dx, dy, dz]; uv = [u0, v0, u1, v1] de la imagen
   lamina(mat, o, a, b, uv = [0, 0, 1, 1], capa = 'muebles', M = null) {
@@ -141,11 +152,22 @@ export class Lote {
     this._agrega(mat, capa, g, M);
   }
 
+  // Dibuja algo dos veces: ahora, con cajas simples, y después, con detalle, si alguien se acerca.
+  // `clave` dice qué es (lo mismo se arma una sola vez, aunque esté en 44 departamentos).
+  conDetalle(clave, dibujar) {
+    if (this.fino) return dibujar(this);
+    this.lejos = true; dibujar(this); this.lejos = false; this.finos.push({ clave, dibujar, sx: 1, sz: 1 });
+  }
+  plumaEn(x, y, z, ry, capa) { return this.pluma(new THREE.Matrix4().makeTranslation(x, z, y).multiply(new THREE.Matrix4().makeRotationY(ry)), capa); }
+
   pluma(M, capa = 'muebles') {
+    if (this.fino) return plumaFina(this, M, capa);
     return {
       c: (mat, u1, v1, u2, v2, z0, z1, origen) => this.caja(mat, u1, v1, u2, v2, z0, z1, capa, M, origen),
       cil: (mat, u, v, r, z0, z1, seg, rTop) => this.cilindro(mat, u, v, r, z0, z1, capa, M, seg, rTop),
-      esf: (mat, u, v, z, r, esc, detalle) => this.esfera(mat, u, v, z, r, capa, M, esc, detalle),
+      esf: (mat, u, v, z, r, esc = [1, 1, 1], detalle) => (mat.startsWith('hoja')                                  // lo verde siempre lleva hojas, aunque sean pocas
+        ? masa(this, mat, u, v, z, r, esc, M, capa, { dibujo: r > 0.5 ? 0 : 2, tam: r > 0.5 ? 0.42 + r * 0.30 : r * 1.35, cuantos: r > 0.5 ? Math.round(24 + r * 16) : 11, k: u * 3 + v, nucleo: 0.55 })
+        : this.esfera(mat, u, v, z, r, capa, M, esc, detalle)),
       disco: (mat, u, v, z, r, g, eje, seg) => this.disco(mat, u, v, z, r, g, eje, capa, M, seg),
       lam: (mat, o, a, b, uv) => this.lamina(mat, o, a, b, uv, capa, M),
       charco: (mat, u, v, z, r, rv = r) => this.charco(mat, u, v, z, r, rv, 'halos', M),
@@ -156,6 +178,7 @@ export class Lote {
 
   // Suma otro lote, espejado si hace falta (sx, sz = ±1 alrededor de los ejes 2·cx, 2·cz)
   absorbe(otro, sx = 1, sz = 1, ancho = 0, largo = 0) {
+    for (const f of otro.finos) this.finos.push({ ...f, sx: f.sx * sx, sz: f.sz * sz });
     const M = new THREE.Matrix4().makeTranslation(sx < 0 ? ancho : 0, 0, sz < 0 ? largo : 0).multiply(new THREE.Matrix4().makeScale(sx, 1, sz));
     for (const [k, lista] of otro.partes) {
       if (!this.partes.has(k)) this.partes.set(k, []);
@@ -171,11 +194,11 @@ export class Lote {
   mallas() {
     const out = [];
     for (const [k, lista] of this.partes) {
-      const [mat, capa] = k.split('|');
+      const [mat, capa, lejos] = k.split('|'); if (mat === 'ladrillo' || mat === 'ladrilloSuelto') aparejar(lista, mat !== 'ladrillo');
       const geometry = lista.length === 1 ? lista[0] : mergeGeometries(lista, false);
       if (lista.length > 1) lista.forEach(g => g.dispose());
       geometry.computeBoundingSphere();
-      out.push({ mat, capa, geometry });
+      out.push({ mat, capa, lejos: !!lejos, geometry });
     }
     this.partes.clear();
     return out;

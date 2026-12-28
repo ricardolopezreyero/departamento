@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { Lote, colocar, galeria, HALO } from './lote.js';
 import { PIEZAS } from './piezas.js';
+import { FINAS } from './finas.js';
 import { E, niveles } from '../datos/edificio.js';
 import { DEPARTAMENTO, NUCLEO } from '../datos/departamento.js';
 import { LOBBY, AMENIDADES, PARQUE, ROOFTOP, ESTACIONAMIENTO } from '../datos/niveles.js';
@@ -15,7 +16,7 @@ import { ALBERCA, PERSONA, alturas } from '../datos/alberca.js';
 import { ELEVADOR } from '../datos/elevador.js';
 import { CISTERNA, CELDAS, AGUA, AZOTEA, FRENTE } from '../datos/instalaciones.js';
 import { tubosCuadrante, tubosCentro, colectores, ventilas, riegoCabezal } from './tuberias.js';
-import { cablesCuadrante, cablesCentro, cablesMontacoches } from './cables.js';
+import { cablesCuadrante, cablesCentro, cablesMontacoches, anotarPlacas } from './cables.js';
 
 const PUERTA = 2.15;
 const P = E.planta, F = E.fachada, PISO = E.piso;
@@ -25,6 +26,7 @@ const CON_PLAFON = new Set(['lobby', 'amenidades', 'depto']);
 const losaDe = tipo => (tipo === 'estacionamiento' ? E.losaSotano : E.losa);       // grueso de lo que hay bajo el piso de un nivel
 
 // Crujías de la fachada (un cuadrante): dos vanos y las pilastras que los separan
+const DELANTE = new Map();                                                                 // jardineras de la banqueta
 const VANOS = [[MX2, F.eje - F.pila / 2], [F.eje + F.pila / 2, P.cx - F.medianera]];
 const PILAS = [[F.eje - F.pila / 2, F.eje + F.pila / 2], [P.cx - F.medianera, P.cx]];
 
@@ -40,12 +42,17 @@ export const CUADRANTES = [
 
 // ── Ayudas ───────────────────────────────────────────────────────────────────
 function muebles(l, lista, ctx, M0) {
-  for (const m of lista || []) {
+  if (lista && lista.length) l.conDetalle(claveDe(lista, ctx.techo, ctx.H), x => acomodar(x, lista, ctx, M0));
+}
+const numeros = new WeakMap(); let folio = 0;
+const claveDe = (o, ...n) => { if (!numeros.has(o)) numeros.set(o, ++folio); return [numeros.get(o), ...n.map(v => (v || 0).toFixed(2))].join(':'); };
+function acomodar(l, lista, ctx, M0) {
+  for (const m of lista) {
     const f = PIEZAS[m.t];
     if (!f) { console.warn('Pieza desconocida:', m.t); continue; }
     const { M, L, D } = colocar(m);
     if (M0) M.premultiply(M0);
-    f(l.pluma(M, 'muebles'), L, D, m, ctx);
+    (l.fino && FINAS[m.t] || f)(l.pluma(M, 'muebles'), L, D, m, ctx, f);
   }
 }
 const muros = (l, lista, H, mat = 'muroInt') => { for (const [x1, y1, x2, y2] of lista || []) l.caja(mat, x1, y1, x2, y2, 0, H); };
@@ -67,6 +74,7 @@ function pisos(l, cuartos, general, fijos = []) {
 function puertas(l, lista, H) {
   for (const d of lista || []) {
     const [x1, y1, x2, y2] = d.r, alX = (x2 - x1) > (y2 - y1);
+    l.caja('roble', x1, y1, x2, y2, 0, 0.0125, 'pisos');                                              // umbral macizo: el piso no se corta en la puerta
     if (!d.sinDintel) {
       l.caja('muroInt', x1, y1, x2, y2, PUERTA, H);
       // marco de la puerta
@@ -116,20 +124,13 @@ function barandal(l, x1, y1, x2, y2, base = 0.05, alto = 1.10, paso = 0.12) {
 //   eje 'x' corre a lo ancho y tiene de fondo d0–d1 en y; eje 'y', al revés.
 //   `clave` = cuánto muro queda entre la clave del arco y zTop.
 function arqueria(l, mat, eje, t0, t1, vanos, z0, zTop, clave, d0, d1, capa = 'estructura') {
-  const s = new THREE.Shape();
-  let abajo = false;
-  s.moveTo(t0, zTop);
-  vanos.forEach(([a, b], i) => {
-    const r = (b - a) / 2, zs = Math.max(z0, zTop - clave - r);
-    if (i === 0 && a - t0 > 1e-4) { s.lineTo(t0, z0); abajo = true; }
-    if (abajo) s.lineTo(a, z0);
-    s.lineTo(a, zs);
-    s.absarc(a + r, zs, r, Math.PI, 0, true);
-    if (t1 - b > 1e-4) { s.lineTo(b, z0); abajo = true; } else abajo = false;
-  });
-  if (abajo) s.lineTo(t1, z0);
-  s.lineTo(t1, zTop);
-  s.closePath();
+  const pila = (a, b, z) => { if (b - a > 1e-4 && z - z0 > 1e-4) eje === 'x' ? l.caja(mat, a, d0, b, d1, z0, z, capa) : l.caja(mat, d0, a, d1, b, z0, z, capa); };
+  const zs = vanos.map(([a, b]) => Math.max(z0, zTop - clave - (b - a) / 2)), base = Math.min(...zs);
+  let t = t0;
+  vanos.forEach(([a, b]) => { pila(t, a, base); t = b; }); pila(t, t1, base);      // cada pilastra se apareja sola, de esquina a esquina
+  const s = new THREE.Shape(); s.moveTo(t0, zTop); s.lineTo(t0, base);
+  vanos.forEach(([a, b], i) => { const r = (b - a) / 2; s.lineTo(a, base); s.lineTo(a, zs[i]); s.absarc(a + r, zs[i], r, Math.PI, 0, true); s.lineTo(b, base); if (mat === 'ladrillo') l.rosca(mat, eje, a + r, zs[i], r, d0, d1, capa); });
+  s.lineTo(t1, base); s.lineTo(t1, zTop); s.closePath();
   l.forma(mat, s, d0, d1, eje, capa);
 }
 
@@ -162,7 +163,10 @@ function envolvente(l, tipo, H, agua) {
       l.caja('muro', 0.70, 12.04, 0.80, P.cy, zb, 0.90); l.caja('muro', 0.70, 12.04, 0.80, P.cy, 2.30, H);
       l.caja('vidrio', 0.74, 12.04, 0.76, P.cy, 0.90, 2.30, 'fachada');
     } else l.caja('muro', 0.70, 12.04, 0.80, P.cy, zb, H);
-    l.caja('celosiaLadrillo', 0.535, 11.09, 0.585, P.cy, zb, H, 'fachada');
+    for (let z = zb, i = Math.round(zb / 0.07); z < H - 0.01; z += 0.07, i++) {                   // ladrillo por ladrillo: uno sí, uno no, y la hilada de arriba tapa el hueco
+      const largo = P.cy - 11.09, n = Math.round(largo / 0.40), m = largo / n;
+      for (let k = 0; k <= n; k++) { const a = Math.max(11.09, 11.09 + (k + ((i % 2) + 2) % 2 * 0.5) * m - 0.12), b = Math.min(P.cy, 11.09 + (k + ((i % 2) + 2) % 2 * 0.5) * m + 0.12); if (b - a > 0.03) l.caja('ladrilloSuelto', 0.50, a, 0.62, b, z + 0.0005, Math.min(H, z + 0.0695), 'fachada'); }
+    }
   };
 
   // Repisa técnica del costado, entre las dos ventanas: al centro el clima, tras una celosía y con puerta de registro;
@@ -399,7 +403,7 @@ function alberca(l) {
   l.caja('luz', xc - 0.027, by1, xc - 0.015, by2, zc - 0.03, zc - 0.015, 'luces'); l.charco('haloCalido', bx1 - 0.10, (by1 + by2) / 2, 0.012, 0.55, 1.7);
   l.tubo('inox', [xc - 0.13, by1 + 0.05, 0.20], [xc - 0.13, by2 - 0.05, 0.20], 0.018, 'muebles');                      // descansapiés
   for (let i = 0; i <= A.bancos; i++) { const y = by1 + 0.10 + i * (by2 - by1 - 0.20) / A.bancos; l.tubo('inox', [xc - 0.13, y, 0.20], [xc, y, 0.20], 0.010, 'muebles'); }
-  for (let i = 0; i < A.bancos; i++) PIEZAS.bancoBarra(l.pluma(new THREE.Matrix4().makeTranslation(bx1 - 0.22, 0, by1 + (i + 0.5) * (by2 - by1) / A.bancos)));
+  for (let i = 0; i < A.bancos; i++) l.conDetalle('bancoBarra' + i, x => PIEZAS.bancoBarra(x.pluma(new THREE.Matrix4().makeTranslation(bx1 - 0.22, 0, by1 + (i + 0.5) * (by2 - by1) / A.bancos))));
   // Escalera de afuera, con puerta: la orilla alta es la reja de la alberca y solo se entra por aquí
   const [ex1, ey1, ex2, ey2] = e.r, n = e.peraltes - 1, yd = ey1 + n * e.huella;
   for (let i = 0; i <= n; i++) {
@@ -536,7 +540,7 @@ function fachadaLuz(l, tipo, H, agua) {
   if (tipo === 'rooftop') {                                               // pérgola con líneas de LED y luz de piso
     l.charco('haloCalido', 2.85, 4.2, 0.036, 3.4, 3.8);                  // el piso es claro: con la mitad de luz se ve igual
     for (const [x, b] of [[0.67, 6.90], [5.13, agua ? ALBERCA.pergola.y : 6.90]]) l.caja('luz', x - 0.012, 1.45, x + 0.012, b, H - 0.012, H - 0.002, 'luces');
-    for (const x of [1.75, 2.85, 3.95]) for (let y = 1.7; y < 6.8; y += 0.62) l.caja('luz', x - 0.03, y - 0.03, x + 0.03, y + 0.03, H - 0.09, H - 0.02, 'luces');   // guirnalda de focos bajo la pérgola
+    for (const x of [1.75, 2.85, 3.95]) for (let y = 1.7; y < 6.8; y += 0.62) { l.esfera('luz', x, y, H - 0.085, 0.032, 'luces'); l.cilindro('negro', x, y, 0.014, H - 0.055, H - 0.01, 'muebles', null, 10); }   // guirnalda de focos bajo la pérgola
     l.caja('luz', MX1 + 0.17, vo + 0.17, P.cx, vo + 0.185, 0.07, 0.085, 'luces'); l.caja('luz', MX1 + 0.17, vo + 0.17, MX1 + 0.185, P.cy, 0.07, 0.085, 'luces');   // tira al pie del pretil
   }
 }
@@ -684,7 +688,7 @@ function centro(l, tipo, ctx) {
         const n = 14, paso = (y2 - y1) / n;
         for (let i = 0; i < n; i++) l.caja('cantera', x1, y2 - (i + 1) * paso, x2, y2 - i * paso, t, t * (i + 0.5) / n);
         barandal(l, x1, y1, x1, y2, t * 0.5, 0.95); barandal(l, x2 - 0.05, y1, x2 - 0.05, y2, t * 0.5, 0.95);
-      } else muebles(l, [{ ...x, cara: 'N' }], ctx, bajar);
+      } else muebles(l, DELANTE.get(x) || DELANTE.set(x, [{ ...x, cara: 'N' }]).get(x), ctx, bajar);
     }
   }
 }
@@ -699,13 +703,13 @@ function cuadrante(l, tipo, ctx, id) {
   if (tipo === 'depto') {
     const D = DEPARTAMENTO;
     muros(l, D.muros, ctx.H); pisos(l, D.cuartos, 'madera', D.muebles); puertas(l, D.puertas, ctx.H);
-    muebles(l, [...D.muebles, ...D.variantes[id].muebles], ctx);
+    muebles(l, D.muebles, ctx); muebles(l, D.variantes[id].muebles, ctx);
     caida(l, LUZ_DEPTO, ctx.techo);
   } else if (tipo === 'parque') muebles(l, PARQUE.cuadrante, ctx);
   else if (tipo === 'rooftop') {
     const agua = conAgua, [ax, ay, bx, by] = ROOFTOP.alberca, k = ROOFTOP.corona;
     pisos(l, [{ ...ROOFTOP.cuartos[0], origen: [ax - k, ay - k], huecos: agua ? [[ax - k, ay - k, bx, by + k], ROOFTOP.registro] : [] }]);   // la retícula arranca en la corona: alrededor del agua todo es pieza entera
-    muebles(l, [...ROOFTOP.cuadrante, ...(agua ? ROOFTOP.alberquero : ROOFTOP.terraza)], ctx);
+    muebles(l, ROOFTOP.cuadrante, ctx); muebles(l, agua ? ROOFTOP.alberquero : ROOFTOP.terraza, ctx);
     if (agua) { alberca(l); gente(l); }
   }
 }
@@ -730,7 +734,7 @@ export function instanciar(g, partes, mats) {
     if (!mat) { console.warn('Material desconocido:', p.mat); continue; }
     const poner = (material, tapa) => {
       const o = new THREE.Mesh(p.geometry, material);
-      o.userData.capa = p.capa; o.userData.tapa = tapa; o.userData.mat = material; o.matrixAutoUpdate = false;
+      o.userData.capa = p.capa; o.userData.tapa = tapa; o.userData.lejos = p.lejos; o.userData.mat = material; o.matrixAutoUpdate = false;
       o.updateMatrix();
       if (tapa) o.visible = false;
       else {
@@ -763,15 +767,15 @@ export function construir(mats) {
     // Un nivel = su centro + un cuadrante espejado cuatro veces, fundido en una malla por material
     const partes = memo(cache, `${nv.tipo}:${nv.h}:${H}:${i === 0}:${abajo}:${ctx.hAbajo}`, () => {
       const l = new Lote();
-      centro(l, nv.tipo, ctx);
+      centro(l, nv.tipo, ctx); anotarPlacas(l, ctx.techo);
       for (const q of CUADRANTES) {
         const variante = nv.tipo === 'depto' ? q.id : nv.tipo === 'rooftop' || nv.tipo === 'cubierta' ? String(ROOFTOP.conAlberca.includes(q.id)) : '';
-        const lq = memo(lotes, `${nv.tipo}:${nv.h}:${H}:${variante}`, () => { const x = new Lote(); cuadrante(x, nv.tipo, ctx, q.id); return x; });
+        const lq = memo(lotes, `${nv.tipo}:${nv.h}:${H}:${variante}`, () => { const x = new Lote(); cuadrante(x, nv.tipo, ctx, q.id); anotarPlacas(x, ctx.techo); return x; });
         l.absorbe(lq, q.sx, q.sz, 2 * P.cx, 2 * P.cy);
       }
-      return l.mallas();
+      return Object.assign(l.mallas(), { finos: l.finos });
     });
-    instanciar(g, partes, mats);
+    instanciar(g, partes, mats); nv.finos = partes.finos; nv.cerca = false;
 
     if (nv.tipo === 'depto' || nv.tipo === 'parque') {                 // lo que no se repite de un piso a otro
       const l = new Lote();
@@ -785,6 +789,22 @@ export function construir(mats) {
   });
   for (const l of lotes.values()) for (const lista of l.partes.values()) lista.forEach(x => x.dispose());
   return { raiz, niveles: lista };
+}
+
+// ── De cerca ─────────────────────────────────────────────────────────────────
+// Arma (una sola vez) la versión fina de lo que hay en un nivel y la cuelga de su grupo. Cada pieza se dibuja una vez y se
+// comparte entre pisos y entre los cuatro departamentos: para los de enfrente basta un espejo. Devuelve true cuando ya está.
+const armadas = new Map();
+export function acercar(nv, mats, cupo = Infinity) {
+  nv.porArmar ??= [...nv.finos];
+  while (nv.porArmar.length && cupo-- > 0) {
+    const { clave, dibujar, sx, sz } = nv.porArmar.shift();
+    if (!armadas.has(clave)) { const l = new Lote(true); dibujar(l); armadas.set(clave, l.mallas()); }
+    const antes = nv.grupo.children.length; instanciar(nv.grupo, armadas.get(clave), mats);
+    const M = new THREE.Matrix4().makeTranslation(sx < 0 ? 2 * P.cx : 0, 0, sz < 0 ? 2 * P.cy : 0).multiply(new THREE.Matrix4().makeScale(sx, 1, sz));
+    for (const o of nv.grupo.children.slice(antes)) { o.userData.fino = true; o.visible = false; o.matrix.copy(M); o.matrixWorldNeedsUpdate = true; }
+  }
+  return !nv.porArmar.length;
 }
 
 // Cuartos de un nivel, ya desdoblados a los cuatro cuadrantes (para etiquetas y fichas)

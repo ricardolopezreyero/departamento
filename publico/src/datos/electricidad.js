@@ -63,7 +63,7 @@ export const CIRCUITOS = [
     [0.66, 1.80, 0.75, 'a'], [0.66, 3.80, 0.57, 'a'] ] },                                  // apagadores de escalera sobre los dos burós: la luz se apaga sin levantarse (el segundo, bajo el antepecho de la ventana)
   { n: 2, uso: 'Alumbrado · cocina, sala, vestíbulo y terraza', polos: 1, amp: 10, cal: '14', va: 560, mat: 'eLuz', puntos: [
     ...luces(false), [6.65, 3.34, T, 'l'], [7.26, 3.34, T, 'l'], [7.87, 3.34, T, 'l'], ...logia(1), [4.52, 8.35, 0.30, 'l'], [5.82, 9.42, 0.30, 'l'],
-    [5.59, 9.23, 1.20, 'a'], [5.36, 9.23, 1.20, 'a'], [5.81, 10.85, 1.20, 'a'], [4.51, 3.45, 1.20, 'a'], [4.51, 1.40, 1.20, 'a'] ] },
+    [5.59, 9.23, 1.20, 'a'], [5.36, 9.23, 1.20, 'a'], [5.81, 10.85, 1.20, 'a'], [4.51, 3.45, 1.20, 'a'], [4.51, 1.40, 1.20, 'a'], [7.05, 8.08, 1.20, 'a'] ] },          // el último es el de la lavandería: afuera, junto a la puerta
   { n: 3, uso: 'Contactos · habitación principal', polos: 1, amp: 20, cal: '12', va: 1080, mat: 'eCont', puntos: [                       // uno en cada buró (con USB-C), no detrás de la cama
     [0.66, 1.65, 0.40, 'c'], [0.66, 3.93, 0.40, 'c'], [4.38, 1.50, 1.05, 'c'], [4.38, 2.70, 1.10, 'c'], [3.20, 4.33, 0.40, 'c'], [2.28, 5.34, 0.40, 'c'] ] },
   { n: 4, uso: 'Contactos · habitación multiusos', polos: 1, amp: 20, cal: '12', va: 1260, mat: 'eCont', puntos: [                       // tres en el muro de la cabecera: en las cuatro distribuciones queda uno junto a cada buró o cuna

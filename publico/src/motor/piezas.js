@@ -12,6 +12,7 @@
 import { HALO, galeria, escena } from './lote.js';
 import { MUEBLE, HERRAJE, modulosCloset } from '../datos/guardado.js';
 import { ELEVADOR } from '../datos/elevador.js';
+import { prenda, jala, jalaH, libro, botella, sillaFina, bancoFino, colganteFino, arbolFino, mataFina, tierraViva, taza } from './finas.js';
 
 const patas = (p, mat, L, D, h, g = 0.04, m = 0.04) => {
   for (const [u, v] of [[m, m], [L - m - g, m], [m, D - m - g], [L - m - g, D - m - g]]) p.c(mat, u, v, u + g, v + g, 0, h);
@@ -27,13 +28,14 @@ const G = MUEBLE.tablero, ZO = MUEBLE.zoclo, MA = MUEBLE.maletero, TOPE = MUEBLE
 
 // Puertas con bisagras, de u0 a u1 y de z0 a z1. Nunca menos de tres bisagras por hoja.
 function hojas(p, u0, u1, D, z0, z1, mat, n = u1 - u0 > 0.42 ? 2 : 1) {
+  if (p.fino) p.capa('puertas').c('negro', u0 + 0.001, D - 0.0235, u1 - 0.001, D - 0.0205, z0, z1, [0, 0, 0]);            // la sombra de la junta: entre dos puertas no se ve el blanco de adentro
   const w = (u1 - u0) / n, c = p.capa('puertas'), a = p.capa('abierto'), alto = z1 - z0, nb = HERRAJE.bisagras(alto);
   for (let i = 0; i < n; i++) {
     const a0 = u0 + i * w, a1 = a0 + w, izq = n === 2 ? i === 0 : true;                  // de qué lado cuelga
     c.c(mat, a0 + 0.002, D - 0.02, a1 - 0.002, D, z0 + 0.002, z1 - 0.002);
     const uj = izq ? a1 - 0.035 : a0 + 0.02;                                             // jaladera, a la altura de la mano
     const zj = z0 >= 1.2 ? [z0 + 0.03, z0 + 0.19] : z1 <= 1.0 ? [z1 - 0.19, z1 - 0.03] : [Math.max(z0 + 0.10, 0.95), Math.min(z1 - 0.10, 1.25)];
-    c.c('marco', uj, D, uj + 0.015, D + 0.022, zj[0], zj[1]);
+    if (p.fino) jala(c, uj + 0.0075, D, zj[0], zj[1]); else c.c('marco', uj, D, uj + 0.015, D + 0.022, zj[0], zj[1]);
     const ub = izq ? a0 : a1 - 0.02;                                                     // la hoja, abierta a 90°
     a.c(mat, ub, D, ub + 0.02, D + w - 0.004, z0 + 0.002, z1 - 0.002);
     for (let k = 0; k < nb; k++) {
@@ -44,11 +46,12 @@ function hojas(p, u0, u1, D, z0, z1, mat, n = u1 - u0 > 0.42 ? 2 : 1) {
 }
 // Cajones apilados. Abiertos, uno sale completo: correderas de tres tramos.
 function cajones(p, u0, u1, D, z0, z1, mat, n, saca = 1) {
+  if (p.fino) p.capa('puertas').c('negro', u0 + 0.001, D - 0.0235, u1 - 0.001, D - 0.0205, z0, z1, [0, 0, 0]);
   const h = (z1 - z0) / n, c = p.capa('puertas'), a = p.capa('abierto'), m = (u0 + u1) / 2;
   for (let i = 0; i < n; i++) {
     const za = z0 + i * h + 0.002, zb = z0 + (i + 1) * h - 0.002, f = i === saca ? Math.min(0.40, D - 0.06) : 0;
     c.c(mat, u0 + 0.002, D - 0.02, u1 - 0.002, D, za, zb);
-    c.c('marco', m - 0.08, D, m + 0.08, D + 0.016, zb - 0.05, zb - 0.035);
+    if (p.fino) jalaH(c, m, D, zb - 0.042, 0.16); else c.c('marco', m - 0.08, D, m + 0.08, D + 0.016, zb - 0.05, zb - 0.035);
     a.c(mat, u0 + 0.002, D - 0.02 + f, u1 - 0.002, D + f, za, zb);
     a.c('marco', m - 0.08, D + f, m + 0.08, D + f + 0.016, zb - 0.05, zb - 0.035);
     if (!f) continue;
@@ -67,7 +70,7 @@ function dentro(q, u0, u1, D, z0, z1, tipo, k = 0) {
     const n = HERRAJE.soportes(w);
     for (let i = 0; i < n; i++) { const u = a + 0.01 + i * (w - 0.04) / (n - 1); q.c('marco', u, f / 2 - 0.018, u + 0.02, f / 2 + 0.018, z + 0.014, z + 0.07); }
   };
-  const ropa = (z, largo) => { for (let i = 0, u = a + 0.035; u < b - 0.07; i++, u += 0.075) q.c(COLORES_ROPA[(i * 5 + k) % 6], u, 0.05, u + 0.05, f - 0.02, z - largo - ((i * 37 + k) % 4) * 0.05, z - 0.03); };
+  const ropa = (z, largo) => { for (let i = 0, u = a + 0.035; u < b - 0.07; i++, u += 0.075) { const za = z - largo - ((i * 37 + k) % 4) * 0.05, mat = COLORES_ROPA[(i * 5 + k) % 6]; q.fino ? prenda(q, mat, u + 0.025, 0.05, f - 0.02, za, z - 0.07, i + k) : q.c(mat, u, 0.05, u + 0.05, f - 0.02, za, z - 0.03); } };
   if (tipo === 'doble') {                                            // dos tubos: camisas arriba, pantalones abajo
     const zm = z0 + alto / 2;
     repisa(zm + 0.07); tubo(z1 - 0.14); ropa(z1 - 0.14, 0.62); tubo(zm - 0.10); ropa(zm - 0.10, 0.64);
@@ -106,7 +109,7 @@ function dentro(q, u0, u1, D, z0, z1, tipo, k = 0) {
       const z = z0 + j * alto / n + (j ? G : 0);
       if (j) repisa(z - G);
       if (tipo === 'libros') {
-        for (let i = 0, u = a + 0.02; u < b - 0.09; i++) { const t = (j * 7 + i * 3 + k) % 11, e = 0.04 + (t % 4) * 0.012; if (t === 5) { u += 0.07; continue; } q.c(LOMOS[t % 8], u, 0.05, u + e, f - 0.03, z, z + 0.19 + (t % 3) * 0.035); u += e + 0.004; }
+        for (let i = 0, u = a + 0.02; u < b - 0.09; i++) { const t = (j * 7 + i * 3 + k) % 11, e = 0.04 + (t % 4) * 0.012; if (t === 5) { u += 0.07; continue; } q.fino ? libro(q, LOMOS[t % 8], u, 0.05, u + e, f - 0.03, z, z + 0.19 + (t % 3) * 0.035, t) : q.c(LOMOS[t % 8], u, 0.05, u + e, f - 0.03, z, z + 0.19 + (t % 3) * 0.035); u += e + 0.004; }
       } else if (tipo === 'despensa') {
         for (let i = 0, u = a + 0.03; u < b - 0.10; i++, u += 0.105) {
           const t = (i + j * 2 + k) % 6;
@@ -167,6 +170,7 @@ function corrida(p, L, D, m, mat, planBase) {
 
 // Silla. giro: 0 mira a −v, 1 mira a +v, 2 mira a −u, 3 mira a +u
 function silla(p, u, v, mat = 'telaGris', giro = 0) {
+  if (p.fino) return sillaFina(p, u, v, mat, giro);
   const s = 0.44, a = 0.45;
   p.c(mat, u - s / 2, v - s / 2, u + s / 2, v + s / 2, a - 0.06, a);
   p.c('nogal', u - s / 2 + 0.01, v - s / 2 + 0.01, u + s / 2 - 0.01, v + s / 2 - 0.01, a - 0.085, a - 0.06);
@@ -178,6 +182,7 @@ function silla(p, u, v, mat = 'telaGris', giro = 0) {
 }
 
 function banco(p, u, v) {
+  if (p.fino) return bancoFino(p, u, v);
   p.cil('marco', u, v, 0.15, 0, 0.02, 10);
   p.cil('marco', u, v, 0.022, 0.02, 0.64, 6);
   p.cil('telaTerra', u, v, 0.17, 0.64, 0.70, 12);
@@ -186,17 +191,19 @@ function banco(p, u, v) {
 // Lámpara colgante: cable desde el plafón, pantalla y foco
 function colgante(p, u, v, zTecho, zLuz, r = 0.13, mat = 'marco', zSup = 0.03, halo = 'haloCalido') {
   p.charco(halo, u, v, zSup, 0.42 + (zLuz - zSup) * 0.55);
+  if (p.fino) return colganteFino(p, u, v, zTecho, zLuz, r, mat);
   p.c('negro', u - 0.004, v - 0.004, u + 0.004, v + 0.004, zLuz + 0.16, zTecho);
   p.cil(mat, u, v, r, zLuz, zLuz + 0.17, 10, r * 0.35);
   p.capa('luces').cil('luz', u, v, r * 0.72, zLuz - 0.012, zLuz + 0.004, 8);
 }
 
 // Árbol: tronco, dos ramas y una copa de varias masas en tres verdes
+const MASAS = [[0, 0, 1.0, 1.0], [0.52, 0.18, 0.80, 0.66], [-0.46, -0.30, 0.92, 0.62], [0.12, -0.52, 0.84, 0.56], [-0.22, 0.50, 0.78, 0.60], [0.05, 0.08, 1.30, 0.50], [-0.50, 0.25, 0.70, 0.45]];
 function arbol(p, u, v, z, alto = 2.2, copa = 0.85, k = 0) {
+  if (p.fino) return arbolFino(p, u, v, z, alto, copa, k, MASAS);
   const q = p.capa('vegetacion'), h = alto * 0.72, r = 0.045 + copa * 0.045;
   q.cil('tronco', u, v, r, z, z + h, 8, r * 0.6);
-  const masas = [[0, 0, 1.0, 1.0], [0.52, 0.18, 0.80, 0.66], [-0.46, -0.30, 0.92, 0.62], [0.12, -0.52, 0.84, 0.56], [-0.22, 0.50, 0.78, 0.60], [0.05, 0.08, 1.30, 0.50], [-0.50, 0.25, 0.70, 0.45]];
-  masas.forEach(([du, dv, dz, f], i) => q.esf(['hoja', 'hoja2', 'hoja', 'hoja3', 'hoja2', 'hoja2', 'hoja3'][(i + k) % 7], u + du * copa, v + dv * copa, z + alto * dz, copa * f, [1, 0.86, 1]));
+  MASAS.forEach(([du, dv, dz, f], i) => q.esf(['hoja', 'hoja2', 'hoja', 'hoja3', 'hoja2', 'hoja2', 'hoja3'][(i + k) % 7], u + du * copa, v + dv * copa, z + alto * dz, copa * f, [1, 0.86, 1]));
 }
 
 // Asiento y respaldo de una banca cómoda: el asiento cae un poco hacia atrás y el respaldo se recuesta unos 15°
@@ -213,6 +220,7 @@ function asientoBanca(p, L, D) {
 
 // Mata baja para jardineras y macetas
 function mata(q, u, v, z, r, k = 0) {
+  if (q.fino) return mataFina(q, u, v, z, r, k);
   q.esf(k % 3 === 0 ? 'hoja2' : k % 3 === 1 ? 'hoja' : 'hoja3', u, v, z + r * 0.55, r, [1, 0.8, 1]);
 }
 
@@ -330,7 +338,7 @@ export const PIEZAS = {
     if (m.barra) {
       p.c('inox', 0.03, D - 0.07, L - 0.03, D - 0.046, z0 - 0.09, z0 - 0.066);
       for (let i = 0; i < 3; i++) p.c('marco', 0.03 + i * (L - 0.08) / 2, D - 0.068, 0.05 + i * (L - 0.08) / 2, D - 0.048, z0 - 0.066, z0);
-      for (let i = 0; i < 3; i++) p.c(COLORES_ROPA[i * 2], 0.14 + i * 0.20, D - 0.30, 0.19 + i * 0.20, D + 0.12, z0 - 0.80, z0 - 0.10);
+      for (let i = 0; i < 3; i++) p.fino ? prenda(p, COLORES_ROPA[i * 2], 0.165 + i * 0.20, D - 0.28, D + 0.13, z0 - 0.84, z0 - 0.148, i) : p.c(COLORES_ROPA[i * 2], 0.14 + i * 0.20, D - 0.30, 0.19 + i * 0.20, D + 0.12, z0 - 0.80, z0 - 0.10);
     }
   },
   cuna(p, L, D) {
@@ -445,7 +453,7 @@ export const PIEZAS = {
       p.c('marco', (i + 0.5) * b / n - 0.10, D - 0.03, (i + 0.5) * b / n + 0.10, D - 0.014, 0.775, 0.79);
     }
     p.c('cuarzo', 0, 0, b, D, 0.86, 0.90);
-    p.c('azulejo', 0, 0, b, 0.012, 0.90, 1.50, [0, 0, 0.90]);  // salpicadero: pieza y media de 40, y la media sale de la misma pieza
+    p.c('azulejo', 0, 0, b + 0.03, 0.012, 0.90, 1.50, [0, 0, 0.90]);  // salpicadero: pieza y media de 40, y la media sale de la misma pieza
     p.c('nogal', 0, 0, b, 0.34, 1.50, 2.30);                   // alacenas altas
     for (let i = 1; i < n; i++) p.c('negro', i * b / n - 0.003, 0.34, i * b / n + 0.003, 0.343, 1.50, 2.30);
     p.capa('luces').c('luz', 0.05, 0.05, b - 0.05, 0.10, 1.488, 1.50);   // luz bajo alacena
@@ -684,6 +692,7 @@ export const PIEZAS = {
     const h = m.alto || 0.45;
     p.c('cantera', 0, 0, L, D, 0, h - 0.06);
     p.c('tierra', 0.06, 0.06, L - 0.06, D - 0.06, h - 0.06, h - 0.02);
+    if (p.fino) { tierraViva(p, 0.07, 0.07, L - 0.07, D - 0.07, h - 0.022, Math.round(L * 7 + D * 3)); for (const r of [[-0.02, -0.02, L + 0.02, 0.06], [-0.02, D - 0.06, L + 0.02, D + 0.02], [-0.02, 0.06, 0.06, D - 0.06], [L - 0.06, 0.06, L + 0.02, D - 0.06]]) p.c('cantera', ...r, h - 0.055, h); }          // remate con vuelo
     const q = p.capa('vegetacion');
     const largo = Math.max(L, D), alLargo = L >= D, n = Math.max(1, Math.floor(largo / 0.5));
     for (let i = 0; i < n; i++) {
@@ -889,22 +898,16 @@ export const PIEZAS = {
       }
     }
   },
-  caminadora(p, L, D) {
-    p.c('negro', 0.30, 0.08, L, D - 0.08, 0.06, 0.18);                 // plataforma
-    p.c('caucho', 0.36, 0.14, L - 0.04, D - 0.14, 0.18, 0.19);         // banda
-    p.c('inox', 0.30, 0.08, L, 0.12, 0.18, 0.21); p.c('inox', 0.30, D - 0.12, L, D - 0.08, 0.18, 0.21);
-    for (const v of [0.08, D - 0.13]) { p.c('negro', 0.30, v, 0.36, v + 0.05, 0.18, 1.18); p.c('inox', 0.30, v, 0.95, v + 0.05, 0.98, 1.03); }
-    p.c('negro', 0.24, 0.08, 0.40, D - 0.08, 1.14, 1.20);
-    p.c('pantalla', 0.20, 0.16, 0.26, D - 0.16, 1.18, 1.46);           // consola
+  caminadora(p, L, D) {                                                // v = 0: la consola; la banda corre hacia el pasillo
+    p.c('negro', 0.08, 0.10, L - 0.08, D, 0.06, 0.15); p.c('caucho', 0.15, 0.36, L - 0.15, D - 0.04, 0.15, 0.158); p.c('negro', 0.10, 0.08, L - 0.10, 0.36, 0.15, 0.24);
+    for (const u of [0.05, L - 0.10]) { p.c('pintado', u, 0.10, u + 0.05, 0.18, 0.15, 1.18); p.c('goma', u, 0.14, u + 0.05, 0.70, 1.00, 1.04); }
+    p.c('negro', 0.05, 0.08, L - 0.05, 0.24, 1.14, 1.20); p.c('pantalla', 0.12, 0.09, L - 0.12, 0.13, 1.22, 1.58);
   },
-  maquinaGym(p, L, D) {
-    p.c('negro', 0, 0.05, 0.10, D - 0.05, 0, 1.95);
-    for (let i = 0; i < 9; i++) p.c('inox', 0.10, D / 2 - 0.16, 0.26, D / 2 + 0.16, 0.25 + i * 0.12, 0.34 + i * 0.12);   // placas de peso
-    p.c('negro', 0, D / 2 - 0.03, 0.90, D / 2 + 0.03, 1.90, 1.96);
-    p.c('negro', 0.86, D / 2 - 0.25, 0.90, D / 2 + 0.25, 1.50, 1.54);
-    p.c('telaGris', 0.45, D / 2 - 0.18, L, D / 2 + 0.18, 0.42, 0.50);      // banca
-    p.c('telaGris', 0.38, D / 2 - 0.18, 0.48, D / 2 + 0.18, 0.50, 1.05);
-    p.c('negro', 0.55, D / 2 - 0.05, L - 0.1, D / 2 + 0.05, 0, 0.42);
+  maquinaGym(p, L, D, m) {                                              // v = 0: la torre de placas; la persona queda hacia el pasillo
+    const c = L / 2; for (const s of [-1, 1]) p.c('pintado', c + s * 0.205 - 0.025, 0.09, c + s * 0.205 + 0.025, 0.15, 0, 1.74);
+    p.c('pintado', c - 0.23, 0.09, c + 0.23, 0.15, 1.68, 1.75); p.c('negro', c - 0.15, 0.06, c + 0.15, 0.18, 0.13, 0.74); p.c('pintado', c - 0.035, 0.12, c + 0.035, D - 0.10, 0.01, 0.07);
+    p.c('tapiz', c - 0.18, 0.92, c + 0.18, 1.28, 0.44, 0.51); p.c('pintado', c - 0.03, 1.07, c + 0.03, 1.13, 0.07, 0.44); if (m.k !== 5) p.c('tapiz', c - 0.15, 0.76, c + 0.15, 0.84, 0.56, 1.18);
+    if (m.k === 0) p.c('cromo', c - 0.42, 0.80, c + 0.42, 0.83, 1.78, 1.81);
   },
   rackPesas(p, L, D) {
     for (const u of [0.04, L - 0.10]) p.c('negro', u, 0.04, u + 0.06, D - 0.04, 0, 1.0);

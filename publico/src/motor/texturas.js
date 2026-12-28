@@ -50,123 +50,97 @@ function juntas(g, gb, W, xs, ys, ancho, color) {
   for (const [q, tono] of [[g, color], [gb, '#303030']]) if (q) { q.fillStyle = tono; for (const k of xs) q.fillRect(k, 0, ancho, W); for (const k of ys) q.fillRect(0, k, W, ancho); }
 }
 
+// ── Materia prima: ruido que se repite sin costura, madera de verdad y relieve ──
+const TELEFONO = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 800px)').matches, Q = TELEFONO ? 0.5 : 1;
+function ruido(nx, ny, R) {
+  const v = Float32Array.from({ length: nx * ny }, () => R()), s = (t) => t * t * (3 - 2 * t);
+  return (u, w) => {                                                     // u, w de 0 a 1
+    const x = u * nx, y = w * ny, i = Math.floor(x), j = Math.floor(y), a = s(x - i), b = s(y - j), i0 = ((i % nx) + nx) % nx, i1 = (i0 + 1) % nx, j0 = (((j % ny) + ny) % ny) * nx, j1 = (j0 + nx) % (nx * ny);
+    return (v[j0 + i0] * (1 - a) + v[j0 + i1] * a) * (1 - b) + (v[j1 + i0] * (1 - a) + v[j1 + i1] * a) * b;
+  };
+}
+// Canto de una pieza: baja hacia la junta, como un porcelanato rectificado o una duela biselada
+function canto(gb, W, H, x, y, w, h, b) {
+  for (let i = 0; i < b; i++) { gb.fillStyle = `rgba(20,20,20,${0.55 * (1 - i / b) ** 1.5})`; rect(gb, W, H, x + i, y + i, w - 2 * i, 1); rect(gb, W, H, x + i, y + h - 1 - i, w - 2 * i, 1); rect(gb, W, H, x + i, y + i, 1, h - 2 * i); rect(gb, W, H, x + w - 1 - i, y + i, 1, h - 2 * i); }
+}
+// De alturas (blanco = alto) a mapa de normales. `fuerza` es cuánto sobresale
+function normales(lz, fuerza) {
+  const W = Math.round(lz.width * Q), H = Math.round(lz.height * Q), [c, g] = lienzo(W, H); g.drawImage(lz, 0, 0, W, H);
+  const s = g.getImageData(0, 0, W, H).data, o = g.createImageData(W, H), d = o.data, k = fuerza / 255 * Q;
+  for (let y = 0; y < H; y++) {
+    const a = ((y + H - 1) % H) * W, b = ((y + 1) % H) * W, m = y * W;
+    for (let x = 0; x < W; x++) {
+      const i = (x + W - 1) % W, j = (x + 1) % W;
+      const dx = (s[(m + i) * 4] - s[(m + j) * 4]) * k, dy = (s[(b + x) * 4] - s[(a + x) * 4]) * k, l = 1 / Math.sqrt(dx * dx + dy * dy + 1), q = (m + x) * 4;
+      d[q] = 127.5 + 127.5 * dx * l; d[q + 1] = 127.5 + 127.5 * dy * l; d[q + 2] = 127.5 + 127.5 * l; d[q + 3] = 255;
+    }
+  }
+  g.putImageData(o, 0, 0); return c;
+}
+
 const RECETAS = {
-  // Ladrillo arena, aparejo a soga. 8 ladrillos × 16 hiladas = 2.00 × 1.12 m
-  // (un mosaico grande y tonos muy cercanos: de lejos se lee como un paño, no como parches)
-  ladrillo() {
-    const W = 1024, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(7);
-    g.fillStyle = '#DDD0BC'; g.fillRect(0, 0, W, W); gb.fillStyle = '#3A3A3A'; gb.fillRect(0, 0, W, W);
-    for (let r = 0; r < 16; r++) for (let i = 0; i < 8; i++) {
-      const x = (i * 128 + (r % 2) * 64 + 3) % W, y = r * 64 + 3, d = (R() - 0.5) * 16, d2 = (R() - 0.5) * 6;
-      g.fillStyle = `rgb(${Math.round(203 + d)},${Math.round(170 + d + d2)},${Math.round(132 + d - d2)})`; rect(g, W, W, x, y, 122, 58);
-      if (R() < 0.10) { g.fillStyle = `rgba(90,60,35,${0.05 + R() * 0.06})`; rect(g, W, W, x, y, 122, 58); }
-      const v = 190 + Math.floor(R() * 40); gb.fillStyle = `rgb(${v},${v},${v})`; rect(gb, W, W, x, y, 122, 58);
-    }
-    moteado(g, W, W, R, 14000, 0.09); moteado(gb, W, W, R, 8000, 0.15);
-    return { c, b: cb, m: [2.0, 1.12] };
-  },
-  // Celosía de ladrillo: los huecos son transparentes
-  celosia() {
-    const W = 256, H = 128, [c, g] = lienzo(W, H), R = azar(11);
-    const tonos = ['#C9A680', '#D1B08C', '#BF9B74', '#C4A07A'];
-    for (let r = 0; r < 2; r++) { g.fillStyle = tonos[r * 2]; rect(g, W, H, r * 128 + 1, r * 64 + 2, 140, 60); }
-    g.globalCompositeOperation = 'source-atop'; moteado(g, W, H, R, 900, 0.14);
-    return { c, m: [0.44, 0.16] };
-  },
-  // Cantera clara en sillares de 1.40 × 0.50 m
+  // Cantera clara en sillares de 1.40 × 0.50 m, con su poro
   cantera() {
-    const W = 512, [c, g] = lienzo(W), R = azar(3);
-    g.fillStyle = '#F7F3EB'; g.fillRect(0, 0, W, W);
-    nubes(g, W, W, R, 30, 0.022, 60, 170); moteado(g, W, W, R, 4200, 0.05);
-    g.fillStyle = 'rgba(95,75,55,0.24)';
-    for (const y of [0, 256]) g.fillRect(0, y, W, 2);
-    g.fillRect(0, 0, 2, 256); g.fillRect(256, 256, 2, 256);
-    return { c, m: [1.4, 1.0] };
+    const W = 1024, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(3);
+    g.fillStyle = '#F7F3EB'; g.fillRect(0, 0, W, W); gb.fillStyle = '#B4B4B4'; gb.fillRect(0, 0, W, W);
+    nubes(g, W, W, R, 46, 0.026, 60, 260); moteado(g, W, W, R, 15000, 0.07, [1, 3]);
+    nubes(gb, W, W, R, 60, 0.05, 20, 120); moteado(gb, W, W, R, 16000, 0.22, [1, 3]);
+    for (let i = 0; i < 900; i++) { const x = R() * W, y = R() * W, w = 1.5 + R() * 5, h = 1 + R() * 2; g.fillStyle = `rgba(110,86,60,${0.10 + R() * 0.16})`; rect(g, W, W, x, y, w, h); gb.fillStyle = `rgba(20,20,20,${0.35 + R() * 0.4})`; rect(gb, W, W, x, y, w, h); }
+    for (const [x, y] of [[0, 0], [512, 512]]) canto(gb, W, W, x, y, W, 512, 5);
+    g.fillStyle = 'rgba(95,75,55,0.26)'; gb.fillStyle = '#383838';
+    for (const q of [g, gb]) { for (const y of [0, 512]) q.fillRect(0, y, W, 3); q.fillRect(0, 0, 3, 512); q.fillRect(512, 512, 3, 512); }
+    return { c, b: cb, f: 2.2, m: [1.4, 1.0] };
   },
-  // Duela de encino: tablas de 12 cm
-  duela() {
-    const W = 512, [c, g] = lienzo(W), R = azar(5);
-    for (let r = 0; r < 8; r++) {
-      const j = Math.floor(R() * W), j2 = j + 180 + Math.floor(R() * 150);
-      for (const [a, b] of [[j, j2], [j2, j + W]]) {
-        const t = 255 - R() * 40; g.fillStyle = `rgb(${t},${t - R() * 7},${t - R() * 16})`;
-        rect(g, W, W, a % W, r * 64, b - a, 64);
-      }
-      for (let k = 0; k < 16; k++) { g.fillStyle = `rgba(70,40,15,${0.03 + R() * 0.07})`; g.fillRect(0, r * 64 + R() * 63, W, 1); }
-      g.fillStyle = 'rgba(40,24,10,0.38)'; g.fillRect(0, r * 64, W, 1);
-      g.fillRect(j % W, r * 64, 1, 64); g.fillRect(j2 % W, r * 64, 1, 64);
-    }
-    return { c, m: [2.4, 0.96] };
-  },
-  // Deck: tablas de 14 cm con separación
-  deck() {
-    const W = 512, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(9);
-    gb.fillStyle = '#D0D0D0'; gb.fillRect(0, 0, W, W);
-    for (let r = 0; r < 4; r++) {
-      const t = 255 - R() * 34; g.fillStyle = `rgb(${t},${t - 4},${t - 10})`; g.fillRect(0, r * 128, W, 128);
-      for (let k = 0; k < 26; k++) { g.fillStyle = `rgba(60,35,12,${0.04 + R() * 0.08})`; g.fillRect(0, r * 128 + R() * 127, W, 1); }
-      g.fillStyle = 'rgba(25,15,8,0.8)'; g.fillRect(0, r * 128, W, 5); gb.fillStyle = '#202020'; gb.fillRect(0, r * 128, W, 5);
-    }
-    return { c, b: cb, m: [2.0, 0.56] };
-  },
-  // Plafón de listones de madera de 4 cm
-  listones() {
-    const W = 256, [c, g] = lienzo(W), R = azar(13);
-    for (let r = 0; r < 8; r++) {
-      const t = 255 - R() * 30; g.fillStyle = `rgb(${t},${t - 4},${t - 10})`; g.fillRect(0, r * 32, W, 32);
-      g.fillStyle = 'rgba(20,12,6,0.85)'; g.fillRect(0, r * 32, W, 9);
-    }
-    return { c, m: [1.5, 0.48] };
-  },
-  // Loseta de 40 × 40 cm: el módulo de todo el edificio
+  // Loseta de 40 × 40 cm: el módulo de todo el edificio. Porcelanato con veta suave, canto rectificado y junta hundida
   loseta() {
-    const W = 512, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(17);
-    gb.fillStyle = '#D8D8D8'; gb.fillRect(0, 0, W, W);
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const t = 255 - R() * 9; g.fillStyle = `rgb(${t},${t},${t - 1})`; g.fillRect(i * 256, j * 256, 256, 256); }
-    nubes(g, W, W, R, 30, 0.035, 30, 120);
-    juntas(g, gb, W, [0, 256], [0, 256], 2, 'rgba(80,78,72,0.42)');
-    return { c, b: cb, m: [0.8, 0.8] };
+    const W = 1024, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(17), t2 = W / 2;
+    gb.fillStyle = '#D0D0D0'; gb.fillRect(0, 0, W, W);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      const t = 255 - R() * 8, x = i * t2, y = j * t2; g.save(); g.beginPath(); g.rect(x, y, t2, t2); g.clip(); g.fillStyle = `rgb(${t},${t},${t - 2})`; g.fillRect(x, y, t2, t2);
+      for (let k = 0; k < 7; k++) { let px = x + R() * t2, py = y - 20; const dx = (R() - 0.5) * 60; g.strokeStyle = `rgba(120,116,108,${0.04 + R() * 0.09})`; g.lineWidth = 0.8 + R() * 3; g.beginPath(); g.moveTo(px, py); while (py < y + t2 + 20) { px += dx + (R() - 0.5) * 46; py += 34 + R() * 26; g.lineTo(px, py); } g.stroke(); }
+      g.restore(); canto(gb, W, W, x + 2, y + 2, t2 - 4, t2 - 4, 6);
+    }
+    nubes(g, W, W, R, 40, 0.030, 50, 220); nubes(gb, W, W, R, 40, 0.05, 40, 160);
+    juntas(g, gb, W, [0, t2], [0, t2], 4, 'rgba(96,92,84,0.50)');
+    return { c, b: cb, f: 1.7, m: [0.8, 0.8] };
   },
-  // Porcelanato de alberca, 40 × 40 cm, con veta de piedra verde agua: 6 % de la junta que tiene un mosaico chico
+  // Porcelanato de alberca, 40 × 40 cm, con veta de piedra verde agua y relieve de piedra partida
   mosaico() {
-    const W = 512, [c, g] = lienzo(W), R = azar(19);
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = `hsl(${187 + R() * 7},${42 + R() * 8}%,${43 + R() * 5}%)`; g.fillRect(i * 256, j * 256, 256, 256); }
-    nubes(g, W, W, R, 60, 0.07, 14, 90); moteado(g, W, W, R, 2600, 0.10);
-    juntas(g, null, W, [0, 256], [0, 256], 3, 'rgba(225,244,246,0.75)');
-    return { c, m: [0.8, 0.8] };
+    const W = 1024, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(19), t2 = W / 2;
+    gb.fillStyle = '#B8B8B8'; gb.fillRect(0, 0, W, W);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      const x = i * t2, y = j * t2; g.save(); g.beginPath(); g.rect(x, y, t2, t2); g.clip(); g.fillStyle = `hsl(${186 + R() * 8},${40 + R() * 10}%,${42 + R() * 6}%)`; g.fillRect(x, y, t2, t2);
+      for (let k = 0; k < 16; k++) { let px = x + R() * t2, py = y - 20; const dx = (R() - 0.5) * 90, cl = R() < 0.55; g.strokeStyle = cl ? `rgba(214,244,240,${0.05 + R() * 0.16})` : `rgba(8,60,72,${0.05 + R() * 0.16})`; g.lineWidth = 1 + R() * 7; g.beginPath(); g.moveTo(px, py); while (py < y + t2 + 20) { px += dx * 0.6 + (R() - 0.5) * 60; py += 26 + R() * 30; g.lineTo(px, py); } g.stroke(); }
+      g.restore(); canto(gb, W, W, x + 3, y + 3, t2 - 6, t2 - 6, 8);
+    }
+    nubes(g, W, W, R, 90, 0.07, 20, 150); moteado(g, W, W, R, 9000, 0.10); nubes(gb, W, W, R, 90, 0.10, 14, 90); moteado(gb, W, W, R, 9000, 0.12);
+    juntas(g, gb, W, [0, t2], [0, t2], 6, 'rgba(225,244,246,0.80)');
+    return { c, b: cb, f: 2.4, m: [0.8, 0.8] };
   },
   // Porcelanato tipo terrazo, 40 × 40 cm
   terrazo40() {
-    const W = 512, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(61);
-    gb.fillStyle = '#D8D8D8'; gb.fillRect(0, 0, W, W);
-    g.fillStyle = '#F6F2EA'; g.fillRect(0, 0, W, W); granos(g, W, R, 1700, 1.2, 4.6);
-    juntas(g, gb, W, [0, 256], [0, 256], 2, 'rgba(96,88,76,0.40)');
-    return { c, b: cb, m: [0.8, 0.8] };
-  },
-  // Porcelanato tipo madera, duelas de 20 × 120 cm a un tercio
-  duela20() {
-    const W = 1024, H = 512, [c, g] = lienzo(W, H), R = azar(67), a = 128, L = W / 2;                       // 2.40 × 0.80 m
-    for (let r = 0; r < 4; r++) for (let i = 0; i < 2; i++) {
-      const x = (i * L + [0, 1, 2, 1][r] * L / 3) % W, t = 255 - R() * 34; g.fillStyle = `rgb(${t},${t - R() * 7},${t - R() * 15})`; rect(g, W, H, x, r * a, L, a);
-      for (let k = 0; k < 20; k++) { g.fillStyle = `rgba(70,40,15,${0.03 + R() * 0.06})`; rect(g, W, H, x, r * a + R() * (a - 2), L, 1); }
-      g.fillStyle = 'rgba(40,24,10,0.32)'; rect(g, W, H, x, r * a, 2, a); rect(g, W, H, x, r * a, L, 2);
-    }
-    return { c, m: [2.4, 0.8] };
-  },
-  // Porcelanato exterior de 40 × 80 cm: junta abierta, el agua se va por abajo
-  placa() {
-    const W = 512, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(71);
+    const W = 1024, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(61);
     gb.fillStyle = '#D0D0D0'; gb.fillRect(0, 0, W, W);
-    for (let i = 0; i < 2; i++) { const t = 252 - R() * 10; g.fillStyle = `rgb(${t},${t - 2},${t - 5})`; g.fillRect(0, i * 256, W, 256); }
-    nubes(g, W, W, R, 36, 0.045, 24, 130); moteado(g, W, W, R, 5200, 0.09, [1, 2]);
-    juntas(g, gb, W, [0], [0, 256], 3, 'rgba(60,52,44,0.62)');
-    return { c, b: cb, m: [0.8, 0.8] };
+    g.fillStyle = '#F6F2EA'; g.fillRect(0, 0, W, W); granos(g, W, R, 4200, 1.2, 5); granos(g, W, R, 420, 5, 12); moteado(g, W, W, R, 7000, 0.05, [1, 2]);
+    for (const x of [0, 512]) for (const y of [0, 512]) canto(gb, W, W, x + 2, y + 2, 508, 508, 5);
+    juntas(g, gb, W, [0, 512], [0, 512], 4, 'rgba(96,88,76,0.44)');
+    return { c, b: cb, f: 1.5, m: [0.8, 0.8] };
+  },
+  // Porcelanato exterior de 40 × 80 cm, rugoso para no resbalar: junta abierta, el agua se va por abajo
+  placa() {
+    const W = 1024, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(71);
+    gb.fillStyle = '#C0C0C0'; gb.fillRect(0, 0, W, W);
+    for (let i = 0; i < 2; i++) { const t = 252 - R() * 12; g.fillStyle = `rgb(${t},${t - 2},${t - 6})`; g.fillRect(0, i * 512, W, 512); }
+    nubes(g, W, W, R, 60, 0.05, 30, 220); moteado(g, W, W, R, 16000, 0.10, [1, 3]); nubes(gb, W, W, R, 60, 0.07, 10, 70); moteado(gb, W, W, R, 22000, 0.30, [1, 3]);
+    for (const y of [0, 512]) canto(gb, W, W, 3, y + 3, W - 6, 506, 6);
+    juntas(g, gb, W, [0], [0, 512], 6, 'rgba(50,43,36,0.72)');
+    return { c, b: cb, f: 2.0, m: [0.8, 0.8] };
   },
   // Terrazo: granos de mármol sobre base crema
   terrazo() {
-    const W = 512, [c, g] = lienzo(W), R = azar(23);
+    const W = 1024, [c, g] = lienzo(W), R = azar(23);
     g.fillStyle = '#F6F2EA'; g.fillRect(0, 0, W, W);
-    granos(g, W, R, 2100, 1.5, 7);
+    granos(g, W, R, 5200, 1.5, 6); granos(g, W, R, 700, 6, 14);
     return { c, m: [1.0, 1.0] };
   },
   concreto() {
@@ -175,25 +149,62 @@ const RECETAS = {
     nubes(g, W, W, R, 70, 0.06, 30, 170); moteado(g, W, W, R, 6000, 0.10, [1, 2]);
     for (let i = 0; i < 320; i++) { g.fillStyle = `rgba(0,0,0,${0.10 + R() * 0.2})`; rect(g, W, W, R() * W, R() * W, 1 + R() * 2, 1 + R() * 2); }
     g.fillStyle = 'rgba(0,0,0,0.09)'; g.fillRect(0, 0, W, 2); g.fillRect(0, 0, 2, W); g.fillRect(256, 0, 1, W);
-    return { c, m: [2.4, 2.4] };
+    const [cb, gb] = lienzo(W); gb.fillStyle = '#A8A8A8'; gb.fillRect(0, 0, W, W); nubes(gb, W, W, R, 60, 0.07, 20, 120); moteado(gb, W, W, R, 9000, 0.16, [1, 3]);
+    for (let i = 0; i < 260; i++) { gb.fillStyle = `rgba(0,0,0,${0.3 + R() * 0.4})`; gb.beginPath(); gb.arc(R() * W, R() * W, 0.8 + R() * 2, 0, 7); gb.fill(); }
+    return { c, b: cb, f: 1.6, m: [2.4, 2.4] };
   },
   asfalto() {
     const W = 256, [c, g] = lienzo(W), R = azar(31);
     g.fillStyle = '#E6E6E6'; g.fillRect(0, 0, W, W); moteado(g, W, W, R, 9000, 0.26, [1, 3]);
-    return { c, m: [1.2, 1.2] };
+    return { c, b: c, f: 2.4, m: [1.2, 1.2] };
   },
-  tejido() {
-    const W = 128, [c, g] = lienzo(W), R = azar(37);
-    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, W);
-    for (let i = 0; i < W; i += 4) { g.fillStyle = 'rgba(0,0,0,0.08)'; g.fillRect(0, i, W, 2); g.fillStyle = 'rgba(0,0,0,0.055)'; g.fillRect(i, 0, 2, W); }
-    moteado(g, W, W, R, 700, 0.07, [1, 2]);
-    return { c, m: [0.10, 0.10] };
+  tejido() {                                                      // trama de lino: hilos que pasan por arriba y por abajo, unos más gruesos que otros
+    const W = 512, N = 40, p = W / N, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(37);
+    g.fillStyle = '#D9D6D0'; g.fillRect(0, 0, W, W); gb.fillStyle = '#202020'; gb.fillRect(0, 0, W, W);
+    const gu = Array.from({ length: N }, () => 0.74 + R() * 0.26), gv = Array.from({ length: N }, () => 0.74 + R() * 0.26);
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const hor = (i + j) % 2 === 0, e = (hor ? gv[j] : gu[i]) * p, x = i * p, y = j * p, t = 236 + R() * 19, [w, h] = hor ? [p * 1.16, e] : [e, p * 1.16], ox = x + (p - w) / 2, oy = y + (p - h) / 2;
+      g.fillStyle = `rgb(${t},${t - 2},${t - 5})`; rect(g, W, W, ox, oy, w, h);
+      for (let k = 0; k < 4; k++) { const f = 1 - k / 4, v = 90 + k * 50; gb.fillStyle = `rgb(${v},${v},${v})`; rect(gb, W, W, ox + w * (1 - f) / 2, oy + h * (1 - f) / 2, w * f, h * f); }
+    }
+    moteado(g, W, W, R, 5000, 0.10, [1, 2]);
+    return { c, b: cb, f: 1.5, m: [0.12, 0.12] };
+  },
+  // Tapete de lana: rizo grueso, visto de cerca
+  lana() {
+    const W = 512, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(83);
+    g.fillStyle = '#C9C4BB'; g.fillRect(0, 0, W, W); gb.fillStyle = '#181818'; gb.fillRect(0, 0, W, W);
+    for (let i = 0; i < 5200; i++) {
+      const x = R() * W, y = R() * W, r = 4 + R() * 4, t = 222 + R() * 33;
+      for (const dx of [0, -W, W]) for (const dy of [0, -W, W]) { if (x + dx < -9 || x + dx > W + 9 || y + dy < -9 || y + dy > W + 9) continue;
+        g.fillStyle = `rgb(${t - 26},${t - 30},${t - 36})`; g.beginPath(); g.arc(x + dx + 1, y + dy + 1.4, r, 0, 7); g.fill(); g.fillStyle = `rgb(${t},${t - 3},${t - 7})`; g.beginPath(); g.arc(x + dx, y + dy, r * 0.8, 0, 7); g.fill();
+        gb.fillStyle = '#6A6A6A'; gb.beginPath(); gb.arc(x + dx, y + dy, r, 0, 7); gb.fill(); gb.fillStyle = '#D8D8D8'; gb.beginPath(); gb.arc(x + dx, y + dy, r * 0.5, 0, 7); gb.fill(); }
+    }
+    return { c, b: cb, f: 2.6, m: [0.42, 0.42] };
+  },
+  // Estuco fino: el muro pintado no es plástico, trae la huella de la llana
+  estuco() {
+    const W = 512, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(89);
+    g.fillStyle = '#FDFDFC'; g.fillRect(0, 0, W, W); nubes(g, W, W, R, 30, 0.014, 60, 190);
+    gb.fillStyle = '#9A9A9A'; gb.fillRect(0, 0, W, W); nubes(gb, W, W, R, 70, 0.05, 14, 90); moteado(gb, W, W, R, 12000, 0.10, [1, 3]);
+    return { c, b: cb, f: 0.9, m: [1.1, 1.1] };
+  },
+  // Acero cepillado
+  cepillado() {
+    const W = 512, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(97);
+    g.fillStyle = '#FAFAFA'; g.fillRect(0, 0, W, W); gb.fillStyle = '#909090'; gb.fillRect(0, 0, W, W);
+    for (let i = 0; i < 5000; i++) { const y = R() * W, x = R() * W, w = 60 + R() * 320, o = R() < 0.5; g.fillStyle = o ? `rgba(0,0,0,${R() * 0.05})` : `rgba(255,255,255,${R() * 0.2})`; rect(g, W, W, x, y, w, 1); gb.fillStyle = o ? `rgba(0,0,0,${R() * 0.22})` : `rgba(255,255,255,${R() * 0.22})`; rect(gb, W, W, x, y, w, 1); }
+    return { c, b: cb, f: 0.7, m: [0.5, 0.25] };
   },
   pasto() {
-    const W = 256, [c, g] = lienzo(W), R = azar(41);
-    g.fillStyle = '#EEEEEE'; g.fillRect(0, 0, W, W); nubes(g, W, W, R, 26, 0.09, 20, 70);
-    for (let i = 0; i < 8000; i++) { g.fillStyle = R() < 0.6 ? `rgba(0,20,0,${0.05 + R() * 0.16})` : `rgba(255,255,170,${0.05 + R() * 0.14})`; rect(g, W, W, R() * W, R() * W, 1, 2 + R() * 4); }
-    return { c, m: [2.0, 2.0] };
+    const W = 1024, [c, g] = lienzo(W), [cb, gb] = lienzo(W), R = azar(41);
+    g.fillStyle = '#B9C3A2'; g.fillRect(0, 0, W, W); gb.fillStyle = '#1A1A1A'; gb.fillRect(0, 0, W, W); nubes(g, W, W, R, 40, 0.10, 40, 200);
+    for (let i = 0; i < 26000; i++) {                             // cada hoja de pasto, de abajo hacia arriba
+      const x = R() * W, y = R() * W, a = R() * 6.28, l = 9 + R() * 16, t = i / 26000, v = 120 + t * 135 * (0.75 + R() * 0.25), dx = Math.cos(a) * l, dy = Math.sin(a) * l, seco = R() < 0.05;
+      g.strokeStyle = seco ? `rgba(${v},${v * 0.92},${v * 0.62},0.8)` : `rgba(${v * 0.90},${v},${v * 0.72},0.85)`; g.lineWidth = 1.2 + R() * 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx, y + dy); g.stroke();
+      gb.strokeStyle = `rgb(${v * 0.85},${v * 0.85},${v * 0.85})`; gb.lineWidth = 1.6; gb.beginPath(); gb.moveTo(x, y); gb.lineTo(x + dx, y + dy); gb.stroke();
+    }
+    return { c, b: cb, f: 1.6, m: [1.7, 1.7] };
   },
   // Llano: tierra clara con manchones de pasto seco (el suelo del barrio, visto de lejos)
   llano() {
@@ -217,16 +228,9 @@ const RECETAS = {
     }
     return { c, m: [1.6, 1.6] };
   },
-  // Fibra de madera para muebles
-  fibra() {
-    const W = 256, [c, g] = lienzo(W), R = azar(47);
-    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, W); nubes(g, W, W, R, 10, 0.05, 40, 110);
-    for (let i = 0; i < 120; i++) { g.fillStyle = R() < 0.75 ? `rgba(50,28,10,${0.04 + R() * 0.11})` : `rgba(255,240,215,${0.05 + R() * 0.1})`; g.fillRect(0, R() * W, W, 1 + R() * 1.5); }
-    return { c, m: [0.9, 0.45] };
-  },
 };
 
-// Devuelve { nombre: { map, bump } } con texturas de three listas para repetirse en metros
+// Devuelve { nombre: { map, normal } } con texturas de three listas para repetirse en metros
 // ── Imágenes especiales (no se repiten como mosaico) ─────────────────────────
 
 // Halos de luz: a la izquierda un charco redondo, a la derecha el cono que deja una lámpara sobre un muro
@@ -371,21 +375,58 @@ function teles() {
   return c;
 }
 
+// Follaje: cuatro ramos recortados en una hoja (el tallo nace abajo de cada casilla). Los usa fino.js → ramos()
+function follaje() {
+  const W = 1024, m = W / 2, [c, g] = lienzo(W), R = azar(101);
+  const hoja = (x, y, largo, ancho, ang, claro, punta = 0.5) => {
+    g.save(); g.translate(x, y); g.rotate(ang);                    // la hoja crece hacia −y
+    const b = 150 + claro * 80, gr = g.createLinearGradient(-ancho, 0, ancho, 0); gr.addColorStop(0, `rgb(${b * 0.86},${b},${b * 0.74})`); gr.addColorStop(0.49, `rgb(${b * 0.98},${b * 1.1},${b * 0.84})`); gr.addColorStop(0.51, `rgb(${b * 0.74},${b * 0.88},${b * 0.62})`); gr.addColorStop(1, `rgb(${b * 0.84},${b * 0.98},${b * 0.70})`);
+    g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-ancho, -largo * 0.18, -ancho * 0.95, -largo * punta, 0, -largo); g.bezierCurveTo(ancho * 0.95, -largo * punta, ancho, -largo * 0.18, 0, 0); g.fill();
+    g.strokeStyle = `rgba(240,255,214,0.55)`; g.lineWidth = Math.max(1, ancho * 0.07); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -largo * 0.94); g.stroke();
+    g.lineWidth = Math.max(0.6, ancho * 0.035); g.strokeStyle = 'rgba(235,250,205,0.32)'; for (let i = 1; i < 6; i++) { const t = -largo * (0.10 + i * 0.13), a = ancho * 0.62 * Math.sin(Math.PI * (0.16 + i * 0.13)); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, t); g.quadraticCurveTo(s * a * 0.5, t - largo * 0.05, s * a, t - largo * 0.12); g.stroke(); } }
+    g.restore();
+  };
+  const rama = (x0, y0, x1, y1, w) => { g.strokeStyle = 'rgb(120,100,74)'; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2 + (R() - 0.5) * 30, (y0 + y1) / 2, x1, y1); g.stroke(); };
+  const en = (cx, cy, fn) => { g.save(); g.beginPath(); g.rect(cx, cy, m, m); g.clip(); g.translate(cx, cy); fn(); g.restore(); };
+  en(0, 0, () => {                                                 // 0 · árbol de sombra: rama con brotes a los lados
+    for (let k = 0; k < 7; k++) { const a = -0.95 + k * 0.317, l = 300 + 150 * Math.cos(a * 1.1), x1 = m / 2 + Math.sin(a) * l * 0.62, y1 = m - 8 - Math.cos(a) * l; rama(m / 2, m - 4, x1, y1, 4);
+      for (let i = 0; i < 9; i++) { const t = 0.24 + i * 0.095, x = m / 2 + (x1 - m / 2) * t, y = m - 4 + (y1 - m + 4) * t; hoja(x, y, 62 + R() * 26, 17 + R() * 6, a + (i % 2 ? 0.9 : -0.9) + (R() - 0.5) * 0.5, R()); } hoja(x1, y1, 66, 18, a, R()); }
+  });
+  en(m, 0, () => { for (const [a, l, w] of [[-1.05, 330, 52], [1.0, 340, 54], [-0.62, 400, 60], [0.58, 410, 62], [-0.2, 440, 60], [0.22, 455, 64], [0, 380, 58]]) { const x = m / 2 + Math.sin(a) * 40, y = m - 10 - Math.cos(a) * 34; rama(m / 2, m - 4, x, y, 6); hoja(x, y, l * 0.92, w, a, 0.25 + R() * 0.75, 0.62); } });   // 1 · hoja ancha
+  en(0, m, () => {                                                 // 2 · arbusto: mucha hoja chica
+    for (let k = 0; k < 11; k++) { const a = -1.15 + k * 0.23, l = 250 + 200 * Math.cos(a), x1 = m / 2 + Math.sin(a) * l * 0.68, y1 = m - 8 - Math.cos(a) * l; rama(m / 2, m - 4, x1, y1, 3);
+      for (let i = 0; i < 13; i++) { const t = 0.16 + i * 0.066, x = m / 2 + (x1 - m / 2) * t, y = m - 4 + (y1 - m + 4) * t; hoja(x, y, 34 + R() * 16, 12 + R() * 5, a + (i % 2 ? 1 : -1) * (0.6 + R() * 0.6), R(), 0.7); } hoja(x1, y1, 40, 14, a, 1, 0.7); }
+  });
+  en(m, m, () => { for (let i = 0; i < 70; i++) { const a = (R() - 0.5) * 2.0, l = 260 + R() * 230 * Math.cos(a), x = m / 2 + (R() - 0.5) * 70, w = 5 + R() * 6, x1 = x + Math.sin(a) * l * 0.8, y1 = m - Math.cos(a) * l, b = 130 + R() * 110;      // 3 · mata de tiras
+    g.fillStyle = `rgb(${b * 0.88},${b},${b * 0.66})`; g.beginPath(); g.moveTo(x - w, m); g.quadraticCurveTo(x + Math.sin(a) * l * 0.12 - w, m - l * 0.6, x1, y1); g.quadraticCurveTo(x + Math.sin(a) * l * 0.12 + w, m - l * 0.6, x + w, m); g.fill(); } });
+  // Los pixeles transparentes también llevan verde: así no sale un filo negro alrededor de cada hoja
+  const d = g.getImageData(0, 0, W, W).data, o = new Uint8Array(W * W * 4);
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, j = ((W - 1 - y) * W + x) * 4, a = d[i + 3]; if (a > 8) { o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; } else { o[j] = 150; o[j + 1] = 172; o[j + 2] = 122; } o[j + 3] = a; }
+  const t = new THREE.DataTexture(o, W, W); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; return t;
+}
+// Detalle fino: lo que se ve a 30 cm. Rojo: poro · verde: fibra · azul: hilo. Se multiplica sobre cualquier material (materiales.js)
+function micro() {
+  const W = 512, R = azar(131), a = ruido(128, 128, R), b = ruido(256, 256, R), f = ruido(10, 256, R), f2 = ruido(40, 512, R), h = ruido(170, 170, R), o = new Uint8Array(W * W * 4);
+  for (let y = 0, i = 0; y < W; y++) for (let x = 0; x < W; x++, i += 4) { const u = x / W, v = y / W; o[i] = 255 * (a(u, v) * 0.5 + b(u, v) * 0.5); o[i + 1] = 255 * (f(u, v) * 0.55 + f2(u, v) * 0.45); o[i + 2] = 255 * h(u, v); o[i + 3] = 255; }
+  const t = new THREE.DataTexture(o, W, W); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
 export function crearTexturas(alCargar) {
 
   const out = {};
   if (typeof document === 'undefined') return out;          // sin navegador (pruebas): materiales lisos
   const tex = (lienzo, m, color) => {
     const t = new THREE.CanvasTexture(lienzo);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / m[0], 1 / m[1]); t.anisotropy = 8;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / m[0], 1 / m[1]); t.anisotropy = TELEFONO ? 4 : 16;
     if (color) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
   for (const [k, receta] of Object.entries(RECETAS)) {
     const r = receta();
-    out[k] = { map: tex(r.c, r.m, true), bump: r.b ? tex(r.b, r.m, false) : null };
+    out[k] = { map: tex(r.c, r.m, true), normal: r.b ? tex(normales(r.b, (r.f || 1) * r.b.width / 512), r.m, false) : null };
   }
   const suelta = (lienzo, color) => { const t = new THREE.CanvasTexture(lienzo); t.anisotropy = 8; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  out._follaje = follaje(); out._micro = micro();
   out._halos = suelta(halos(), false);
   out._teles = suelta(teles(), true);
   out._panel = suelta(panel(), true);
