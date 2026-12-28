@@ -8,13 +8,14 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | Página | Quién entra | Qué hay |
 |---|---|---|
 | `/` | Todos | La página de venta y el pre registro |
+| `/invitacion` | Quien recibe la liga de un brochure | Los números que le tocan, y contesta si le interesa |
 | `/ingreso` | Quien entra con Google | Su solicitud, brochure, fotos y amenidades. Lo demás se ve cerrado |
 | `/inversionista` | Inversionista invitado y administrador | La propuesta, los 240 meses y las cuentas. El administrador también mueve los números y da acceso |
 | `/fideicomiso` | Administrador | Quién participa, banco y notaría, y el contrato listo para Word o PDF |
 | `/constancia#…` | Quien recibe su liga | Sube su constancia de situación fiscal. La liga sirve una vez y vence en 30 días |
 | `/app` | Residente y administrador | Elevador, códigos y visitas, gimnasio, rooftop y contrato de su departamento. El administrador ve uno de muestra |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
-| `/admin` | Administrador | Solicitudes, residentes, elevadores y los 12 anuncios, con texto, liga y descarga |
+| `/admin` | Administrador | Solicitudes, residentes, elevadores, brochures y los 12 anuncios, con texto, liga y descarga |
 | `/molde` | Administrador | El modelo 3D completo |
 
 - El candado está en el servidor (`servidor/index.js`), no en la página: sin permiso, el archivo no se entrega.
@@ -107,6 +108,22 @@ entre inversionista y operador. Sigue calculando hasta encontrar el mes en que s
 - **Venta en dos partes** (`venta`): el flujo, a `salida.veces` la utilidad de 12 meses menos lo que se deba, y el edificio a su valor de ese día. Es lo que se pide, no lo que alguien está obligado a pagar. La página siempre enseña al lado qué pasa si solo pagan el edificio.
 - **Accesos** (solo administrador): agrega o quita correos. Se guardan en KV como `rol:<correo>` = `inversionista`; un cambio puede tardar un minuto.
 - El mes de garantía no es ingreso: se devuelve. El operador solo cobra si hay utilidad. La recuperación del IVA de la obra supone que la renta amueblada causa IVA; lo confirma un fiscalista.
+
+- **Accionistas:** así les decimos a quienes ponen el dinero o el terreno; en el contrato son los Aportantes. `porPeso` da lo que recibe cada quien por cada peso que pone, y con eso se calcula cualquier monto.
+- **Gráficas y tablas compartidas** con los brochures: `publico/graficas.js` y `publico/graficas.css`.
+
+## Brochures
+
+Hay tres, uno por cada persona que decide: **accionista**, **dueño del terreno** y **comercializador** (quien renta los departamentos; no ofrece participaciones).
+El brochure para quien quiere vivir ahí es otro y está en `publico/brochure/`.
+
+- **Mandar uno:** `/admin#brochures`. Cada persona recibe su propia liga (`/invitacion#…`), que sirve 90 días. La clave va después del `#` y en la base solo queda su huella.
+- **Los números** se calculan en `servidor/invitaciones.js` con la corrida guardada en KV y solo se manda lo que esa persona debe ver. El comercializador no recibe nada de la inversión; nadie recibe sueldos ni partidas.
+- **Los textos** están en `publico/invitacion/pagina.js`. Lo que dicen del fideicomiso sale del contrato: si cambia una cláusula, se revisan.
+- **El terreno** lleva su propio valor y cuántos dueños son. Si vale distinto del que está en el presupuesto, cambia lo que hay que juntar.
+- **Contestar:** le interesa, tiene una pregunta o no es la persona correcta. También puede pedir que lo inviten a la inauguración. La respuesta llega al tablero.
+- **Papel:** «Guardar en PDF» lo imprime en carta, con fondo blanco.
+- **Caben 60 invitados** entre accionistas y dueños de terreno: es una oferta privada, no al público.
 
 ## Suscripción por mes
 

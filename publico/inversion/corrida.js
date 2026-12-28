@@ -72,7 +72,7 @@ export const tasa = (p, r, final = 0, meses = MESES) => rinde([...llamadas(p).ma
 export function dosSeries(p, r = corrida(p)) {
   const s = p.series; if (!s?.parte) return null;
   const k = (1 + s.tasa) ** (1 / 12), i = s.banco.tasa / 12, n = s.banco.meses, valor = alFinal(p, r), S = [s.parte, 1 - s.parte].map(() => ({ puso: 0, junto: 0, meses: [], flujo: [], recupera: null, final: 0 }));
-  let saldo = 0, deuda = 0, cuota = 0, credito = 0, sale = null; const debe = [];
+  let saldo = 0, deuda = 0, cuota = 0, credito = 0, sale = null; const debe = [], leDeben = [];
   for (const c of llamadas(p)) { saldo = saldo * k + c * s.parte; [s.parte, 1 - s.parte].forEach((w, x) => { S[x].puso += c * w; S[x].flujo.push(-c * w); }); }
   for (let m = 1; m <= MESES; m++) {
     let hay = r.filas[m - 1].recibe; saldo *= k;
@@ -82,11 +82,11 @@ export function dosSeries(p, r = corrida(p)) {
       const cabe = Math.max(0, reparto12(r, m) / 12 / s.banco.cubre), f = i ? (1 - (1 + i) ** -n) / i : n;
       deuda = credito = Math.min(saldo, cabe * f); cuota = credito / f; a += credito; saldo -= credito;
     }
-    if (sale === null && saldo < 1) sale = m; debe.push(saldo + deuda);
+    if (sale === null && saldo < 1) sale = m; debe.push(saldo + deuda); leDeben.push(saldo);
     [a, b].forEach((x, y) => { const q = S[y]; q.junto += x; q.meses.push(x); q.flujo.push(x); if (q.recupera === null && q.junto >= q.puso) q.recupera = m; });
   }
   const v = valor - deuda, fin = Math.min(Math.max(0, v), saldo); S[0].final = fin; S[1].final = v - fin; S.forEach((q) => { q.tasa = rinde(q.flujo, q.final); });
-  return { preferente: S[0], patrimonial: S[1], sale, credito, cuota, debe, quedo: saldo };
+  return { preferente: S[0], patrimonial: S[1], sale, credito, cuota, debe, leDeben, quedo: saldo };
 }
 // Precio de salida de la patrimonial completa: lo que vale a tantas veces, menos lo que se debe a la preferente y al banco
 export const salidaPatrimonial = (p, r, d, m) => Math.max(0, salida(p, r, m) - d.debe[m - 1]);
@@ -109,3 +109,24 @@ const junta = (p, meses) => { let s = 0, q = p.iva.obra; for (let m = 1; m <= me
 export const rentaPara = (p, meses) => busca((r) => junta({ ...p, renta: r }, meses) >= pone(p), 0, 2e6);
 // Si la obra cuesta menos, también baja en proporción el IVA que se recupera
 export const inversionPara = (p, meses) => { const con = (k) => ({ ...p, partidas: p.partidas.map(([n, v]) => [n, v * k]), iva: { ...p.iva, obra: p.iva.obra * k } }), k = busca((x) => { const q = con(x); return junta(q, meses) < pone(q); }, 0, 50); return k === null ? null : pone(con(k)); };
+
+// ── Cada accionista ─────────────────────────────────────────────────────────
+// Lo mismo, por cada peso que alguien pone: así sirve para cualquier monto. `vale` es lo que le tocaría si el edificio completo
+// se vendiera ese día, ya pagados la preferente, el banco y la salida del operador. En la preferente es lo que se le debe
+export function porPeso(p, r = corrida(p), d = dosSeries(p, r)) {
+  const Y = Array.from({ length: MESES / 12 + 1 }, (_, a) => a * 12), una = (q, vale, debe) => {
+    const al = (a, b) => q.meses.slice(a * 12 - 12, b * 12).reduce((s, x) => s + x, 0) / ((b - a + 1) * 12) / q.puso; let va = 0; const cobro = [0, ...q.meses.map((x) => (va += x))];
+    return { puso: q.puso, debe, tasa: q.tasa, recupera: q.recupera, junto: q.junto / q.puso, final: q.final / q.puso, alMes: [al(1, 5), al(6, 10), al(11, MESES / 12)], anual: Y.map((m) => ({ cobro: cobro[m] / q.puso, vale: vale(m) / q.puso })) };
+  };
+  if (!d) { const final = alFinal(p, r), meses = r.filas.slice(0, MESES).map((x) => x.recibe); return { todos: una({ puso: r.pone, meses, junto: meses.reduce((s, x) => s + x, 0), final, recupera: r.pago, tasa: tasa(p, r, final) }, (m) => alFinal(p, r, m), false) }; }
+  const en = (l, m) => l[Math.max(0, m - 1)];
+  return { preferente: una(d.preferente, (m) => en(d.leDeben, m), true), patrimonial: una(d.patrimonial, (m) => Math.max(0, alFinal(p, r, m) - en(d.debe, m)), false) };
+}
+// El dueño del terreno lo aporta el primer día, a su valor, y no pone dinero. Entra con quienes se quedan con el edificio.
+// Si vale distinto de lo que ya está en el presupuesto (`base`), cambia lo que hay que juntar
+export const conTerreno = (p, base, vale) => { const i = p.partidas.findIndex((x) => /terreno/i.test(x[0])); return i < 0 || !base || p.partidas[i][1] < base ? p : { ...p, partidas: p.partidas.map((x, k) => (k === i ? [x[0], x[1] - base + vale] : x)) }; };
+export function terreno(p, vale, r = corrida(p), d = dosSeries(p, r)) {
+  const s = porPeso(p, r, d), q = s.patrimonial || s.todos, l = d ? d.patrimonial.meses : r.filas.slice(0, MESES).map((x) => x.recibe);
+  const v = q.anual.findIndex((a) => a.cobro + a.vale >= 1);
+  return { ...q, vale, parte: vale / q.puso, supera: v < 0 ? null : v, tasa: rinde([-vale, ...Array(Math.max(0, p.obra - 1)).fill(0), ...l.map((x) => x * vale / q.puso)], q.final * vale) };
+}

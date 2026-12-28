@@ -5,12 +5,14 @@
 //    Residente         /app  (elevador, códigos, gimnasio y rooftop de su departamento; quién vive dónde está en D1)  ·  también el administrador
 //    Inversionista     /inversionista  (la corrida; los montos viven en KV)  ·  también el administrador
 //    Con su liga       /constancia  (cada parte del fideicomiso sube la suya; la liga trae la clave)
+//    Con su liga       /invitacion  (el brochure del accionista, del dueño del terreno o del comercializador; ahí mismo contesta)
 //    Administrador     /admin  ·  /fideicomiso  (quién participa y el contrato)  ·  /cabina (el teclado del elevador)  ·  /molde  ·  /anuncios  y todo el código del modelo
 //  Quién es quién vive en KV (ACCESO, llave rol:<correo> = dueno o inversionista), no aquí: el repo es público.
 // ─────────────────────────────────────────────────────────────────────────────
 import { verificarPase } from './verificar.js';
 import * as residente from './residente.js';
 import * as fideicomiso from './fideicomiso.js';
+import * as invitaciones from './invitaciones.js';
 
 const AVISO = '2026-12-27', GALLETA = 'di_pase';
 const ESTADOS = ['recibida', 'revision', 'espera', 'invitada', 'cerrada'];
@@ -84,6 +86,7 @@ async function api(req, env, url) {
   if (ruta === 'salir' && post) return json({ ok: true }, 200, { 'set-cookie': `${GALLETA}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` });
 
   if (ruta === 'constancia' && post) return fideicomiso.constancia(req, env);
+  if (ruta === 'invitacion' && post) return invitaciones.invitacion(req, env);
   const yo = await quienEs(req, env, url);
   if (ruta === 'solicitud' && post) return solicitar(req, env, null);
   if (!yo) return mal('Entra con tu cuenta.', 401);
@@ -100,7 +103,7 @@ async function api(req, env, url) {
   }
   if (!yo.admin) return mal('Tu cuenta no tiene acceso.', 403);
   if (ruta.startsWith('cabina/')) return residente.cabina(ruta.slice(7), post, req, env, url);
-  const r = ruta.startsWith('admin/') && (await residente.admin(ruta.slice(6), post, req, env) || await fideicomiso.admin(ruta.slice(6), post, req, env)); if (r) return r;
+  const r = ruta.startsWith('admin/') && (await residente.admin(ruta.slice(6), post, req, env) || await fideicomiso.admin(ruta.slice(6), post, req, env) || await invitaciones.admin(ruta.slice(6), post, req, env)); if (r) return r;
   if (ruta === 'admin/inversion' && post) {
     let datos; try { datos = limpia(await req.json()); } catch { return mal('Hay un número vacío o fuera de rango. Revísalo y guarda otra vez.'); }
     await env.ACCESO.put('inversion', JSON.stringify(datos)); return json({ ok: true, datos });
@@ -128,12 +131,12 @@ async function api(req, env, url) {
   return mal('No existe.', 404);
 }
 
-const PAGINAS = { '/': '/inicio.html', '/ingreso': '/ingreso.html', '/admin': '/admin.html', '/app': '/app.html', '/cabina': '/cabina.html', '/inversionista': '/inversionista.html', '/fideicomiso': '/fideicomiso.html', '/constancia': '/constancia.html', '/molde': '/molde.html', '/privacidad': '/privacidad.html', '/cuadros': '/cuadros.html' };
+const PAGINAS = { '/': '/inicio.html', '/ingreso': '/ingreso.html', '/admin': '/admin.html', '/app': '/app.html', '/cabina': '/cabina.html', '/inversionista': '/inversionista.html', '/fideicomiso': '/fideicomiso.html', '/constancia': '/constancia.html', '/invitacion': '/invitacion.html', '/molde': '/molde.html', '/privacidad': '/privacidad.html', '/cuadros': '/cuadros.html' };
 const pagina = (env, url, ruta) => env.ASSETS.fetch(new Request(url.origin + ruta));
 
 export default {
   // Cada noche: lo que promete el aviso de privacidad, borrar lo que cumplió 24 meses
-  async scheduled(evento, env) { await residente.limpieza(env); await fideicomiso.limpieza(env); await env.DB.prepare("DELETE FROM solicitudes WHERE creada < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-24 months')").run(); },
+  async scheduled(evento, env) { await residente.limpieza(env); await fideicomiso.limpieza(env); await invitaciones.limpieza(env); await env.DB.prepare("DELETE FROM solicitudes WHERE creada < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-24 months')").run(); },
   async fetch(req, env) {
     const url = new URL(req.url); let ruta;
     try { ruta = decodeURIComponent(url.pathname); } catch { return mal('Dirección no válida.'); }
@@ -142,7 +145,7 @@ export default {
       if (ruta.startsWith('/api/')) return await api(req, env, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return mal('Método no permitido.', 405);
       if (ruta.length > 1 && ruta.endsWith('/')) return Response.redirect(url.origin + ruta.slice(0, -1) + url.search, 301);
-      if (/^\/(inicio|index|ingreso|admin|app|cabina|inversionista|fideicomiso|constancia|molde|privacidad|cuadros)\.html$/.test(ruta)) return Response.redirect(url.origin + (/inicio|index/.test(ruta) ? '/' : ruta.slice(0, -5)) + url.search, 301);
+      if (/^\/(inicio|index|ingreso|admin|app|cabina|inversionista|fideicomiso|constancia|invitacion|molde|privacidad|cuadros)\.html$/.test(ruta)) return Response.redirect(url.origin + (/inicio|index/.test(ruta) ? '/' : ruta.slice(0, -5)) + url.search, 301);
       if (ruta === '/puerta.html') return Response.redirect(url.origin + '/ingreso', 302);
 
       const admin = SOLO_ADMIN.test(ruta), socio = DE_INVERSION.test(ruta), cuenta = CON_CUENTA.test(ruta), vive = DE_RESIDENTE.test(ruta), esPagina = !!PAGINAS[ruta];
@@ -161,7 +164,7 @@ export default {
       const h = new Headers(r.headers);
       h.set('x-content-type-options', 'nosniff'); h.set('referrer-policy', 'strict-origin-when-cross-origin'); h.set('x-frame-options', 'SAMEORIGIN');
       if (admin || socio || cuenta || vive) { h.set('cache-control', 'private, no-cache'); h.set('x-robots-tag', 'noindex'); h.set('vary', 'cookie'); }
-      else if (ruta === '/constancia') { h.set('x-robots-tag', 'noindex'); h.set('referrer-policy', 'no-referrer'); h.set('x-frame-options', 'DENY'); }
+      else if (ruta === '/constancia' || ruta === '/invitacion') { h.set('x-robots-tag', 'noindex'); h.set('referrer-policy', 'no-referrer'); h.set('x-frame-options', 'DENY'); }
       else if (ruta.startsWith('/fotos/') && r.ok) h.set('cache-control', 'public, max-age=604800');
       return new Response(r.body, { status: r.status, headers: h });
     } catch (e) { console.error(e && e.message); return ruta.startsWith('/api/') ? mal('Algo falló de nuestro lado. Inténtalo otra vez.', 500) : new Response('Algo falló. Inténtalo otra vez.', { status: 500 }); }
