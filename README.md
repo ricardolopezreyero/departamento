@@ -612,6 +612,14 @@ Todo esto es una línea en `edificio.js`.
 - **La pieza 3D** sale del molde (`publico/src/motor/suelto.js`) y las muestras de material de `muestras.js`. Se gira en la ficha con `publico/src/visor/suelta.js`.
 - **La foto** es nuestra, hecha con Blender: no es del fabricante. Para rehacerla: `node herramientas/productos/saca.mjs <carpeta> [claves]` y luego `Blender -b -P herramientas/productos/foto.py -- <carpeta> <salida> 80 [claves]`. Las de la página van en `publico/admin-productos/<clave>.webp`, de 900 × 675.
 
+## El recorrido en video
+
+La portada lleva el recorrido de dos minutos (`#recorrido`). No baja nada hasta que la persona lo pide.
+
+- **Tres tamaños** en R2 (`departamento-videos`): `celular.mp4` (720p), `hd.mp4` (1080p) y `4k.mp4`. El servidor los entrega por partes en `/recorrido/<tamaño>.mp4`, para que arranquen rápido y se puedan adelantar.
+- **Para cambiarlo:** `herramientas/recorrido.sh <maestro 4K> <entrega en Full HD> <salida>` saca los tres tamaños, la portada y los seis momentos. Luego se sube cada uno con `wrangler r2 object put departamento-videos/<tamaño>.mp4 --file <archivo> --remote`.
+- **Los créditos de los mapas** van debajo del video y no se quitan: los piden sus licencias.
+
 ## Correrlo y publicarlo
 
 ```bash

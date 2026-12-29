@@ -18,7 +18,7 @@
 <body>
 <header class="tope">
   <a class="marca" href="/"><img src="/torre.svg" alt="">Departamento Ideal</a>
-  <nav aria-label="Secciones"><a href="#precio">Precio</a><a href="#departamento">Departamento</a><a href="#amenidades">Amenidades</a><a href="#pre-registro">Pre registro</a></nav>
+  <nav aria-label="Secciones"><a href="#recorrido">Recorrido</a><a href="#precio">Precio</a><a href="#departamento">Departamento</a><a href="#amenidades">Amenidades</a><a href="#pre-registro">Pre registro</a></nav>
   <div class="puertas">
     <a class="llave tres" href="/3d"><svg class="cubo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l8.500 4.700v9.600L12 21.500l-8.500-4.700V7.200z"/><path d="M3.500 7.200L12 12l8.500-4.800M12 12v9.500"/></svg>3D</a>
     <a class="llave admin" href="/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.500"/><path d="M11.300 11.700L20 3M16 7l3 3"/></svg><span><i>Ingreso </i>admin</span></a>
@@ -35,6 +35,16 @@
     <p class="dicho">Un departamento amueblado de 88 m² donde la renta ya incluye la luz, el agua, el internet y el mantenimiento.</p>
     <div class="acciones"><a class="boton" href="#pre-registro">Hacer mi pre registro</a><a class="boton claro" href="/3d"><svg class="cubo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l8.500 4.700v9.600L12 21.500l-8.500-4.700V7.200z"/><path d="M3.500 7.200L12 12l8.500-4.800M12 12v9.500"/></svg>Ver el edificio en 3D</a></div>
   </div>
+</section>
+
+<section class="recorrido" id="recorrido">
+  <div class="cine">
+    <video playsinline preload="none" poster="/recorrido/portada.webp" aria-label="Recorrido en video por Departamento Ideal, dos minutos, con música"></video>
+    <button class="ver" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.200v13.600L19 12z"/></svg></i><span><b>Recórrelo en dos minutos.</b>Del cielo de Monterrey a tu departamento, en una sola toma.</span></button>
+  </div>
+  <ol class="momentos" aria-label="Momentos del recorrido"><li><button type="button" data-t="0"><img src="/recorrido/1.webp" width="480" height="270" alt="" loading="lazy"><span>Ciudad</span><time>0:00</time></button></li><li><button type="button" data-t="18"><img src="/recorrido/2.webp" width="480" height="270" alt="" loading="lazy"><span>Edificio</span><time>0:18</time></button></li><li><button type="button" data-t="51"><img src="/recorrido/3.webp" width="480" height="270" alt="" loading="lazy"><span>Rooftop</span><time>0:51</time></button></li><li><button type="button" data-t="62"><img src="/recorrido/4.webp" width="480" height="270" alt="" loading="lazy"><span>Departamento</span><time>1:02</time></button></li><li><button type="button" data-t="83"><img src="/recorrido/5.webp" width="480" height="270" alt="" loading="lazy"><span>Gimnasio</span><time>1:23</time></button></li><li><button type="button" data-t="99"><img src="/recorrido/6.webp" width="480" height="270" alt="" loading="lazy"><span>Lobby y calle</span><time>1:39</time></button></li></ol>
+  <div class="letra"><p>Representación digital: el edificio todavía no se construye.</p><button type="button" class="nitido" aria-pressed="false" hidden>Ver en 4K</button>
+    <p class="creditos">Mapas: © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> y Overture Maps Foundation (ODbL) · Google Open Buildings 2.5D (CC BY 4.0) · Canopy Height de Meta y WRI (CC BY 4.0) · contiene datos modificados de Copernicus Sentinel-2 · AWS Terrain Tiles</p></div>
 </section>
 
 <section class="tresde" id="tresde">
@@ -116,6 +126,21 @@ forma($('#forma'), { alTerminar: (nombre) => { $('#forma').innerHTML = `<div cla
 {
   const v = $('.tresde video'), forma3 = matchMedia('(max-width: 760px)').matches ? 'alto' : 'ancho'; v.poster = `/giro/${forma3}.webp`;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) new IntersectionObserver(([e]) => { if (!e.isIntersecting) return v.pause(); if (!v.src) v.src = `/giro/${forma3}.mp4`; v.play().catch(() => {}); }, { rootMargin: '30% 0px' }).observe(v);
+}
+// El recorrido: no baja nada hasta que la persona lo pide. En el celular va la versión ligera; en pantallas grandes se puede pedir en 4K
+{
+  const v = $('.cine video'), ver = $('.ver'), fino = $('.nitido'), momentos = [...document.querySelectorAll('.momentos button')], red = navigator.connection;
+  const ligero = matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)').matches || red?.saveData || /2g|3g/.test(red?.effectiveType || '');
+  let cual = ligero ? 'celular' : 'hd'; const dicho = $('.ver span').innerHTML;
+  const pon = (q, t, sigue) => { cual = q; v.src = `/recorrido/${q}.mp4`; if (t) v.addEventListener('loadedmetadata', () => { v.currentTime = t; }, { once: true }); if (sigue) v.play().catch(() => {}); };
+  const abre = (t) => { $('.ver span').innerHTML = dicho; ver.hidden = true; v.controls = true; if (!v.src) return pon(cual, t, true); if (t != null) v.currentTime = t; v.play().catch(() => {}); };
+  ver.onclick = () => { abre(0); v.focus({ preventScroll: true }); };
+  momentos.forEach((b) => { b.onclick = () => { abre(+b.dataset.t); $('.cine').scrollIntoView({ block: 'center' }); }; });
+  v.ontimeupdate = () => { const i = momentos.findLastIndex((b) => v.currentTime >= +b.dataset.t - .2); momentos.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); };
+  v.onended = () => { if (document.fullscreenElement) document.exitFullscreen(); v.controls = false; ver.hidden = false; v.removeAttribute('src'); v.load(); momentos.forEach((b) => b.removeAttribute('aria-current')); };
+  v.onerror = () => { if (!v.getAttribute('src')) return; if (cual === '4k') { fino.setAttribute('aria-pressed', 'false'); return pon('hd', v.currentTime, true); } v.controls = false; ver.hidden = false; v.removeAttribute('src'); $('.ver span').innerHTML = '<b>El video no cargó.</b>Revisa tu conexión y vuelve a intentarlo.'; };
+  fino.hidden = ligero || Math.max(screen.width, screen.height) * devicePixelRatio < 2500;
+  fino.onclick = () => { const si = cual !== '4k'; fino.setAttribute('aria-pressed', si); const t = v.currentTime; ver.hidden = true; v.controls = true; pon(si ? '4k' : 'hd', t, true); };
 }
 const tope = $('.tope'), pinta = () => tope.classList.toggle('lleno', scrollY > 60); addEventListener('scroll', pinta, { passive: true }); pinta();
 </script>

@@ -14,7 +14,9 @@
   // ACCESO · rol:<correo> = dueno (administrador) · contacto = correo del aviso de privacidad
   "kv_namespaces": [{ "binding": "ACCESO", "id": "91f98922f95c48369dacefb2e83288e3" }],
   // Fotos y currículums de quien solicita. Privado: solo se leen por /api/archivo, y solo su dueño o el administrador
-  "r2_buckets": [{ "binding": "EXPEDIENTES", "bucket_name": "departamento-expedientes" }],
+  "r2_buckets": [{ "binding": "EXPEDIENTES", "bucket_name": "departamento-expedientes" },
+    // El video del recorrido, en tres tamaños. Público: se sirve por partes en /recorrido/<tamaño>.mp4
+    { "binding": "VIDEOS", "bucket_name": "departamento-videos" }],
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "4801", "simple": { "limit": 20, "period": 60 } }],
   "triggers": { "crons": ["0 9 * * *"] },
   "observability": { "enabled": true }
