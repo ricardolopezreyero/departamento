@@ -173,6 +173,9 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 ## Fideicomiso
 
 - **El texto** está en `publico/fideicomiso/contrato.js`. Es un proyecto de contrato: lo revisan la notaría, el banco y un fiscalista antes de firmar.
+- **Abre con las reglas principales**, en palabras de todos los días y con lo más importante en negritas, y con dos diagramas del dinero. Después van las cláusulas, que las desarrollan. Cada banco trae su formato: lo suyo se agrega alrededor, pero si algo se contradice valen las reglas principales (cláusula «Cómo se lee este contrato»).
+- **Los dos diagramas** se dibujan en `publico/fideicomiso/diagramas.js`: el camino de la renta (residente, cuenta del fideicomiso, pagos en su orden, Utilidad Repartible y reparto) y el reparto antes y después de la Recuperación. Los porcentajes y el ejemplo «de cada $100» salen de la corrida.
+- **A quienes ponen dinero o terreno se les llama Accionistas**, igual que en los folletos. El contrato aclara que, para la ley, son fideicomitentes y fideicomisarios.
 - **Los datos no están en este repositorio.** Los montos salen de KV (`inversion`), el banco y la notaría de KV (`fideicomiso`) y las personas de D1 (`partes`).
 - **La constancia** se lee en el navegador de quien la sube (`publico/constancia/leer.js`, con pdf.js). El PDF nunca llega al servidor; solo los datos que van en el contrato.
 - **La liga** lleva su clave después del `#`, que el navegador no manda al servidor. En la base solo se guarda su huella.
@@ -180,7 +183,10 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 - **Precio de salida:** lo paga quien compra. El fideicomiso no usa la renta de los demás para pagar una salida.
 - `partes.serie` es una columna vieja que ya no se usa.
 - **Los números de cláusula** se acomodan solos: se agregan en `LISTA` y se citan por nombre con `vaya()`.
-- **El Word** se arma sin librerías en `publico/fideicomiso/word.js`.
+- **El Word** se arma sin librerías en `publico/fideicomiso/word.js`. Los diagramas entran como imagen: el navegador los convierte al descargar.
+- **El contrato se itera en el tablero** (`publico/fideicomiso/revision.js`): se edita párrafo por párrafo, se le hacen observaciones y cada cambio queda en el historial con quién y cuándo. Nada se borra.
+- **Lo corregido a mano va encima del texto que sale de los datos** (`publico/fideicomiso/iteracion.js`). Cada cambio guarda el texto de origen que corrigió: si ese texto cambia, el cambio no se aplica solo y se manda a revisar.
+- **Observaciones, cambios y versiones** viven en D1 (`fid_observaciones`, `fid_cambios`, `fid_versiones`), no en este repositorio. Una versión guarda el contrato completo en texto.
 
 ## Elevadores y app del residente
 

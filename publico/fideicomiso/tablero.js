@@ -1,16 +1,16 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  FIDEICOMISO · quién participa, el banco y la notaría, y el contrato listo para mandar
+//  FIDEICOMISO · quién participa, el banco y la notaría. El contrato, sus observaciones y su historial están en revision.js
 // ─────────────────────────────────────────────────────────────────────────────
 import { pide, esc } from '/forma.js';
 import { menu } from '/menu.js';
 import { formaConstancia } from '/constancia/forma.js';
-import { contrato, reparto, pendientes, pesos, REVISAR, SOCIOS } from '/fideicomiso/contrato.js';
-import { word, trozos } from '/fideicomiso/word.js';
+import { reparto, SOCIOS } from '/fideicomiso/contrato.js';
+import { revision } from '/fideicomiso/revision.js';
 import { BANCOS, MODELO } from '/fideicomiso/bancos.js';
 
 const V = document.querySelector('#vista'), $ = (s, e = V) => e.querySelector(s), $$ = (s, e = V) => [...e.querySelectorAll(s)]; let D, sesion = 0;
 const hoy = () => new Date(Date.now() - 216e5).toISOString().slice(0, 10), pct = (x) => (x * 100).toFixed(2) + '\u00a0%', mill = (x) => `$${(x / 1e6).toFixed(1)} millones`;
-const carga = async () => { const r = await pide('admin/fideicomiso'); D = { ...r, partes: r.partes }; };
+const carga = async () => { const [r, it] = await Promise.all([pide('admin/fideicomiso'), pide('admin/contrato')]); D = { ...r, it }; };
 const falla = (e) => { if (e.estado === 401) location.reload(); else alert(e.message); };
 const LADO = { inversion: ['Inversionistas', 'Agregar inversionista'], terreno: ['Dueños del terreno', 'Agregar dueño del terreno'], operador: ['Operador', 'Agregar operador'] };
 
@@ -46,28 +46,16 @@ const VER = {
       <form id="cfg"><h2>El terreno</h2><div class="chips-f" id="modo" style="margin-bottom:20px"><button type="button" data-m="aportar">Los dueños lo aportan y reciben un porcentaje</button><button type="button" data-m="comprar">Los inversionistas lo compran</button></div>
         <div class="dosc">${campo('valorTerreno', 'Valor acordado, en pesos', '', 'inputmode="numeric"')}${campo('superficie', 'Superficie, en m²', '', 'inputmode="decimal"')}${campo('terreno', 'Ubicación, medidas y colindancias', 'todo', 'maxlength="400"')}${campo('folio', 'Folio real', '', 'maxlength="160"')}${campo('plaza', 'Ciudad donde se firma', '', 'maxlength="80"')}</div>
         <h2>La notaría</h2><div class="dosc">${campo('notario', 'Notario', '', 'maxlength="160"')}${campo('notaria', 'Notaría', '', 'maxlength="200"')}${campo('domicilioNotaria', 'Domicilio y teléfono', 'todo', 'maxlength="200"')}</div>
-        <h2>Para el contrato</h2><div class="dosc">${campo('banco', 'Nombre completo del banco', 'todo', 'maxlength="160"')}${campo('delegado', 'Delegado fiduciario', '', 'maxlength="160"')}${campo('plataforma', 'Plataforma que opera el edificio', '', 'maxlength="80"')}${campo('cuota', 'Honorarios que cotizó el banco', 'todo', 'maxlength="200"')}</div>
+        <h2>Para el contrato</h2><div class="dosc">${campo('banco', 'Nombre completo del banco', 'todo', 'maxlength="160"')}${campo('domicilioBanco', 'Domicilio del banco para avisos', 'todo', 'maxlength="240"')}${campo('delegado', 'Delegado fiduciario', '', 'maxlength="160"')}${campo('plataforma', 'Plataforma que opera el edificio', '', 'maxlength="80"')}${campo('cuota', 'Honorarios que cotizó el banco', 'todo', 'maxlength="200"')}</div>
         <div class="fila-b" style="margin-top:34px"><button class="boton">Guardar</button><span class="hecho" role="status" style="color:#8fd6a0;font-weight:600"></span></div></form>`;
     const f = $('#cfg'), modo = () => $$('#modo button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === c.modo)); let m = c.modo; modo(); for (const k of ['valorTerreno', 'superficie']) f[k].value = c[k] ? c[k].toLocaleString('en-US') : '';
     const guarda = async (extra = {}) => { const d = Object.fromEntries(new FormData(f)); for (const k of ['valorTerreno', 'superficie']) d[k] = Number(d[k].replace(/[$,\s]/g, '') || 0); const r = await pide('admin/fideicomiso', { ...c, ...d, modo: m, ...extra }); D.cfg = r.cfg; };
     $('#modo').onclick = (e) => { if (e.target.dataset.m) { m = c.modo = e.target.dataset.m; modo(); } }; f.onsubmit = async (e) => { e.preventDefault(); try { await guarda(); $('.hecho').textContent = 'Guardado'; setTimeout(() => { const h = $('.hecho'); if (h) h.textContent = ''; }, 2500); } catch (x) { falla(x); } };
     $$('[data-banco]').forEach((b) => { b.onclick = async () => { try { await guarda({ banco: BANCOS[+b.dataset.banco].completo }); VER.banco(); } catch (x) { falla(x); } }; });
   },
-
-  contrato() {
-    if (!D.corrida) { V.innerHTML = '<h1>El contrato</h1><p class="bajo">Primero guarda la corrida del inversionista: de ahí salen los montos.</p>'; return; }
-    const { bloques } = contrato(D, hoy()), falta = pendientes(D), T = (t) => trozos(t).map((x) => { const y = esc(x.x); return x.falta ? `<mark>${y}</mark>` : x.b ? `<b>${y}</b>` : y; }).join('');
-    const pinta = (b) => ({ titulo: () => `<h1>${T(b.x)}</h1>`, sub: () => `<p class="sub">${T(b.x)}</p>`, aviso: () => `<p class="aviso">${T(b.x)}</p>`, parte: () => `<h2>${T(b.x)}</h2>`, h: () => `<h3>${T(b.x)}</h3>`, p: () => `<p>${T(b.x)}</p>`, inciso: () => `<p class="inciso">${b.n}&nbsp; ${T(b.x)}</p>`, notorio: () => `<p class="notorio">${T(b.x)}</p>`, formula: () => `<p class="formula">${T(b.x)}</p>`, salto: () => '<div class="salto"></div>',
-      tabla: () => `<div class="t"><table${b.cab.length > 2 || /Importe/.test(b.cab[1]) ? ' class="n"' : ''}><thead><tr>${b.cab.map((c) => `<th scope="col">${T(c)}</th>`).join('')}</tr></thead><tbody>${b.filas.map((f) => `<tr>${f.map((c) => `<td>${T(c)}</td>`).join('')}</tr>`).join('')}</tbody>${b.pie ? `<tfoot><tr>${b.pie.map((c) => `<td>${T(c)}</td>`).join('')}</tr></tfoot>` : ''}</table></div>`, firmas: () => `<div class="firmas">${b.l.map((x) => `<div><b>${T(x.n)}</b>${T(x.papel)}</div>`).join('')}</div>` })[b.t]();
-    V.innerHTML = `<div class="no-imprime"><h1>El contrato</h1><p class="bajo">Se arma con los datos de las otras dos secciones. Bájalo y mándalo a la notaría y al banco.</p><div class="fila-b" style="margin:0 0 26px"><button class="boton" type="button" id="word">Descargar en Word</button><button class="boton quieto" type="button" id="pdf">Imprimir o guardar en PDF</button></div>
-      ${falta.length ? `<details class="falta"><summary>${falta.length === 1 ? 'Falta un dato' : `Faltan ${falta.length} datos`}. En el contrato van marcados en amarillo</summary><ul>${falta.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : '<p class="bajo">Tiene todos los datos.</p>'}</div>
-      <article class="hoja">${bloques.map(pinta).join('')}</article>
-      <div class="no-imprime"><h2>Quién tiene que revisarlo antes de firmar</h2><dl class="revisa">${REVISAR.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>`;
-    $('#word').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(word(bloques)); a.download = `Fideicomiso Departamento Ideal ${hoy()}.docx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-    $('#pdf').onclick = () => { const t = document.title; document.title = `Fideicomiso Departamento Ideal ${hoy()}`; print(); document.title = t; };
-  },
 };
+Object.assign(VER, revision({ D: () => D, hoy, carga, falla }));
 try {
   await carga(); const { yo } = await pide('mia');
-  menu({ yo, grupos: [{ l: [['personas', 'Quién participa', 'solicitudes'], ['banco', 'Banco y notaría', 'banco'], ['contrato', 'El contrato', 'solicitud']] }, { t: 'Administrador', l: [['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['tablero', 'Tablero', 'tablero', { href: '/admin' }]] }], ver: async (k) => { const n = ++sesion; try { await carga(); if (n === sesion) VER[k](); } catch (e) { falla(e); } } });
+  menu({ yo, grupos: [{ l: [['personas', 'Quién participa', 'solicitudes'], ['banco', 'Banco y notaría', 'banco'], ['contrato', 'El contrato', 'solicitud'], ['observaciones', 'Observaciones', 'lista'], ['historial', 'Historial', 'meses']] }, { t: 'Administrador', l: [['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['tablero', 'Tablero', 'tablero', { href: '/admin' }]] }], ver: async (k) => { const n = ++sesion; try { await carga(); if (n === sesion) VER[k](); } catch (e) { falla(e); } } });
 } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); else V.innerHTML = `<h1>No pudimos abrir el fideicomiso</h1><p class="bajo">${esc(e.message)}</p>`; }
