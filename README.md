@@ -127,10 +127,11 @@ entre inversionista y operador. Sigue calculando hasta encontrar el mes en que s
 - **Aquí solo están las fórmulas** (`publico/inversion/corrida.js`). Los montos viven en KV (`ACCESO`, llave `inversion`), porque el repo es público.
 - **Ajustar números** (solo administrador): cambia renta, inversión, reparto, sueldos y gastos con el resultado a la vista, y dice qué renta o qué inversión haría falta para pagarse en 10, 15 y 20 años. Nada se publica hasta guardar.
 - **IVA de la obra:** con `iva.regresa` se pide en devolución durante la obra y baja lo que hay que juntar; en 0 se acredita contra la renta.
-- **Dos series** (`dosSeries`): la preferente cobra primero hasta su tasa y sale, con un crédito en el mes `series.mes` si hace falta. La patrimonial recibe lo demás y el edificio. Con `series.parte` en 0 todos entran por igual.
-- **Un crédito para repartir** (`conCredito`) solo sube el rendimiento si el banco cobra menos de lo que rinde el edificio. «Ajustar números» lo calcula siempre.
-- **Dos ganancias:** la renta, que es líquida, y el valor del edificio (`valorEdificio`: m² × precio de la zona × lo que sube al año), que se cobra al vender. `dosFormas` da el promedio simple de cada una sobre lo que se puso. `tasa` es la que se compara con un banco y ya incluye el edificio: no se le suma otra vez.
-- **Venta en dos partes** (`venta`): el flujo, a `salida.veces` la utilidad de 12 meses menos lo que se deba, y el edificio a su valor de ese día. Es lo que se pide, no lo que alguien está obligado a pagar. La página siempre enseña al lado qué pasa si solo pagan el edificio.
+- **Un solo tipo de accionista, una sola regla.** Cada quien tiene lo que puso entre lo que pusieron todos. `parte` de la utilidad es de los accionistas hasta que recuperan; después, `despues`. El edificio siempre es suyo. El dinero lo ponen de uno a cuatro socios (`SOCIOS`); el terreno se aporta o se vende.
+- **El texto de la propuesta** está en `publico/propuesta.js` y sus cuentas en `publico/inversion/accionista.js`. Los usan `/inversionista` y el brochure: siempre dicen lo mismo.
+- **El rendimiento** (`tasa`) cuenta la renta de 20 años y el edificio vendido al final (`valorEdificio`: m² × precio de la zona × lo que sube al año), ya pagada la salida del operador.
+- **Vender una parte** (`venta`): un solo precio, `salida.veces` lo repartido en 12 meses más el edificio a su valor de ese día, por el porcentaje. Es lo que se pide, no lo que alguien está obligado a pagar. La página siempre enseña al lado qué pasa si solo pagan el edificio.
+- **Otras formas de repartir** se comparan en «Ajustar números».
 - **Accesos** (solo administrador): agrega o quita correos. Se guardan en KV como `rol:<correo>` = `inversionista`; un cambio puede tardar un minuto.
 - El mes de garantía no es ingreso: se devuelve. El operador solo cobra si hay utilidad. La recuperación del IVA de la obra supone que la renta amueblada causa IVA; lo confirma un fiscalista.
 
@@ -145,7 +146,7 @@ El brochure para quien quiere vivir ahí es otro y está en `publico/brochure/`.
 
 - **Mandar uno:** `/admin#brochures`. Cada persona recibe su propia liga (`/invitacion#…`), que sirve 90 días. La clave va después del `#` y en la base solo queda su huella.
 - **Los números** se calculan en `servidor/invitaciones.js` con la corrida guardada en KV y solo se manda lo que esa persona debe ver. Nadie recibe sueldos ni partidas.
-- **Los textos** están en `publico/invitacion/pagina.js`. Lo que dicen del fideicomiso sale del contrato: si cambia una cláusula, se revisan.
+- **Los textos** del accionista están en `publico/propuesta.js` y los del terreno en `publico/invitacion/pagina.js`. Lo que dicen del fideicomiso sale del contrato: si cambia una cláusula, se revisan.
 - **El terreno** lleva su propio valor y cuántos dueños son. Si vale distinto del que está en el presupuesto, cambia lo que hay que juntar.
 - **Contestar:** le interesa, tiene una pregunta o no es la persona correcta. También puede pedir que lo inviten a la inauguración. La respuesta llega al tablero.
 - **Papel:** «Guardar en PDF» lo imprime en carta, con fondo blanco.
@@ -175,8 +176,9 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 - **Los datos no están en este repositorio.** Los montos salen de KV (`inversion`), el banco y la notaría de KV (`fideicomiso`) y las personas de D1 (`partes`).
 - **La constancia** se lee en el navegador de quien la sube (`publico/constancia/leer.js`, con pdf.js). El PDF nunca llega al servidor; solo los datos que van en el contrato.
 - **La liga** lleva su clave después del `#`, que el navegador no manda al servidor. En la base solo se guarda su huella.
-- **Salida en dos partes:** el contrato suma la Parte del Flujo y la Parte del Activo, y el comprador paga las dos juntas. Si nadie compra, el fideicomiso solo paga la del flujo, porque sale de la renta; la del activo se conserva hasta que se venda.
-- **La serie de cada quien** está en `partes.serie` (`migraciones/0004_series.sql`). El terreno siempre es patrimonial.
+- **Las reglas son iguales para todos:** sin series ni convenios aparte. Participaciones, reparto y salida solo cambian si todos firman.
+- **Precio de salida:** lo paga quien compra. El fideicomiso no usa la renta de los demás para pagar una salida.
+- `partes.serie` es una columna vieja que ya no se usa.
 - **Los números de cláusula** se acomodan solos: se agregan en `LISTA` y se citan por nombre con `vaya()`.
 - **El Word** se arma sin librerías en `publico/fideicomiso/word.js`.
 

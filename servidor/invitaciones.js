@@ -3,7 +3,8 @@
 //  Cada persona recibe su propia liga. Aquí se hacen las cuentas y solo se le manda lo que le toca ver:
 //  nadie recibe los sueldos ni las partidas.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MESES, corrida, presupuesto, alFinal, conEdificio, conTerreno, dosSeries, porPeso, terreno, valorEdificio, venta } from '../publico/inversion/corrida.js';
+import { corrida, conTerreno, terreno, venta } from '../publico/inversion/corrida.js';
+import { PEORES, comun, datos } from '../publico/inversion/accionista.js';
 
 export const TIPOS = ['accionista', 'terreno'], RESPUESTAS = ['interesa', 'pregunta', 'no'];
 const TOPE = 60, DIAS = 90;                                     // una oferta privada es a menos de 100 personas; aquí nos quedamos lejos
@@ -14,24 +15,14 @@ const iso = (t = Date.now()) => new Date(t).toISOString();
 const huella = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 // ── Las cuentas de cada brochure ────────────────────────────────────────────
-const VENTAS = [5, 10, 20];
-function peores(p, f) {
-  return [['Como está planeado', {}], ['La obra usa todo el extra', { usa: p.colchon }], ['Rentados, 80\u00a0%', { ocupacion: Math.min(p.ocupacion, .8) }], ['Rentados, 70\u00a0%', { ocupacion: Math.min(p.ocupacion, .7) }]].map(([n, c]) => { const q = { ...p, ...c }, r = corrida(q); return [n, ...f(q, r, dosSeries(q, r))]; });
-}
-const comun = (p) => ({ fecha: p.fecha, renta: p.renta, deptos: p.deptos, ocupacion: p.ocupacion, obra: p.obra, garantia: p.garantia });
-const reparto = (p) => ({ parte: p.parte, despues: p.despues ?? p.parte, veces: p.salida?.veces ?? 6, colchon: p.colchon, alzas: p.alzas, valor: { precio: p.valor?.precio || 0, sube: p.valor?.sube || 0 } });
+// El accionista lee lo mismo que en /inversionista. El dueño del terreno, lo suyo
 export const cuentas = {
-  accionista(p) {
-    const r = corrida(p), d = dosSeries(p, r), m = r.filas[p.arranque.length], w = d ? d.patrimonial.puso : r.pone;
-    return { ...comun(p), ...reparto(p), alMes: m.tuyo, desde: m.m, pone: r.pone, presupuesto: presupuesto(p), pago: r.pago, conEdificio: conEdificio(p, r), abre: valorEdificio(p, 0), vale: valorEdificio(p, MESES), series: porPeso(p, r, d), sale: d?.sale || null, tasaPreferente: d ? p.series.tasa : null, credito: d?.credito > 1 ? { mes: p.series.mes } : null,
-      ventas: VENTAS.map((a) => { const v = venta(p, r, d, a * 12); return { anio: a, recibio: v.recibio / w, flujo: v.flujo / w, edificio: v.edificio / w, tasa: v.tasa, tasaSolo: v.tasaSolo }; }),
-      peor: peores(p, (q, x, e) => (e ? [e.preferente.recupera, e.preferente.tasa, e.patrimonial.tasa] : [x.pago, null, porPeso(q, x, e).todos.tasa])) };
-  },
+  accionista: (p) => datos(p),
   terreno(p0, cfg, inv) {
-    const base = cfg?.valorTerreno || 0, vale = inv.valor || base, p = conTerreno(p0, base, vale), r = corrida(p), d = dosSeries(p, r), t = terreno(p, vale, r, d), w = d ? d.patrimonial.puso : r.pone;
-    return { ...comun(p), ...reparto(p), duenos: inv.duenos || 1, sinSeries: !d, superficie: cfg?.superficie || 0, t: { ...t, puso: undefined }, abre: valorEdificio(p, 0), edificio: valorEdificio(p, MESES), queda: alFinal(p, r),
-      ventas: VENTAS.map((a) => { const v = venta(p, r, d, a * 12), k = vale / w; return { anio: a, recibio: v.recibio * k, flujo: v.flujo * k, edificio: v.edificio * k }; }),
-      peor: peores(p, (q, x, e) => { const y = terreno(q, vale, x, e); return [(y.junto) * vale, y.final * vale, y.tasa]; }) };
+    const base = cfg?.valorTerreno || 0, vale = inv.valor || base, p = conTerreno(p0, base, vale), r = corrida(p), k = vale / r.pone;
+    return { ...comun(p), duenos: inv.duenos || 1, superficie: cfg?.superficie || 0, pago: r.pago, t: { ...terreno(p, vale, r), puso: undefined },
+      ventas: [5, 10, 20].map((a) => { const v = venta(p, r, a * 12); return { anio: a, recibio: v.recibio * k, precio: v.precio * k }; }),
+      peor: PEORES(p).map(([n, c]) => { const q = { ...p, ...c }, y = terreno(q, vale, corrida(q)); return [n, y.junto * vale, y.final * vale, y.tasa]; }) };
   },
 };
 async function arma(env, inv) {

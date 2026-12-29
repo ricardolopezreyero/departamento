@@ -27,21 +27,7 @@ export function patrimonioDe(caja, s, monto, ancho = 0) {
     ${p.map((a, i) => { const x = L + i * ab + (ab - an) / 2; return col(x, 0, a.v, C.edificio, a.c < hueco) + (a.c >= hueco ? col(x, a.v + (a.v > hueco ? hueco : 0), a.v + a.c, C.tuyo, true) : ''); }).join('')}
     <line x1="${L}" x2="${W}" y1="${y(monto)}" y2="${y(monto)}" class="puso" stroke-width="1.5" stroke-dasharray="6 5"/>
     ${p.map((_, i) => (i === 0 || i % 5 === 0 ? `<text x="${L + (i + .5) * ab}" y="${H - 8}" text-anchor="middle">${i || 'Abre'}</text>` : '')).join('')}<line class="guia" y1="${T}" y2="${H - B}" style="display:none"/></svg><div class="globo" hidden></div>`;
-  interactua(caja, caja.querySelector('svg'), n + 1, (x) => Math.floor((x - L) / ab), (i) => { const a = p[i]; return [L + (i + .5) * ab, `<b>${pesos(a.c + a.v)}</b>${i ? `Al terminar el año ${i}` : 'El día que abre'}<br>${marca(C.tuyo, 'Ya cobraste ' + pesos(a.c))}<br>${marca(C.edificio, s.debe ? 'Te falta cobrar ' + pesos(a.v) : 'Tu parte vale ' + pesos(a.v))}`]; });
-}
-const PLAZOS = ['Años 1 a 5', 'Años 6 a 10', 'Años 11 a 20'];
-// Escribe cuánto pones y mira qué te toca. `series`: { preferente, patrimonial } o { todos }
-export function calcula(caja, series, { monto = 5e6, alMover = () => {} } = {}) {
-  const N = { preferente: 'Cobrar primero y salir', patrimonial: 'Quedarme con el edificio' }, ks = Object.keys(series); let k = series.patrimonial ? 'patrimonial' : ks[0];
-  caja.innerHTML = `<div class="calc"><label><span>¿Cuánto pondrías?</span><input class="campo" inputmode="numeric" autocomplete="off" maxlength="15" value="${pesos(monto)}"></label>${ks.length > 1 ? `<div class="filtros" role="group" aria-label="Cómo entras">${ks.map((x) => `<button type="button" data-s="${x}">${N[x]}</button>`).join('')}</div>` : ''}</div><div class="sale" aria-live="polite"></div><p class="llaves"></p><div class="graf"></div>`;
-  const g = caja.querySelector('.graf'), i = caja.querySelector('input');
-  const pinta = (ancho) => {
-    const s = series[k], total = s.junto + s.final; alMover(monto, k); caja.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === k));
-    caja.querySelector('.sale').innerHTML = `<dl class="partes">${PLAZOS.map((t, x) => `<div><dt>${t}, al mes</dt><dd>${pesos(s.alMes[x] * monto)}</dd></div>`).join('')}<div><dt>En 20 años, en total</dt><dd>${pesos(total * monto)}</dd><p>${s.debe ? 'Todo en renta. Al recuperar tu dinero y tu rendimiento, sales.' : `${pesos(s.junto * monto)} en renta y ${pesos(s.final * monto)} si el edificio se vende en el año 20.`} Rinde ${rinde1(s.tasa)} al año, estimado.</p></div></dl>`;
-    caja.querySelector('.llaves').innerHTML = marca(C.tuyo, 'Lo que ya cobraste') + marca(C.edificio, s.debe ? 'Lo que te falta cobrar' : 'Lo que vale tu parte del edificio') + '<span class="llave"><i class="raya"></i>Lo que pusiste</span>'; patrimonioDe(g, s, monto, ancho);
-  };
-  i.oninput = () => { const v = +i.value.replace(/\D/g, ''); i.value = v ? pesos(v) : ''; if (v >= 1000 && v <= 1e10) { monto = v; pinta(); } }; i.onblur = () => { i.value = pesos(monto); };
-  caja.onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { k = b.dataset.s; pinta(); } }; pinta(); return pinta;
+  interactua(caja, caja.querySelector('svg'), n + 1, (x) => Math.floor((x - L) / ab), (i) => { const a = p[i]; return [L + (i + .5) * ab, `<b>${pesos(a.c + a.v)}</b>${i ? `Al terminar el año ${i}` : 'El día que abre'}<br>${marca(C.tuyo, 'Ya cobraste ' + pesos(a.c))}<br>${marca(C.edificio, 'Tu parte vale ' + pesos(a.v))}`]; });
 }
 
 // Cuántos departamentos rentados debe haber cada mes

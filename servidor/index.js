@@ -58,12 +58,12 @@ async function solicitar(req, env, yo) {
 const num = (v, min, max) => { const n = Number(v); if (v === null || v === '' || !Number.isFinite(n) || n < min || n > max) throw new RangeError('numero'); return n; };
 const lista = (v, max) => { if (!Array.isArray(v) || !v.length || v.length > max) throw new RangeError('lista'); return v; };
 const limpia = (c) => ({
-  fecha: new Date().toISOString().slice(0, 10), obra: num(c.obra, 0, 120), partidas: lista(c.partidas, 20).map((x) => [texto(x[0], 90), num(x[1], 0, 1e10)]), colchon: num(c.colchon, 0, 1),
+  fecha: new Date(Date.now() - 6 * 3600000).toISOString().slice(0, 10), obra: num(c.obra, 0, 120), partidas: lista(c.partidas, 20).map((x) => [texto(x[0], 90), num(x[1], 0, 1e10)]), colchon: num(c.colchon, 0, 1),
   deptos: num(c.deptos, 1, 5000), renta: num(c.renta, 0, 1e7), ocupacion: num(c.ocupacion, 0, 1), arranque: (c.arranque || []).slice(0, 24).map((x) => num(x, 0, 1)), garantia: num(c.garantia, 0, 12), parte: num(c.parte, 0, 1), despues: num(c.despues ?? c.parte, 0, 1), salida: { veces: num(c.salida?.veces ?? 6, 0, 30) },
   valor: { m2: num(c.valor?.m2 ?? 0, 0, 1e6), precio: num(c.valor?.precio ?? 0, 0, 1e6), sube: num(c.valor?.sube ?? 0, -0.2, 0.3) },
   alzas: { renta: num(c.alzas?.renta, -0.2, 0.3), gastos: num(c.alzas?.gastos, -0.2, 0.3), sueldos: num(c.alzas?.sueldos, -0.2, 0.3) },
   iva: { usar: c.iva?.usar === true, tasa: num(c.iva?.tasa, 0, 0.3), obra: num(c.iva?.obra, 0, 1e10), regresa: num(c.iva?.regresa ?? 0, 0, 36) }, carga: num(c.carga, 1, 3),
-  usa: num(c.usa ?? c.colchon, 0, 1), series: { parte: num(c.series?.parte ?? 0, 0, 0.6), tasa: num(c.series?.tasa ?? 0, 0, 0.3), toma: num(c.series?.toma ?? 1, 0, 1), mes: num(c.series?.mes ?? 120, 12, 240), banco: { tasa: num(c.series?.banco?.tasa ?? 0.1, 0, 0.4), meses: num(c.series?.banco?.meses ?? 120, 12, 300), cubre: num(c.series?.banco?.cubre ?? 1.3, 1, 5) } },
+  usa: num(c.usa ?? c.colchon, 0, 1),
   contable: { terreno: num(c.contable?.terreno ?? 0, 0, 1e10), edificio: num(c.contable?.edificio ?? 50, 1, 100), muebles: num(c.contable?.muebles ?? 12, 1, 100), fiscalEdificio: num(c.contable?.fiscalEdificio ?? 0.05, 0.01, 1), fiscalMuebles: num(c.contable?.fiscalMuebles ?? 0.1, 0.01, 1), renueva: num(c.contable?.renueva ?? 12, 1, 100), isr: num(c.contable?.isr ?? 0.3, 0, 0.6), arrastra: num(c.contable?.arrastra ?? 10, 0, 40) },
   sueldos: lista(c.sueldos, 40).map((x) => ({ puesto: texto(x.puesto, 80), n: num(x.n, 0, 500), sueldo: num(x.sueldo, 0, 1e6), nota: texto(x.nota, 160) })),
   gastos: lista(c.gastos, 40).map((x) => ({ nombre: texto(x.nombre, 80), ...(x.pct ? { pct: num(x.pct, 0, 1) } : { monto: num(x.monto, 0, 1e8) }), iva: x.iva ? 1 : 0, nota: texto(x.nota, 160) })),

@@ -23,7 +23,7 @@
   .larga th:first-child { width: 138px; min-width: 138px; padding: 9px 10px; } .larga th, .larga td { min-width: 112px; } .barra .filtros { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; } .barra .filtros button { flex: none; }
 }
 
-.por { font-size: 22px; margin: 30px 0 12px; }
+.par { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 56px; margin-top: 18px; } .par h3 { font-size: 22px; margin-bottom: 10px; } .par li { padding: 11px 0; border-top: 1px solid var(--linea); font-size: 18px; } @media (max-width: 860px) { .par { grid-template-columns: minmax(0, 1fr); } }
 .dos.par { grid-template-columns: 1fr 1fr; margin-bottom: 20px; } .dos ol { margin: 0; padding: 0; list-style: none; counter-reset: paso; } .dos ol li { counter-increment: paso; display: flex; gap: 14px; } .dos ol li::before { content: counter(paso); color: var(--naranja); font-weight: 600; min-width: 1ch; }
 @media (max-width: 860px) { .dos.par { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .abre::after { background: linear-gradient(0deg, #0b0c10f2 45%, #0b0c10cc 78%, #0b0c1066 100%); } }

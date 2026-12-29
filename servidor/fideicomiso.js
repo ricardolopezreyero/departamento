@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { esRFC } from '../publico/constancia/leer.js';
 
-const LADOS = ['inversion', 'terreno', 'operador'], TOPE = 60, DIAS = 30;        // 100 personas es el límite de una oferta privada; aquí nos quedamos lejos
+const LADOS = ['inversion', 'terreno', 'operador'], TOPE = 60, SOCIOS = 4, DIAS = 30;        // 100 personas es el límite de una oferta privada; aquí nos quedamos lejos
 const json = (d, estado = 200) => new Response(JSON.stringify(d), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const mal = (error, estado = 400) => json({ error }, estado);
 const texto = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -48,7 +48,7 @@ const limpiaCfg = (c) => { const r = Object.fromEntries(Object.entries(CFG).map(
 
 export async function admin(ruta, post, req, env) {
   if (ruta === 'fideicomiso' && !post) {
-    const [cfg, corrida, { results }] = await Promise.all([env.ACCESO.get('fideicomiso', 'json'), env.ACCESO.get('inversion', 'json'), env.DB.prepare(`SELECT id, lado, serie, alias, aporta, orden, vence, (clave IS NOT NULL) AS liga, recibida, ${CAMPOS.join(', ')} FROM partes ORDER BY CASE lado WHEN 'inversion' THEN 1 WHEN 'terreno' THEN 2 ELSE 3 END, orden`).all()]);
+    const [cfg, corrida, { results }] = await Promise.all([env.ACCESO.get('fideicomiso', 'json'), env.ACCESO.get('inversion', 'json'), env.DB.prepare(`SELECT id, lado, alias, aporta, orden, vence, (clave IS NOT NULL) AS liga, recibida, ${CAMPOS.join(', ')} FROM partes ORDER BY CASE lado WHEN 'inversion' THEN 1 WHEN 'terreno' THEN 2 ELSE 3 END, orden`).all()]);
     return json({ cfg: cfg || limpiaCfg({}), corrida, partes: results });
   }
   if (ruta === 'fideicomiso' && post) { let c; try { c = limpiaCfg(await req.json()); } catch { return mal('Hay un número fuera de rango.'); } await env.ACCESO.put('fideicomiso', JSON.stringify(c)); return json({ ok: true, cfg: c }); }
@@ -61,22 +61,19 @@ export async function admin(ruta, post, req, env) {
       return r.meta.changes ? json({ clave, vence }) : mal('Esa persona ya no está.', 404);
     }
     if (id && c.datos) { const { d, mal: falta } = datos(c.datos); if (falta) return mal(falta); return (await env.DB.prepare('SELECT 1 FROM partes WHERE id = ?').bind(id).first()) ? guarda(env, id, d) : mal('Esa persona ya no está.', 404); }
-    if (id && c.serie) {
-      if (!['preferente', 'patrimonial'].includes(c.serie)) return mal('Elige la serie.');
-      const r = await env.DB.prepare("UPDATE partes SET serie = ?2 WHERE id = ?1 AND lado = 'inversion'").bind(id, c.serie).run(); return r.meta.changes ? json({ ok: true }) : mal('Solo los inversionistas eligen serie.', 409);
-    }
     const alias = texto(c.alias, 60), aporta = Number(c.aporta ?? 0); if (!Number.isInteger(aporta) || aporta < 0 || aporta > 1e10) return mal('Revisa el monto.');
     if (id) { if (!alias) return mal('Falta cómo le decimos.'); const r = await env.DB.prepare('UPDATE partes SET alias = ?2, aporta = ?3 WHERE id = ?1').bind(id, alias, aporta).run(); return r.meta.changes ? json({ ok: true }) : mal('Esa persona ya no está.', 404); }
     const cuantos = Number(c.cuantos ?? 1); if (!LADOS.includes(c.lado) || !Number.isInteger(cuantos) || cuantos < 1 || cuantos > 12) return mal('Elige de qué lado participa y cuántas personas son.');
     const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM partes').first(); if (n + cuantos > TOPE) return mal(`Caben ${TOPE} personas.`, 409);
+    if (c.lado === 'inversion' && (await env.DB.prepare("SELECT COUNT(*) AS n FROM partes WHERE lado = 'inversion'").first()).n + cuantos > SOCIOS) return mal(`El dinero lo ponen como máximo ${SOCIOS} socios.`, 409);
     const { u } = await env.DB.prepare('SELECT COALESCE(MAX(orden), 0) AS u FROM partes WHERE lado = ?').bind(c.lado).first(), base = { inversion: 'Inversionista', terreno: 'Dueño del terreno', operador: 'Operador' }[c.lado];
     await env.DB.batch(Array.from({ length: cuantos }, (_, i) => env.DB.prepare('INSERT INTO partes (id, lado, alias, aporta, orden) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(), c.lado, alias || `${base} ${u + i + 1}`, aporta, u + i + 1)));
     return json({ ok: true });
   }
   // Los montos de todos en una sola orden: se cambian juntos o no se cambian
   if (ruta === 'aportes' && post) {
-    const l = (await req.json()).aportes; if (!Array.isArray(l) || !l.length || l.length > TOPE || l.some((x) => (x.serie && !['preferente', 'patrimonial'].includes(x.serie)) || !Number.isInteger(x.aporta) || x.aporta < 0 || x.aporta > 1e10)) return mal('Revisa los montos.');
-    await env.DB.batch(l.map((x) => env.DB.prepare("UPDATE partes SET aporta = ?2, serie = CASE WHEN lado = 'inversion' THEN COALESCE(?3, serie) ELSE 'patrimonial' END WHERE id = ?1").bind(String(x.id), x.aporta, x.serie || null))); return json({ ok: true });
+    const l = (await req.json()).aportes; if (!Array.isArray(l) || !l.length || l.length > TOPE || l.some((x) => !Number.isInteger(x.aporta) || x.aporta < 0 || x.aporta > 1e10)) return mal('Revisa los montos.');
+    await env.DB.batch(l.map((x) => env.DB.prepare("UPDATE partes SET aporta = ?2 WHERE id = ?1").bind(String(x.id), x.aporta))); return json({ ok: true });
   }
   return null;
 }
