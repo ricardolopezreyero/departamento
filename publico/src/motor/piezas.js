@@ -462,9 +462,9 @@ export const PIEZAS = {
     p.banio('haloCalido', [0.05, 0.016], [b - 0.05, 0.016], 1.49, 0.90); p.charco('haloCalido', b / 2, 0.36, 0.905, b / 2, 0.34);
     p.capa('luces').c('luz', 0.05, D - 0.075, b - 0.05, D - 0.06, 0.10, 0.115);              // tira en el zoclo
     p.charco('haloCalido', b / 2, D + 0.05, 0.03, b / 2, 0.40);
-    p.c('inox', 0.35, 0.14, 1.12, D - 0.12, 0.895, 0.906);     // tarja doble
-    p.c('negro', 0.37, 0.16, 0.72, D - 0.14, 0.900, 0.908); p.c('negro', 0.75, 0.16, 1.10, D - 0.14, 0.900, 0.908);
-    p.c('marco', 0.725, 0.06, 0.745, 0.085, 0.90, 1.20); p.c('marco', 0.725, 0.06, 0.745, 0.26, 1.18, 1.20);
+    p.c('inox', 0.29, 0.14, 1.06, D - 0.12, 0.895, 0.906);     // tarja doble, toda dentro de su mueble: no invade el lavavajillas
+    p.c('negro', 0.31, 0.16, 0.66, D - 0.14, 0.900, 0.908); p.c('negro', 0.69, 0.16, 1.04, D - 0.14, 0.900, 0.908);
+    p.c('marco', 0.665, 0.06, 0.685, 0.085, 0.90, 1.20); p.c('marco', 0.665, 0.06, 0.685, 0.26, 1.18, 1.20);
     p.c('inox', b - 0.62, D - 0.035, b - 0.02, D - 0.02, 0.13, 0.85);  // lavavajillas
     p.cil('inox', b - 0.50, 0.22, 0.075, 0.90, 1.08, 14, 0.06); p.cil('negro', b - 0.50, 0.22, 0.03, 1.08, 1.11, 8);   // hervidor
     p.c('roble', b - 0.33, 0.10, b - 0.05, 0.14, 0.90, 1.18);  // tabla de picar recargada
@@ -1033,6 +1033,9 @@ export const PIEZAS = {
     q.cil('negro', L / 2, D / 2, r + 0.006, 0.60, 0.64, 18); q.cil('negro', L / 2, D / 2, r + 0.006, 1.80, 1.84, 18);
   },
 
+  evaporadora(p, L, D) {                                               // unidad interior del clima, colgada sobre una puerta
+    p.c('blanco', 0, 0, L, D, 2.44, 2.75); p.c('negro', 0.04, D - 0.09, L - 0.04, D - 0.01, 2.437, 2.445); p.c('telaGris', 0.02, D, L - 0.02, D + 0.002, 2.52, 2.523);
+  },
   condensadora(p, L, D) {                                              // unidad exterior del clima: una por departamento, sobre la repisa del costado
     const q = p.capa('equipos');
     q.c('negro', 0.08, 0.04, 0.16, D - 0.04, 0, 0.07); q.c('negro', L - 0.16, 0.04, L - 0.08, D - 0.04, 0, 0.07);

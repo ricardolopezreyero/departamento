@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "wrangler dev --port 8788",
     "publicar": "set -a; [ -f .env ] && . ./.env; set +a; env -u CLOUDFLARE_API_TOKEN wrangler deploy",
+    "planos": "node herramientas/planos.mjs",
     "anuncios": "node herramientas/anuncios.mjs",
     "vendor": "cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js publico/vendor/ && cp node_modules/three/examples/jsm/controls/OrbitControls.js node_modules/three/examples/jsm/utils/BufferGeometryUtils.js node_modules/three/examples/jsm/environments/RoomEnvironment.js publico/vendor/"
   },

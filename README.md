@@ -16,7 +16,7 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/constancia#…` | Quien recibe su liga | Sube su constancia de situación fiscal. La liga sirve una vez y vence en 30 días |
 | `/app` | Residente y administrador | Elevador, códigos y visitas, gimnasio, rooftop y contrato de su departamento. El administrador ve uno de muestra |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
-| `/admin` | Administrador | Solicitudes, residentes, elevadores, ubicación, constructores, brochures y los 12 anuncios, con texto, liga y descarga |
+| `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures y los 12 anuncios, con texto, liga y descarga |
 | `/molde` | Administrador | El modelo 3D con planos, rayos X, cortes, capas y cuartos de máquinas |
 
 - El candado está en el servidor (`servidor/index.js`), no en la página: sin permiso, el archivo no se entrega.
@@ -142,7 +142,7 @@ entre inversionista y operador. Sigue calculando hasta encontrar el mes en que s
 ## Brochures
 
 Hay dos, uno por cada persona que decide: **accionista** y **dueño del terreno**. No hay comercializador: la selección es interna.
-El brochure para quien quiere vivir ahí es otro y está en `publico/brochure/`.
+El brochure para quien quiere vivir ahí es otro y está en `publico/brochure/`. El **comercial**, para quien enseña el proyecto, se arma en `publico/admin-brochure/` (no va en el repositorio) con `node herramientas/anuncios.mjs comercial`. Los dos salen de `herramientas/anuncios.mjs`.
 
 - **Mandar uno:** `/admin#brochures`. Cada persona recibe su propia liga (`/invitacion#…`), que sirve 90 días. La clave va después del `#` y en la base solo queda su huella.
 - **Los números** se calculan en `servidor/invitaciones.js` con la corrida guardada en KV y solo se manda lo que esa persona debe ver. Nadie recibe sueldos ni partidas.
@@ -594,6 +594,23 @@ de arriba: se quedaron, y el parque se acomodó a ellos. Todo está en `PARQUE` 
 - **Entorno.** Plaza, espejos de agua, barda, jardines y todo el barrio (calles, parque, casas) son propuesta; el terreno real mandará.
 
 Todo esto es una línea en `edificio.js`.
+
+## Centro de planos
+
+`/admin#planos` reúne 105 planos en 10 grupos. Cada uno se ve, se baja en PDF y tiene su liga para compartir.
+
+- **De dónde salen:** del mismo modelo 3D. `npm run planos` los dibuja en `publico/planos/` (SVG, PDF y miniatura). No van en el repositorio: **se corre antes de publicar**, porque si el modelo cambia, los planos cambian.
+- **La liga** (`/plano#…`) abre un solo plano sin cuenta. El servidor la firma y se puede cancelar.
+- **Los que faltan** (estructura, mecánica de suelos y demás) los tiene que firmar un especialista. La lista está al final de la página.
+- Código: `herramientas/laminas/` (dibujo), `herramientas/planos.mjs` (archivo), `servidor/planos.js` (ligas), `publico/admin-planos.js` y `publico/plano.html`.
+
+## Catálogo de productos
+
+`/admin#productos` tiene 211 productos y materiales: qué es, de qué está hecho, medidas, cuántos van, cuidado, referencia y qué falta decidir. Sin precios.
+
+- **Los textos** están en `publico/admin-productos-datos.js`. Cada producto dice su estado: medidas revisadas, por confirmar, se manda hacer o falta escoger.
+- **La pieza 3D** sale del molde (`publico/src/motor/suelto.js`) y las muestras de material de `muestras.js`. Se gira en la ficha con `publico/src/visor/suelta.js`.
+- **La foto** es nuestra, hecha con Blender: no es del fabricante. Para rehacerla: `node herramientas/productos/saca.mjs <carpeta> [claves]` y luego `Blender -b -P herramientas/productos/foto.py -- <carpeta> <salida> 80 [claves]`. Las de la página van en `publico/admin-productos/<clave>.webp`, de 900 × 675.
 
 ## Correrlo y publicarlo
 

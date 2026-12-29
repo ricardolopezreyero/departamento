@@ -5,6 +5,7 @@
 //    Residente         /app  (elevador, códigos, gimnasio y rooftop de su departamento; quién vive dónde está en D1)  ·  también el administrador
 //    Inversionista     /inversionista  (la corrida; los montos viven en KV)  ·  también el administrador
 //    Con su liga       /constancia  (cada parte del fideicomiso sube la suya; la liga trae la clave)
+//    Con su liga       /plano/<id>  (un plano, para el proveedor que lo va a cotizar)  ·  también el administrador, que los ve todos en /admin#planos
 //    Con su liga       /invitacion  (el brochure del accionista o del dueño del terreno; ahí mismo contesta)
 //    Administrador     /admin  ·  /fideicomiso  (quién participa y el contrato)  ·  /cabina (el teclado del elevador)  ·  /molde  (con planos, cortes y cuartos de máquinas)  ·  /anuncios
 //  Quién es quién vive en KV (ACCESO, llave rol:<correo> = dueno o inversionista), no aquí: el repo es público.
@@ -14,11 +15,12 @@ import * as residente from './residente.js';
 import * as fideicomiso from './fideicomiso.js';
 import * as invitaciones from './invitaciones.js';
 import * as seleccion from './seleccion.js';
+import * as planos from './planos.js';
 import { esDia } from './turnos.js';
 import { PASOS, CALIFICA } from '../publico/admin-avance.js';
 
 const AVISO = '2026-12-27.2', GALLETA = 'di_pase';
-const SOLO_ADMIN = /^\/(molde|cuadros|estilos\.css|anuncios\/|admin|cabina|fideicomiso)/;
+const SOLO_ADMIN = /^\/(molde|cuadros|estilos\.css|anuncios\/|admin|cabina|fideicomiso|plano)/;
 const DE_RESIDENTE = /^\/app(\/|$)/;
 const DE_INVERSION = /^\/(inversionista|inversion\/)/;
 const CON_CUENTA = /^\/(ingreso|brochure|capturas)/;
@@ -121,7 +123,7 @@ async function api(req, env, url) {
   }
   if (!yo.admin) return mal('Tu cuenta no tiene acceso.', 403);
   if (ruta.startsWith('cabina/')) return residente.cabina(ruta.slice(7), post, req, env, url);
-  const r = ruta.startsWith('admin/') && (await residente.admin(ruta.slice(6), post, req, env) || await fideicomiso.admin(ruta.slice(6), post, req, env) || await invitaciones.admin(ruta.slice(6), post, req, env) || await seleccion.admin(ruta.slice(6), post, req, env, url, yo)); if (r) return r;
+  const r = ruta.startsWith('admin/') && (await residente.admin(ruta.slice(6), post, req, env) || await fideicomiso.admin(ruta.slice(6), post, req, env) || await invitaciones.admin(ruta.slice(6), post, req, env) || await seleccion.admin(ruta.slice(6), post, req, env, url, yo) || await planos.admin(ruta.slice(6), post, req, env, url)); if (r) return r;
   // El lote, los constructores y sus fotos: en KV, nunca en el repositorio ni en la página pública
   if (ruta === 'admin/proyecto' && !post) return json({ proyecto: await env.ACCESO.get('proyecto', 'json') });
   if (ruta === 'admin/constructores') return constructores(post, req, env, yo);
@@ -161,24 +163,25 @@ export default {
       if (req.method !== 'GET' && req.method !== 'HEAD') return mal('Método no permitido.', 405);
       if (ruta.length > 1 && ruta.endsWith('/')) return Response.redirect(url.origin + ruta.slice(0, -1) + url.search, 301);
       if (/^\/(inicio|index|ingreso|admin|app|cabina|inversionista|fideicomiso|constancia|invitacion|molde|tresde|privacidad|cuadros)\.html$/.test(ruta)) return Response.redirect(url.origin + (/inicio|index/.test(ruta) ? '/' : /tresde/.test(ruta) ? '/3d' : ruta.slice(0, -5)) + url.search, 301);
-      if (ruta === '/puerta.html') return Response.redirect(url.origin + '/ingreso', 302);
+      if (ruta === '/puerta.html' || ruta === '/plano.html') return Response.redirect(url.origin + '/ingreso', 302);
 
-      const admin = SOLO_ADMIN.test(ruta), socio = DE_INVERSION.test(ruta), cuenta = CON_CUENTA.test(ruta), vive = DE_RESIDENTE.test(ruta), esPagina = !!PAGINAS[ruta];
+      const admin = SOLO_ADMIN.test(ruta), socio = DE_INVERSION.test(ruta), cuenta = CON_CUENTA.test(ruta), vive = DE_RESIDENTE.test(ruta), esPlano = planos.RUTA.exec(ruta), destino = esPlano?.[1] ? '/plano.html' : PAGINAS[ruta], esPagina = !!destino;
+      const conLiga = !!esPlano && url.searchParams.has('k') && await planos.vale(env, esPlano[1] || esPlano[2], url.searchParams.get('k'));
       let yo = null;
-      if (admin || socio || cuenta || vive) {
+      if (conLiga); else if (admin || socio || cuenta || vive) {
         yo = await quienEs(req, env, url);
         if (!yo || (admin && !yo.admin) || (socio && !yo.inversion) || (vive && !(await residente.residencia(env, yo)))) {
           if (vive && yo && esPagina) return new Response(null, { status: 302, headers: { location: url.origin + '/ingreso#elevador', 'cache-control': 'no-store' } });       // todavía no vive aquí: ve cómo va a ser
           if (!esPagina) return new Response('Sin acceso', { status: yo ? 403 : 401, headers: { 'cache-control': 'no-store' } });
           const r = await pagina(env, url, '/puerta.html');
-          return new Response((await r.text()).replace('data-motivo=""', `data-motivo="${yo ? (socio ? 'sininvitacion' : 'sinacceso') : admin ? 'admin' : vive ? 'app' : socio ? 'inversionista' : 'ingreso'}"`), { status: yo ? 403 : 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } });
+          return new Response((await r.text()).replace('data-motivo=""', `data-motivo="${yo ? (socio ? 'sininvitacion' : 'sinacceso') : esPlano && url.searchParams.has('k') ? 'plano' : admin ? 'admin' : vive ? 'app' : socio ? 'inversionista' : 'ingreso'}"`), { status: yo ? 403 : 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } });
         }
       }
-      let r = await env.ASSETS.fetch(esPagina ? new Request(url.origin + PAGINAS[ruta], { headers: req.headers }) : req);
+      let r = await env.ASSETS.fetch(esPagina ? new Request(url.origin + destino, { headers: req.headers }) : req);
       if (ruta === '/privacidad' && r.ok) { const contacto = (await env.ACCESO.get('contacto')) || ''; r = new Response((await r.text()).replaceAll('{{contacto}}', contacto), { headers: { 'content-type': 'text/html; charset=utf-8' } }); }
       const h = new Headers(r.headers);
       h.set('x-content-type-options', 'nosniff'); h.set('referrer-policy', 'strict-origin-when-cross-origin'); h.set('x-frame-options', 'SAMEORIGIN');
-      if (admin || socio || cuenta || vive) { h.set('cache-control', 'private, no-cache'); h.set('x-robots-tag', 'noindex'); h.set('vary', 'cookie'); }
+      if (admin || socio || cuenta || vive) { h.set('cache-control', 'private, no-cache'); h.set('x-robots-tag', 'noindex'); h.set('vary', 'cookie'); if (esPlano) h.set('referrer-policy', 'no-referrer'); }
       else if (ruta === '/constancia' || ruta === '/invitacion') { h.set('x-robots-tag', 'noindex'); h.set('referrer-policy', 'no-referrer'); h.set('x-frame-options', 'DENY'); }
       else if (/^\/(src|vendor|arte)\//.test(ruta) && r.ok) h.set('cache-control', 'public, no-cache');          // se guarda, pero siempre pregunta si cambió: los módulos deben ir parejos
       else if (/^\/(fotos|giro)\//.test(ruta) && r.ok) h.set('cache-control', 'public, max-age=604800');

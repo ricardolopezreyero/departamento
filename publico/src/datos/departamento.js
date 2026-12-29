@@ -44,7 +44,7 @@ export const DEPARTAMENTO = {
     [2.40, 5.92, 4.39, 6.22],                              // MURO TÉCNICO de 30 cm entre los dos baños: adentro van bajante, ventilación y tanques de WC
     [4.50, 10.40, 4.75, 10.94],                            // ducto del medio baño (esquina contra el núcleo)
     [8.10, 1.19, 8.15, 1.90], [8.15, 1.85, 8.35, 1.90],    // ducto de la cocina, al final de la barra (no toca el muro del vecino)
-    [7.55, 8.79, 8.35, 8.84], [7.55, 8.84, 7.60, 9.14],    // ducto de servicio, pegado al fondo del elevador
+    [7.95, 8.79, 8.35, 8.84], [7.95, 8.84, 8.00, 9.14],    // ducto de servicio, pegado al fondo del elevador. Mide 35 × 30: caben la bajante y su ventilación
     [2.29, 5.27, 2.40, 6.86],                              // vestidor | baño
     [0.65, 7.69, 1.50, 7.79], [2.32, 7.69, 4.39, 7.79],    // vestidor y baño | habitación multiusos
     [6.82, 8.09, 8.35, 8.14], [6.77, 9.14, 8.35, 9.24],    // clóset de lavado
@@ -122,10 +122,16 @@ export const DEPARTAMENTO = {
     { t: 'planta',     c: [5.03, 7.32], tam: [0.36, 0.36] },
     { t: 'lamparaPie', c: [8.12, 4.84], tam: [0.30, 0.30] },
 
+    // Clima: tres unidades de muro, cada una sobre una puerta, en el único tramo de muro sin mueble hasta el techo.
+    // Las de la estancia y la principal van espalda con espalda: comparten tubería y desagüe
+    { t: 'evaporadora', r: [4.50, 3.45, 4.71, 4.31], cara: 'O' },                                          // estancia
+    { t: 'evaporadora', r: [4.18, 3.42, 4.39, 4.28], cara: 'E' },                                          // habitación principal
+    { t: 'evaporadora', r: [4.18, 7.84, 4.39, 8.70], cara: 'E' },                                          // habitación multiusos
+
     // Servicios
-    { t: 'lavadoras', r: [7.70, 8.14, 8.33, 8.78], cara: 'E' },
-    { t: 'torre',     r: [7.70, 8.80, 8.33, 9.12], cara: 'E', plan: ['limpieza'] },                        // el hueco junto a la torre: escoba, trapeador y cubeta
-    { t: 'gabinete',  r: [6.86, 8.14, 7.66, 8.44], cara: 'N', z0: 2.05, z1: 2.99, lleva: 'blancos', barra: true },   // arriba de la cabeza: blancos, y abajo un tubo para tender camisas
+    { t: 'lavadoras', r: [7.63, 8.14, 8.33, 8.78], cara: 'E' },                              // 70 cm de fondo: la torre mide 66 y atrás van las mangueras
+    { t: 'torre',     r: [7.57, 8.80, 7.94, 9.12], cara: 'E', plan: ['limpieza'] },                        // delante del ducto: escoba, trapeador y cubeta
+    { t: 'gabinete',  r: [6.86, 8.14, 7.60, 8.44], cara: 'N', z0: 2.05, z1: 2.99, lleva: 'blancos', barra: true },   // arriba de la cabeza: blancos, y abajo un tubo para tender camisas
     { t: 'colector',  r: [6.86, 9.02, 7.50, 9.14], cara: 'S' },                             // llaves de todo el departamento, a la mano
     { t: 'lavabo',    r: [4.52, 9.90, 4.92, 10.38], cara: 'O' },
     { t: 'premuro',   r: [4.75, 10.79, 5.69, 10.94], cara: 'S' },                           // media altura: esconde el tanque y el desagüe del WC

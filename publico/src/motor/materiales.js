@@ -162,13 +162,13 @@ function detallar(mat, micro, [tipo, fuerza], mapa) {
 import { hacerAgua, hacerFondo } from './agua.js';
 import { hacerEspejo } from '../visor/espejos.js';
 import { ESPECIE, hacerMadera, hacerLadrillo } from './materia.js';
-export function crearMateriales(planos, alCargar) {
+export function crearMateriales(planos, alCargar, mas = {}) {
   const m = {}, tex = crearTexturas(alCargar), tapas = new Map();
   const tapa = color => {
     if (!tapas.has(color)) tapas.set(color, new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, clippingPlanes: planos, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
     return tapas.get(color);
   };
-  for (const [k, [color, roughness, metalness, extra = {}]] of Object.entries(PALETA)) {
+  for (const [k, [color, roughness, metalness, extra = {}]] of Object.entries({ ...PALETA, ...mas })) {
     const { tex: t0, bump, micro, tapa: colorTapa, ...resto } = extra, viva = k in ESPECIE || k.startsWith('ladrillo'), t = viva ? null : t0;
     const o = { color, roughness, metalness, ...resto, clippingPlanes: planos, clipShadows: true };
     if (t && tex[t]) { o.map = tex[t].map; if (tex[t].normal && bump !== 0) { o.normalMap = tex[t].normal; o.normalScale = new THREE.Vector2(bump || 1, bump || 1); } }

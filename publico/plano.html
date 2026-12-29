@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c10"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><link rel="icon" href="/torre.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/sitio.css">
+<title>Plano · Departamento Ideal</title>
+<style>
+body { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+header { display: flex; align-items: center; gap: 10px 22px; flex-wrap: wrap; padding: 12px clamp(14px, 2vw, 26px); border-bottom: 1px solid var(--linea); }
+header .marca { margin: 0; } header h1 { font-size: 19px; line-height: 1.2; flex: 1; min-width: 200px; } header h1 span { color: var(--naranja); }
+.grupo-b { display: flex; gap: 8px; } header .boton { min-height: 44px; padding: 8px 16px; font-size: 16px; } .grupo-b .cuadro { width: 44px; padding: 0; font-size: 22px; }
+#mesa { overflow: auto; background: #cfd3d9; cursor: grab; } #mesa.mueve { cursor: grabbing; user-select: none; }
+#hoja { margin: 0 auto; padding: 18px; width: max-content; } #hoja svg { display: block; background: #fff; box-shadow: 0 2px 22px #0004; } #hoja p { color: #1d2127; font-size: 18px; padding: 30px; }
+@media (max-width: 800px) { header .marca { display: none; } header h1 { flex-basis: 100%; } #hoja { padding: 10px; } header .boton { padding: 8px 13px; } }
+@media print { header { display: none; } body { display: block; height: auto; } #hoja { padding: 0; } #mesa { overflow: visible; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="marca" href="/"><img src="/torre.svg" alt="">Departamento Ideal</a><h1 id="t">Abriendo el plano…</h1>
+  <div class="grupo-b"><button class="boton quieto cuadro" type="button" id="menos" aria-label="Alejar">−</button><button class="boton quieto cuadro" type="button" id="mas" aria-label="Acercar">+</button><button class="boton quieto" type="button" id="todo">Ver completo</button></div>
+  <div class="grupo-b"><a class="boton" id="baja" download>Descargar</a><button class="boton quieto" type="button" id="copia">Copiar liga</button></div>
+</header>
+<main id="mesa" tabindex="0" aria-label="Plano"><div id="hoja"></div></main>
+<script type="module">
+const $ = (s) => document.querySelector(s), id = location.pathname.split('/').pop(), k = new URLSearchParams(location.search).get('k'), q = k ? '?k=' + encodeURIComponent(k) : '', mesa = $('#mesa'), hoja = $('#hoja');
+const R = 431.8 / 279.4; let ancho = 0, svg;
+const cabe = () => { const c = parseFloat(getComputedStyle(hoja).paddingLeft) * 2, a = Math.min(mesa.clientWidth - c, (mesa.clientHeight - c) * R); return innerWidth < 800 ? mesa.clientWidth - c : a; };
+const pon = (a, cx = mesa.clientWidth / 2, cy = mesa.clientHeight / 2) => {
+  const n = Math.max(cabe() * 0.6, Math.min(9000, a)), f = ancho ? n / ancho : 1, x = mesa.scrollLeft + cx, y = mesa.scrollTop + cy; ancho = n;
+  svg.setAttribute('width', n); svg.setAttribute('height', n / R); mesa.scrollLeft = x * f - cx; mesa.scrollTop = y * f - cy;
+};
+try {
+  const r = await fetch(`/planos/${id}.svg${q}`); if (!r.ok) throw new Error(r.status === 404 ? 'Ese plano no existe.' : 'Esta liga ya no sirve. Pídele una nueva a quien te la mandó.');
+  svg = document.importNode(new DOMParser().parseFromString(await r.text(), 'image/svg+xml').documentElement, true); if (svg.tagName !== 'svg') throw new Error('No pudimos abrir el plano. Descárgalo.');
+  const [clave, nombre] = svg.querySelector('title').textContent.split(' · '); svg.querySelector('title').remove(); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', nombre);
+  const c = document.createElement('span'); c.textContent = clave; $('#t').replaceChildren(c, ' ' + nombre); document.title = `${clave} ${nombre} · Departamento Ideal`;
+  hoja.append(svg); pon(cabe()); $('#baja').href = `/planos/${id}.pdf${q}`; $('#baja').download = `Departamento Ideal ${clave} ${nombre}.pdf`.replace(/[\\/:*?"<>|]/g, '');
+  $('#mas').onclick = () => pon(ancho * 1.5); $('#menos').onclick = () => pon(ancho / 1.5); $('#todo').onclick = () => { ancho = 0; pon(cabe()); mesa.scrollTo(0, 0); };
+  let justo = true; const mide = () => { justo = Math.abs(ancho - cabe()) < 2; }; mesa.addEventListener('scroll', mide); addEventListener('resize', () => { if (justo) { ancho = 0; pon(cabe()); } });
+  mesa.addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const b = mesa.getBoundingClientRect(); pon(ancho * Math.exp(-e.deltaY * 0.004), e.clientX - b.left, e.clientY - b.top); justo = false; }, { passive: false });
+  mesa.addEventListener('dblclick', (e) => { const b = mesa.getBoundingClientRect(); pon(ancho * 2, e.clientX - b.left, e.clientY - b.top); justo = false; });
+  mesa.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button) return; const x = e.clientX + mesa.scrollLeft, y = e.clientY + mesa.scrollTop; mesa.classList.add('mueve'); mesa.setPointerCapture(e.pointerId); const m = (v) => { mesa.scrollLeft = x - v.clientX; mesa.scrollTop = y - v.clientY; }; mesa.addEventListener('pointermove', m); mesa.addEventListener('pointerup', () => { mesa.removeEventListener('pointermove', m); mesa.classList.remove('mueve'); }, { once: true }); });
+  addEventListener('keydown', (e) => { if (e.target.closest('button, a')) return; if (e.key === '+' || e.key === '=') pon(ancho * 1.5); if (e.key === '-') pon(ancho / 1.5); if (e.key === '0') $('#todo').click(); });
+} catch (e) { $('#t').textContent = 'Plano'; const p = document.createElement('p'); p.textContent = e.message; hoja.append(p); $('#baja').hidden = $('#copia').hidden = true; }
+$('#copia').hidden ||= !k; $('#copia').onclick = async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(location.href); b.textContent = 'Copiada'; } catch { b.textContent = 'No se pudo'; } setTimeout(() => { b.textContent = 'Copiar liga'; }, 1800); };
+</script>
+</body></html>

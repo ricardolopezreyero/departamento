@@ -7,3 +7,5 @@ planos/
 svg/
 out/
 .dev.vars
+__pycache__/
+publico/admin-brochure/

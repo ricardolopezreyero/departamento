@@ -29,7 +29,7 @@ const R = {
 };
 const BAJANTES = ['banos', 'medio', 'lavado', 'cocina'];
 // En lobby y amenidades las columnas cruzan cuartos abiertos: van dentro de una pilastra
-const CAJAS = { banos: [2.40, 5.92, 2.85, 6.22], medio: [4.50, 10.40, 4.75, 10.94], lavado: [7.70, 8.84, P.cx, 9.14], cocina: [8.10, 1.19, P.cx, 1.90] };
+const CAJAS = { banos: [2.40, 5.92, 2.85, 6.22], medio: [4.50, 10.40, 4.75, 10.94], lavado: [7.95, 8.84, P.cx, 9.14], cocina: [8.10, 1.19, P.cx, 1.90] };
 
 const sube = (l, mat, [x, y], z0, z1, r) => l.tubo(mat, [x, y, z0], [x, y, z1], r);
 // Dos clases de tubo: los OCULTOS (en muros, plafones y ductos; capa 'instalaciones', solo se ven al pedirlos o en rayos X)
@@ -47,9 +47,10 @@ function depto(l, h) {
   // Goteo de los climas: sale por el costado, baja detrás de la cortina y entra por abajo a la reserva de cada jardinera.
   // Cruza la repisa pegado al barandal del extremo, donde nadie pisa.
   const [j1, j2] = E.costado.jardineras, xw = E.muroLateral[0] - 0.03, ya = j1[0] + 0.04, yb = j2[1] - 0.04;
-  l.ruta(RG, [[4.45, ya, zq + 0.02], [xw, ya, zq - 0.02], [xw, ya, 0.08], [0, ya, 0.08]], R.gota);       // clima de la estancia
-  l.tubo(RG, [0.80, 3.30, zq + 0.005], [0.80, ya, zq - 0.015], R.gota);                                  // clima de la habitación principal
-  l.ruta(RG, [[0.95, yb, 2.40], [xw, yb, 2.40], [xw, yb, 0.08], [0, yb, 0.08]], R.gota);                 // clima de la habitación multiusos
+  // Va dentro del muro, desde abajo de cada unidad y con 1 % de caída: nunca sube, así que no necesita bomba.
+  l.ruta(RG, [[4.60, 4.31, 2.46], [4.60, ya, 2.45], [xw, ya, 2.405], [xw, ya, 0.08], [0, ya, 0.08]], R.gota);       // clima de la estancia
+  l.tubo(RG, [4.28, 4.28, 2.46], [4.28, ya, 2.447], R.gota);                                                        // clima de la habitación principal
+  l.ruta(RG, [[4.28, 8.70, 2.46], [4.28, 9.00, 2.457], [0.47, 9.00, 2.417], [0.47, yb, 2.41], [xw, yb, 2.405], [xw, yb, 0.08], [0, yb, 0.08]], R.gota);   // clima de la habitación multiusos
   for (const k of BAJANTES) {
     const [px, py] = C[k].p, [vx, vy] = C[k].v;
     sube(l, D, C[k].p, 0, h, R.baj); sube(l, A, C[k].v, 0, h, R.ven);

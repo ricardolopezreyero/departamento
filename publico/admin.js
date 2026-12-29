@@ -7,6 +7,8 @@ import { ANUNCIOS } from '/anuncios/textos.js';
 import { ESTADOS, HORAS, LUGAR } from '/etapas.js';
 import { comercial } from '/admin-comercial.js';
 import { documento } from '/admin-proyecto.js';
+import { planos } from '/admin-planos.js';
+import { productos } from '/admin-productos.js';
 const V = document.querySelector('#vista');
 let datos, filtro = null;
 const fecha = (f) => new Date(f).toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -68,6 +70,8 @@ const VER = {
     const f = V.querySelector('#ofrece'), falla = f.querySelector('.falla'); f.onsubmit = async (e) => { e.preventDefault(); falla.hidden = true; try { await pide('admin/vacante', Object.fromEntries(new FormData(f))); await refresca(); } catch (x) { falla.textContent = x.message; falla.hidden = false; } };
     V.querySelectorAll('[data-retira]').forEach((b) => { b.onclick = async () => { if (!confirm('Se retira la oferta. Quien la tenía regresa a la fila con su mismo lugar. ¿La retiramos?')) return; try { await pide('admin/vacante', { id: b.dataset.retira }); await refresca(); } catch (x) { alert(x.message); } }; });
   },
+  planos: () => planos(V, () => location.hash === '#planos'),
+  productos: () => productos(V),
   comercial: () => comercial(V, () => location.hash === '#comercial'),
   ubicacion: () => documento(V, 'ubicacion', 'Ubicación', () => location.hash === '#ubicacion'),
   constructores: () => documento(V, 'constructores', 'Constructores', () => location.hash === '#constructores'),
@@ -87,8 +91,8 @@ const VER = {
     V.innerHTML = '<h1>Brochures</h1>'; const r = await pide('admin/invitaciones'); if (location.hash !== '#brochures') return;
     const N = { accionista: 'Accionista', terreno: 'Dueño del terreno' }, R = { interesa: 'Le interesa', pregunta: 'Tiene una pregunta', no: 'No es la persona' }, l = r.invitaciones;
     const cual = (x) => (x.respuesta ? `<b>${R[x.respuesta]}</b><br>${fecha(x.respondida)}` : x.abierta ? `<b>Lo abrió ${x.veces === 1 ? 'una vez' : x.veces + ' veces'}</b><br>La primera, ${fecha(x.abierta)}` : x.liga ? 'Todavía no lo abre' : 'Su liga venció');
-    V.innerHTML = `<h1>Brochures</h1><p class="bajo">Uno para cada persona que decide. Cada quien recibe su propia liga, con los números de hoy, y ahí mismo contesta si le interesa o si no es la persona correcta.</p>
-      <div class="anuncios dos-b">${Object.entries({ accionista: ['Accionista', 'Cuánto recibe, qué decide, cómo sale y qué lo protege.'], terreno: ['Dueño del terreno', 'Cuánto debería ganar si lo aporta, contra venderlo o dejarlo igual.'] }).map(([k, [n, t]]) => `<article class="anuncio"><h3 style="margin-top:0">${n}</h3><p>${t}</p><div class="baja"><a class="boton quieto" href="/invitacion?ver=${k}" target="_blank">Ver y descargar</a></div></article>`).join('')}</div>
+    V.innerHTML = `<h1>Brochures</h1><p class="bajo">Uno para cada persona. El accionista y el dueño del terreno reciben su propia liga, con los números de hoy, y ahí mismo contestan si les interesa o si no son la persona correcta.</p>
+      <div class="anuncios dos-b"><article class="anuncio"><h3 style="margin-top:0">Comercial</h3><p>Para quien enseña el proyecto: fotos, plano, materiales, el camino a las llaves y qué contestar.</p><div class="baja"><a class="boton quieto" href="/admin-brochure/departamento-ideal-comercial.pdf" target="_blank">Ver y descargar</a></div></article><article class="anuncio"><h3 style="margin-top:0">Quien va a rentar</h3><p>El que ve cada persona en su cuenta, con las fotos nuevas.</p><div class="baja"><a class="boton quieto" href="/brochure/departamento-ideal.pdf" target="_blank">Ver y descargar</a></div></article>${Object.entries({ accionista: ['Accionista', 'Cuánto recibe, qué decide, cómo sale y qué lo protege.'], terreno: ['Dueño del terreno', 'Cuánto debería ganar si lo aporta, contra venderlo o dejarlo igual.'] }).map(([k, [n, t]]) => `<article class="anuncio"><h3 style="margin-top:0">${n}</h3><p>${t}</p><div class="baja"><a class="boton quieto" href="/invitacion?ver=${k}" target="_blank">Ver y descargar</a></div></article>`).join('')}</div>
       <h2>Mandar uno</h2><form class="forma caja" style="max-width:760px" id="manda"><label><span>Para quién es</span><input name="alias" maxlength="60" required autocomplete="off"></label><label><span>Qué brochure recibe</span><select name="tipo">${Object.entries(N).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
         <label data-de="terreno" hidden><span>Valor de su terreno</span><input name="valor" inputmode="numeric" value="${r.valor ? '$' + r.valor.toLocaleString('en-US') : ''}"></label><label data-de="terreno" hidden><span>Entre cuántos dueños</span><input name="duenos" type="number" min="1" max="40" value="${r.duenos}"></label>
         <p class="falla todo" role="alert" hidden></p><button class="boton todo">Crear su liga</button></form><div id="nueva" role="status"></div>
@@ -121,7 +125,7 @@ V.addEventListener('submit', async (e) => {
 V.addEventListener('click', async (e) => {
   const f = e.target.closest('[data-f]'), c = e.target.closest('[data-copia]'), b = e.target.closest('button'), [a, s] = tarjeta(e) || [];
   if (f) { filtro = f.dataset.f; VER.solicitudes(); }
-  if (c) { try { await navigator.clipboard.writeText(c.dataset.copia); c.textContent = 'Copiado'; } catch { c.textContent = 'No se pudo'; } setTimeout(() => { c.textContent = 'Copiar'; }, 1800); }
+  if (c && !c.dataset.ya) { const antes = c.textContent; c.dataset.ya = 1; try { await navigator.clipboard.writeText(c.dataset.copia); c.textContent = antes.includes('liga') ? 'Copiada' : 'Copiado'; } catch { c.textContent = 'No se pudo'; } setTimeout(() => { c.textContent = antes; delete c.dataset.ya; }, 1800); }
   if (!a || !b) return; const q = b.dataset;
   if (q.abre) a.querySelectorAll('[data-forma]').forEach((x) => { x.hidden = x.dataset.forma !== q.abre || !x.hidden; if (!x.hidden) x.querySelector('textarea, select, input').focus(); });
   if (q.hace === 'avisada') await hace(a, 'avisada', { id: s.id, estado: s.estado }); else if (q.hace) await hace(a, 'etapa', { id: s.id, estado: s.estado, accion: q.hace });
@@ -131,5 +135,5 @@ V.addEventListener('click', async (e) => {
 });
 try {
   datos = await pide('admin/solicitudes');
-  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['lista', 'Lista de espera', 'lista'], ['comercial', 'Comercialización', 'camino'], ['ubicacion', 'Ubicación', 'lugar'], ['constructores', 'Constructores', 'casco'], ['residentes', 'Residentes', 'llave'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
+  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['lista', 'Lista de espera', 'lista'], ['comercial', 'Comercialización', 'camino'], ['planos', 'Planos', 'planos'], ['productos', 'Productos', 'muebles'], ['ubicacion', 'Ubicación', 'lugar'], ['constructores', 'Constructores', 'casco'], ['residentes', 'Residentes', 'llave'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
 } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); else V.innerHTML = `<h1>No pudimos abrir el tablero</h1><p class="bajo">${esc(e.message)}</p>`; }

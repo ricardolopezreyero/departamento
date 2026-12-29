@@ -81,7 +81,7 @@ export function calculo(e = E) {
 export const COLUMNAS = {
   banos:   { p: [2.62, 6.07], v: [2.45, 6.07] },        // dentro del muro técnico, entre los dos baños
   medio:   { p: [4.625, 10.82], v: [4.625, 10.66] },    // esquina del medio baño, contra el núcleo
-  lavado:  { p: [8.12, 8.97], v: [7.82, 8.97] },        // ducto de servicio, pegado al fondo del elevador
+  lavado:  { p: [8.10, 8.97], v: [8.24, 8.97] },        // ducto de servicio, pegado al fondo del elevador
   cocina:  { p: [8.25, 1.45], v: [8.25, 1.72] },        // ducto al final de la cocina, junto al refrigerador
   pluvial: { p: [4.445, 0.36] },                        // dentro de la pilastra de ladrillo de la fachada
 };
