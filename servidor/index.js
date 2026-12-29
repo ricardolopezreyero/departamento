@@ -44,7 +44,7 @@ async function solicitar(req, env, yo) {
   if (d.nombre.length < 3) return mal('Escribe tu nombre completo.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.correo)) return mal('Revisa tu correo.');
   if (d.telefono.replace(/\D/g, '').length < 10) return mal('Tu WhatsApp necesita 10 dígitos.');
-  if (d.ciudad.length < 3) return mal('Escribe tu ciudad.');
+  if (d.ciudad.length < 3) return mal('Elige tu ciudad o escríbela.');
   if (c.acepto !== true) return mal('Falta aceptar el aviso de privacidad.');
   const id = crypto.randomUUID(), clave = crypto.randomUUID() + crypto.randomUUID(), hoy = new Date().toISOString(), folio = 'SL01-' + id.slice(0, 5).toUpperCase();
   // Si el correo ya tenía solicitud, se queda la primera. La respuesta es la misma: nadie puede averiguar quién está registrado
