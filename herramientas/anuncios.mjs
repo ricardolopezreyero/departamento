@@ -3,6 +3,7 @@
 //  node herramientas/anuncios.mjs            todo
 //  node herramientas/anuncios.mjs brochure   solo eso (o «comercial», o el id de un anuncio)
 //  node herramientas/anuncios.mjs cuadros <video 4K>   saca del video los cuadros de los anuncios «v…» a out/renders/c-<id>.jpg
+//  SOLO=1x1 node herramientas/anuncios.mjs   una sola medida: 4x5, 9x16, 1x1 o 191x100
 //  «comercial» es el brochure de quien enseña el proyecto. Usa las fotos de productos y el plano amueblado (npm run planos).
 //  Necesita los renders en out/renders (ver estudio.mjs) y las fotos «real-…», pdftoppm y cwebp.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -26,8 +27,9 @@ const LETRA = '<link href="https://fonts.googleapis.com/css2?family=Space+Grotes
 const BASE = `*{box-sizing:border-box;margin:0;padding:0}body{background:#0b0c10;color:#fff;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}h1,h2{font-family:"Space Grotesk";font-weight:600;letter-spacing:-.035em;line-height:1;text-wrap:balance}`;
 const corre = promisify(execFile);
 // Cada turno (0 a 3) usa su propio archivo y su propio perfil, para trabajar cuatro a la vez
-const chrome = (t, html, ...arg) => { const f = join(T, `p${t}.html`); writeFileSync(f, `<!DOCTYPE html><html lang="es"><meta charset="utf-8">${LETRA}${html}`); return corre(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files', `--user-data-dir=${join(T, 'perfil' + t)}`, '--virtual-time-budget=9000', ...arg, 'file://' + f]); };
-const foto = async (t, html, an, al, salida, q = '88') => { const png = join(T, `p${t}.png`); await chrome(t, html, `--window-size=${an},${al}`, '--force-device-scale-factor=1', `--screenshot=${png}`); await corre('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', q, png, '--out', join(RAIZ, salida)]); };
+// Chrome a veces falla al arrancar varias veces a la vez: se reintenta
+const chrome = (t, html, ...arg) => { const f = join(T, `p${t}.html`); writeFileSync(f, `<!DOCTYPE html><html lang="es"><meta charset="utf-8">${LETRA}${html}`); const va = (faltan) => corre(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files', `--user-data-dir=${join(T, 'perfil' + t)}`, '--virtual-time-budget=9000', ...arg, 'file://' + f]).catch(async (e) => { if (!faltan) throw e; await new Promise((r) => setTimeout(r, 1500)); return va(faltan - 1); }); return va(4); };
+const foto = async (t, html, an, al, salida, q = '88', escala = 1) => { const png = join(T, `p${t}.png`); await chrome(t, html, `--window-size=${an},${al}`, `--force-device-scale-factor=${escala}`, `--screenshot=${png}`); await corre('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', q, png, '--out', join(RAIZ, salida)]); };
 
 const anuncio = (a, alto) => {
   const h = alto === 1920, cielo = a.imagen.lado === 'cielo', n = a.grande.length, letra = n < 14 ? 168 : n < 26 ? 118 : 100;
@@ -65,8 +67,41 @@ const deVideo = (a, alto) => {
   return hoja('#0b0c10', `${recorte(0, alto)}${velo(arriba ? `linear-gradient(180deg,#0b0c10c0,#0b0c1080 ${h ? 30 : 26}%,#0b0c1000 50%),linear-gradient(0deg,#0b0c10e6 ${h ? 16 : 2}%,#0b0c1000 ${h ? 40 : 28}%)` : `linear-gradient(0deg,#0b0c10f0 ${h ? 20 : 8}%,#0b0c10a6 ${h ? 46 : 38}%,#0b0c1000 ${h ? 68 : 64}%)`)}
     ${capa(arriba ? `top:${h ? 260 : 72}px` : `bottom:${abajo + 190}px`, bloque)}${pie}`);
 };
-const piezas = ANUNCIOS.filter((a) => toca(a.id)).flatMap((a) => [[(a.imagen.t ? deVideo : anuncio)(a, 1350), 1080, 1350, `publico/anuncios/${a.id}-4x5.jpg`], [(a.imagen.t ? deVideo : anuncio)(a, 1920), 1080, 1920, `publico/anuncios/${a.id}-9x16.jpg`]]);
-await Promise.all([0, 1, 2, 3].map(async (i) => { while (piezas.length) await foto(i, ...piezas.shift()); }));
+// Cuadrada (1:1) y horizontal (1.91:1), para los 24. No son un recorte de la vertical: el texto y la foto se acomodan de nuevo
+//  bloque: color y foto sin nada encima · torre: el texto a un lado y el edificio completo al otro · lo demás: la foto manda
+const TORRES = { 'real-calle': 49, 'real-noche': 50, parque: 50 };   // en qué parte del ancho está el edificio (0 a 100)
+const MEDIDA = { '1x1': [1080, 1080], '191x100': [1200, 628] };
+const apaisada = (a, m) => {
+  const [an, al] = MEDIDA[m], c = m === '1x1', i = a.imagen, [fondo, tinta] = i.estilo === 'bloque' ? COLOR[i.color] : ['#0b0c10', '#fff'], claro = tinta === '#fff' || tinta.startsWith('#f'), torre = i.foto in TORRES, numero = i.estilo === 'numero', bloque = i.estilo === 'bloque';
+  const foto = i.t ? `${R}c-${a.id}.jpg` : `${R}f-${i.foto}.jpg`, prop = i.t ? 16 / 9 : i.foto === 'real-calle' || i.foto === 'real-noche' ? .8 : i.foto.startsWith('real') ? 1.5 : 1.6, centro = torre ? TORRES[i.foto] : i.x ?? 50, luz = i.t ? 'filter:brightness(1.12) contrast(1.03) saturate(1.06);' : '';
+  // Pone la foto dentro de una caja, con su centro de interés en «donde» (0 a 1 del ancho de la caja), sin dejar huecos. «llega» deja que no alcance la orilla izquierda, porque ahí ya es fondo
+  const pon = (x, y, w, h, donde = .5, alto = 50, llega) => { const e = Math.max(h, llega ? 0 : w / prop) * (c ? 1 : i.cerca || 1), W = e * prop, l = Math.max(w - W, w * donde - W * centro / 100); return `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;overflow:hidden"><img src="${foto}" style="position:absolute;left:${llega ? l : Math.min(0, l)}px;top:${(h - e) * alto / 100}px;width:${W}px;height:${e}px;${luz}">${llega ? `<div style="position:absolute;top:0;bottom:0;left:${l - 2}px;width:${c ? 330 : 300}px;background:linear-gradient(90deg,${fondo},${fondo}00)"></div>` : ''}</div>`; };
+  const velo = (g) => `<div style="position:absolute;inset:0;background:${g}"></div>`, chicoPx = c ? 37 : 27, margen = c ? 64 : 48;
+  const marca = `<div style="display:flex;align-items:center;gap:${c ? 14 : 11}px;font:600 ${c ? 33 : 25}px 'Space Grotesk'"><img src="${TORRE}" style="width:${c ? 41 : 31}px;${claro ? '' : 'filter:brightness(0)'}">Departamento Ideal</div>`;
+  const boton = `<div style="background:${i.color === 'naranja' ? '#0b0c10;color:#fff' : '#f7931a;color:#0b0c10'};font-weight:700;font-size:${c ? 34 : 26}px;padding:${c ? '22px 34px' : '16px 26px'};border-radius:${c ? 17 : 13}px;white-space:nowrap;width:max-content">${a.accion}</div>`;
+  const legal = (w) => `<p style="font-size:${c ? 18 : 13}px;line-height:1.35;max-width:${w}px;opacity:.88">Imagen ilustrativa. Proyecto en diseño.${i.mapa ? ' Mapas: © OpenStreetMap, Overture, Google Open Buildings, Meta y WRI, Copernicus Sentinel-2, AWS Terrain Tiles.' : ''}</p>`;
+  const cifra = numero ? `<div style="font:700 ${c ? 300 : 210}px/.86 'Space Grotesk';letter-spacing:-.06em;margin-left:-.03em;color:#f7931a;white-space:nowrap">${i.numero}</div>` : '';
+  const texto = (max) => `${cifra}<h1 data-max="${max}" style="line-height:.98;${numero ? 'margin-top:14px' : ''}">${a.grande}</h1><p style="font-size:${chicoPx}px;line-height:1.3;font-weight:500;margin-top:${c ? 20 : 16}px;text-wrap:balance">${a.chico}</p>`;
+  const caja = (css, x) => `<div class="caja" style="position:absolute;display:flex;flex-direction:column;${css}">${x}</div>`, pie = (w) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:36px">${boton}${legal(w)}</div>`;
+  let x;
+  if (!c) x = `${bloque ? pon(570, 0, 630, 628, .5, i.y ?? 50) : torre || i.t ? pon(0, 0, 1200, 628, .71, 50, true) : pon(470, 0, 730, 628)}${bloque ? '' : velo(`linear-gradient(90deg,#0b0c10 0,#0b0c10 ${torre || i.t ? 28 : 39.5}%,#0b0c10b8 47%,#0b0c1000 64%)`)}
+    ${caja(`left:${margen}px;top:40px;bottom:34px;width:${bloque ? 484 : 500}px;justify-content:space-between`, `${marca}<div class="cabe">${texto(numero ? 54 : a.grande.length < 14 ? 104 : 80)}</div><div>${boton}<div style="height:14px"></div>${legal(numero ? 440 : 484)}</div>`)}`;
+  else if (bloque) x = `${pon(0, 456, 1080, 484, .5, i.y ?? 50)}${caja(`left:${margen}px;right:${margen}px;top:48px;height:378px;justify-content:space-between`, `${marca}<div class="cabe">${texto(104)}</div>`)}${caja(`left:${margen}px;right:${margen}px;top:940px;height:140px;justify-content:center`, pie(470))}`;
+  else if (torre) x = `${pon(0, 0, 1080, 1080, .75, 50, true)}${velo('linear-gradient(90deg,#0b0c10d9 0,#0b0c1099 34%,#0b0c1000 60%),linear-gradient(0deg,#0b0c10cc 0,#0b0c1000 26%)')}${caja(`left:${margen}px;top:58px;bottom:56px;width:540px;justify-content:space-between`, `${marca}<div class="cabe">${texto(124)}</div><div>${boton}<div style="height:22px"></div>${legal(500)}</div>`)}`;
+  else if (i.t) { const arriba = numero || i.texto === 'arriba'; x = `${pon(0, 0, 1080, 1080)}${velo(arriba ? `linear-gradient(180deg,#0b0c10cc 0,#0b0c1099 ${numero ? 52 : 30}%,#0b0c1000 ${numero ? 74 : 54}%),linear-gradient(0deg,#0b0c10f0 3%,#0b0c1000 34%)` : 'linear-gradient(0deg,#0b0c10f5 8%,#0b0c10b0 40%,#0b0c1000 66%)')}
+    ${caja(`left:${margen}px;right:${margen}px;top:${numero ? 42 : 58}px;bottom:46px;justify-content:${arriba ? 'space-between' : 'flex-end'};text-shadow:0 2px 24px #0b0c10a0`, `<div class="cabe" style="max-width:${numero ? 800 : 900}px;${arriba ? '' : 'margin-bottom:34px'}">${texto(numero ? 86 : 136)}</div><div><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">${marca}${boton.replace('style="', 'style="text-shadow:none;')}</div>${legal(952)}</div>`)}`; }
+  else x = `${pon(0, 0, 1080, 690)}<div style="position:absolute;inset:0 0 auto;height:691px;background:linear-gradient(0deg,#0b0c10 0,#0b0c1000 22%),linear-gradient(180deg,#0b0c10a6 0,#0b0c1000 24%)"></div>${caja(`left:${margen}px;right:${margen}px;top:52px`, marca)}${caja(`left:${margen}px;right:${margen}px;bottom:52px`, `<div class="cabe">${texto(a.grande.length < 14 ? 150 : 98)}</div><div style="height:32px"></div>${pie(330).replace('opacity:.88', 'opacity:.88;text-align:right')}`)}`;
+  // El título baja de tamaño hasta que cabe en su columna, en dos renglones (tres en la horizontal y junto a la torre)
+  return `<style>${BASE}</style><body style="width:${an}px;height:${al}px;position:relative;overflow:hidden;background:${fondo};color:${tinta}">${x}<script>
+    const h = document.querySelector('h1'), p = h.closest('.caja'), tope = ${c && !torre ? 2 : 3}; let t = +h.dataset.max;
+    const pasa = () => { h.style.fontSize = t + 'px'; const alto = [...p.children].reduce((n, e) => n + e.getBoundingClientRect().height, 0); return h.scrollWidth > h.clientWidth || h.offsetHeight > t * .98 * tope + 4 || !!(p.style.height || p.style.top && p.style.bottom) && alto > p.clientHeight - ${c ? 24 : 30}; };
+    document.fonts.ready.then(() => { while (t > 30 && pasa()) t -= 2; });
+  </script>`;
+};
+// Cada anuncio, en las cuatro medidas que pide Meta. Los archivos salen a 1,440 px de ancho (1,800 la horizontal); «mini» es la copia ligera del tablero
+const piezas = ANUNCIOS.filter((a) => toca(a.id)).flatMap((a) => { const vertical = a.imagen.t ? deVideo : anuncio; return [[() => vertical(a, 1350), 1080, 1350, `${a.id}-4x5`, 4 / 3, 800], [() => vertical(a, 1920), 1080, 1920, `${a.id}-9x16`, 4 / 3, 480], [() => apaisada(a, '1x1'), 1080, 1080, `${a.id}-1x1`, 4 / 3, 800], [() => apaisada(a, '191x100'), 1200, 628, `${a.id}-191x100`, 1.5, 800]]; }).filter((p) => !process.env.SOLO || p[3].endsWith('-' + process.env.SOLO));
+mkdirSync(join(RAIZ, 'publico/anuncios/mini'), { recursive: true });
+await Promise.all([0, 1, 2, 3].map(async (i) => { while (piezas.length) { const [html, an, al, n, escala, mini] = piezas.shift(); await foto(i, html(), an, al, `publico/anuncios/${n}.jpg`, '84', escala); await corre('cwebp', ['-quiet', '-q', '80', '-resize', String(mini), '0', join(T, `p${i}.png`), '-o', join(RAIZ, `publico/anuncios/mini/${n}.webp`)]); } }));
 
 // Lo que sale al compartir la liga
 if (toca('og')) await foto(0, `<style>${BASE}</style><body style="width:1200px;height:630px;position:relative;overflow:hidden"><img src="${R}f-real-frente.jpg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 30%"><div style="position:absolute;inset:0;background:linear-gradient(90deg,#0b0c10e6 0,#0b0c10b3 40%,#0b0c1000 68%)"></div><div style="position:absolute;inset:0;padding:56px;display:flex;flex-direction:column;justify-content:space-between"><div style="display:flex;align-items:center;gap:12px;font:600 27px 'Space Grotesk'"><img src="${TORRE}" style="width:34px">Departamento Ideal</div><div><h1 style="font-size:80px;max-width:620px">Vive libre. Muévete cuando quieras.</h1><p style="font-size:27px;margin-top:20px;font-weight:500">Primera ubicación: ${ZONA}</p></div></div>`, 1200, 630, 'publico/fotos/og-real.jpg', '86');

@@ -660,7 +660,11 @@ La portada lleva el recorrido de dos minutos (`#recorrido`). No baja nada hasta 
 
 ## Anuncios y clips
 
-`/admin#anuncios` tiene 24 anuncios de imagen y 6 clips de video, cada uno en publicación (4:5) e historia (9:16). Todo lo que dicen está en `publico/anuncios/textos.js`.
+`/admin#anuncios` tiene 24 anuncios de imagen y 6 clips de video. Todo lo que dicen está en `publico/anuncios/textos.js`.
+
+- **Cada imagen sale en cuatro medidas**: vertical (4:5), cuadrada (1:1), horizontal (1.91:1) e historia (9:16), a 1,440 px de ancho (1,800 la horizontal). La cuadrada y la horizontal no son un recorte: `herramientas/anuncios.mjs` acomoda de nuevo el texto y la foto. Con `SOLO=1x1` delante se rehace una sola medida.
+- **En el tablero son una fichita** (`publico/admin-anuncios.js`): la vertical al frente y las otras detrás. «Descargar» arma en el navegador un ZIP con las cuatro y sus textos; arriba hay otro botón que baja todo el grupo. Las copias ligeras del tablero están en `publico/anuncios/mini/`.
+- **Los clips** vienen en historia (9:16) y publicación (4:5).
 
 - **Los 12 con fotos del video** (`v1` a `v12`) usan un cuadro del maestro en 4K: `node herramientas/anuncios.mjs cuadros <maestro 4K>` saca los cuadros y `npm run anuncios` los dibuja. Hay tres estilos: foto, bloque de color y número grande.
 - **Los 6 clips** salen con `npm run clips -- <maestro 4K> <carpeta de sonidos> <camara.json>`. El encuadre vertical sigue los puntos `x` de cada clip. Quedan en `out/clips/`, con música y sin ella. Con `SONIDO=1` delante sólo se rehace el sonido, sin volver a codificar la imagen.

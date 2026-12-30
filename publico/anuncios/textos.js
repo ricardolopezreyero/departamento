@@ -31,8 +31,8 @@ export const ANUNCIOS = [
   { id: '9-mascotas', nombre: '9. Mascotas', imagen: { foto: 'jardin', y: 45 }, grande: 'Tu perro también se muda.', chico: 'Pet friendly, con jardín y bebederos arriba del edificio.', accion: 'Pre registro gratis',
     texto: 'Aquí tu mascota es bienvenida y tiene su propio jardín, con sombra y bebederos.', titulo: 'Pet friendly de verdad', descripcion: DESC, boton: BOTON },
 
-  // ── Con cuadros del video en 4K. imagen: { t: segundo del video, x: centro de lo que se ve (0 a 100), estilo: foto · bloque · numero, mapa: lleva los créditos de los mapas }
-  { id: 'v1-encuentra', grupo: 'video', nombre: 'Encuentra tu casa', imagen: { t: 12, x: 50, estilo: 'foto', texto: 'arriba', mapa: true }, grande: 'Encuentra tu casa.', chico: 'Pista: es el edificio dorado. Valle Oriente, San Pedro.', accion: 'Pre registro gratis',
+  // ── Con cuadros del video en 4K. imagen: { t: segundo del video, x: centro de lo que se ve (0 a 100), estilo: foto · bloque · numero, mapa: lleva los créditos de los mapas; y, cerca: qué altura se ve y cuánto se acerca en la cuadrada y la horizontal }
+  { id: 'v1-encuentra', grupo: 'video', nombre: 'Encuentra tu casa', imagen: { t: 12, x: 50, cerca: 1.3, estilo: 'foto', texto: 'arriba', mapa: true }, grande: 'Encuentra tu casa.', chico: 'Pista: es el edificio dorado. Valle Oriente, San Pedro.', accion: 'Pre registro gratis',
     texto: '¿Ya lo viste? Es el edificio dorado. 44 departamentos amueblados en Valle Oriente, con todo en una sola renta.', titulo: 'Encuentra tu casa en San Pedro', descripcion: DESC, boton: BOTON },
   { id: 'v2-atardecer', grupo: 'video', nombre: 'Sal temprano', imagen: { t: 29.4, x: 47, estilo: 'foto', texto: 'abajo', mapa: true }, grande: 'Vas a querer salir temprano.', chico: 'Arriba hay un mirador para ver caer la tarde.', accion: 'Pre registro gratis',
     texto: 'Un parque elevado con mirador al atardecer, a un elevador de tu puerta. Todo viene en la misma renta.', titulo: 'Un mirador arriba de tu casa', descripcion: DESC, boton: BOTON },
@@ -48,7 +48,7 @@ export const ANUNCIOS = [
     texto: 'Una sola renta con luz hasta 700 kWh, agua, internet, muebles y mantenimiento. Tú descansa.', titulo: 'Todo incluido, hasta la siesta', descripcion: DESC, boton: BOTON },
   { id: 'v8-receta', grupo: 'video', nombre: 'Trae la receta', imagen: { t: 69, x: 38, estilo: 'bloque', color: 'crema' }, grande: 'Tú nada más trae la receta.', chico: 'Isla, parrilla de inducción, horno y refrigerador. Ya está todo.', accion: 'Pre registro gratis',
     texto: 'La cocina ya está equipada, con una isla para que nadie se quede solo cocinando.', titulo: 'Una cocina lista para usarse', descripcion: DESC, boton: BOTON },
-  { id: 'v9-elevador', grupo: 'video', nombre: 'El elevador abre en tu casa', imagen: { t: 100.1, x: 50, estilo: 'bloque', color: 'crema' }, grande: 'Este elevador abre en tu casa.', chico: 'Sin pasillos: llegas directo a tu propio lobby.', accion: 'Pre registro gratis',
+  { id: 'v9-elevador', grupo: 'video', nombre: 'El elevador abre en tu casa', imagen: { t: 100.1, x: 50, y: 100, cerca: 1.22, estilo: 'bloque', color: 'crema' }, grande: 'Este elevador abre en tu casa.', chico: 'Sin pasillos: llegas directo a tu propio lobby.', accion: 'Pre registro gratis',
     texto: 'Lo pides desde tu departamento y abre en tu lobby privado. Adentro hay banca, espejo y ganchos para tus bolsas.', titulo: 'Tu lobby privado', descripcion: DESC, boton: BOTON },
   { id: 'v10-18-estaciones', grupo: 'video', nombre: '18 estaciones', imagen: { t: 88.8, x: 46, estilo: 'numero', numero: '18', mapa: true }, grande: 'estaciones. Cero pretextos.', chico: 'El gimnasio está en tu edificio y no cierra.', accion: 'Pre registro gratis',
     texto: 'Sigue los números del 1 al 18. Pesas, trineo, anillos y poleas, a un elevador de tu puerta y a cualquier hora.', titulo: 'Un gimnasio que no cierra', descripcion: DESC, boton: BOTON },
