@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  INSTAGRAM · el perfil, la línea de imagen y las 90 publicaciones, en el orden en que se suben (la 1 es la primera).
-//  Van en seis capítulos. Se suben de tres en tres para que cuadren los renglones; desde la 31, cada cuarta publicación es un diseño y en la cuadrícula hacen una diagonal.
+//  INSTAGRAM · el perfil, la línea de imagen y las 120 publicaciones, en el orden en que se suben (la 1 es la primera).
+//  Van en siete capítulos. Se suben de tres en tres para que cuadren los renglones; desde la 31, cada cuarta publicación es un diseño y en la cuadrícula hacen una diagonal.
 //  foto: { t: segundo del video en 4K, o de: foto del estudio (las «ig-…» se hicieron para esta cuenta); x: centro del encuadre (0 a 100); luz: cuánto se aclara; tira: qué tercio de la panorámica } · diseno: la pieza que dibuja herramientas/instagram.mjs
 //  mapa: se ve la ciudad y el texto lleva los créditos. Instagram acepta hasta 5 hashtags por publicación.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -10,8 +10,8 @@ export const PERFIL = {
   bio: 'Una sola renta con todo incluido, mes a mes.\nAmueblado. 88 m². Valle Oriente.\nProyecto en diseño. Pre registro gratis:',
   sitio: SITIO, liga: `https://${SITIO}/?utm_source=instagram&utm_medium=perfil&utm_campaign=pre-registro`,
 };
-export const DESTACADAS = [['rooftop', 'Rooftop', [86, 62, 70, 71, 67, 82, 30, 12, 9, 10]], ['depto', 'Tu depa', [87, 78, 35, 38, 54, 43, 32, 27, 24, 21]], ['gimnasio', 'Gimnasio', [16, 17, 18]], ['lobby', 'Lobby', [83, 55, 57, 58, 59, 72, 5]], ['renta', 'La renta', [25, 84, 29, 36]], ['dudas', 'Dudas', [76, 8, 44, 48, 60, 80, 20, 23]]];
-export const CAPITULOS = [['El edificio se presenta', 1, 30], ['Tu departamento', 31, 42], ['Hecho para durar', 43, 54], ['Un día aquí', 55, 66], ['La noche', 67, 78], ['Estás en tu casa', 79, 90]];
+export const DESTACADAS = [['rooftop', 'Rooftop', [86, 62, 70, 71, 67, 82, 30, 12, 9, 10]], ['depto', 'Tu depa', [87, 78, 35, 38, 54, 43, 32, 27, 24, 21]], ['gimnasio', 'Gimnasio', [16, 17, 18]], ['lobby', 'Lobby', [83, 55, 57, 58, 59, 72, 5]], ['renta', 'La renta', [25, 84, 29, 36]], ['detalles', 'Detalles', [119, 97, 107, 101, 93, 91, 111, 95, 110, 99]], ['dudas', 'Dudas', [76, 8, 44, 48, 60, 80, 20, 23]]];
+export const CAPITULOS = [['El edificio se presenta', 1, 30], ['Tu departamento', 31, 42], ['Hecho para durar', 43, 54], ['Un día aquí', 55, 66], ['La noche', 67, 78], ['Estás en tu casa', 79, 90], ['Los detalles', 91, 120]];
 // La línea de imagen: con esto se hacen las que sigan, aunque las haga otra persona.
 export const LINEA = {
   idea: 'Estás en tu casa.',
@@ -245,6 +245,77 @@ export const PUBLICACIONES = [
     texto: 'Un parque con arcos y cuatro terrazas encima.\n\nLo mejor del edificio lo pusimos donde nadie lo estorba, y es de todos los que viven aquí.', tags: [D, 'Rooftop', 'ParqueElevado', 'Arquitectura', S] },
   { titulo: 'Un columpio con vista', foto: { de: 'ig-columpio', mapa: true }, alt: 'Columpio de madera frente a un arco de ladrillo con la sierra al fondo y sol de mañana.',
     texto: '¿Hace cuánto que no te subes a un columpio?\n\nEste está en lo alto del edificio, es para dos y tiene la sierra enfrente.\n\nAquí te espera.', tags: [D, 'VistaALaMontaña', 'ParqueElevado', S, 'Monterrey'] },
+
+  // ── Los detalles ──
+  { titulo: 'Donde llega la mano', foto: { de: 'ig-d-buro' }, alt: 'Contacto con USB-C y apagador de dos teclas en un muro de ladrillo, arriba del buró, con un cable conectado junto a la lámpara.',
+    texto: 'El contacto del buró casi siempre está atrás del buró.\n\nEste no. Está arriba, junto al apagador, y tiene dos entradas USB-C. Conectas el celular y apagas la luz sin levantarte.\n\nParece poca cosa. Pregúntale a tu yo de las 11 de la noche.', tags: [D, 'DiseñoDeInteriores', 'Recámara', 'BuenDiseño', S] },
+  { titulo: '31 contactos', diseno: 'contactos', alt: 'Plano del departamento con 31 puntos naranjas, uno por contacto, y el texto «31 contactos. Cero extensiones».',
+    texto: 'Los contamos: 31 contactos dobles en 88 metros.\n\nCada buró, el escritorio, los lados del sofá, la barra, la isla, los baños y hasta la terraza. Si una silla cabe ahí, hay un contacto cerca.\n\n¿Dónde te ha faltado uno? Cuéntanos y revisamos el plano.', tags: [D, 'PlanoDeDepartamento', 'DiseñoDeInteriores', 'BuenDiseño', S] },
+  { titulo: 'Hasta el fondo', foto: { de: 'ig-d-fondo', mapa: true }, alt: 'Vista desde el lobby privado: la puerta doble abierta deja ver la sala, la cocina y la ventana del fondo con luz de sol.',
+    texto: 'Se abre el elevador. Das vuelta. Y ves tu casa completa, hasta el fondo: la sala, la cocina y la luz que entra por la ventana.\n\nPusimos todo en la misma línea para que eso sea lo primero que veas al llegar.', tags: [D, 'ElevadorPrivado', 'Arquitectura', 'LuzNatural', S] },
+
+  { titulo: 'El mueble de la tele', foto: { de: 'ig-d-tele' }, alt: 'Muro de nogal de piso a techo con la pantalla al centro, libros a la izquierda y sol de tarde.',
+    texto: 'Un muro de nogal, una pantalla y los libros que quieres que se vean.\n\nLo demás está ahí, pero no lo ves.\n\nEn la siguiente publicación lo abrimos.', tags: [D, 'Sala', 'Nogal', 'DiseñoDeInteriores', S] },
+  { titulo: 'El mismo mueble, abierto', foto: { de: 'ig-d-tele-abierto' }, alt: 'El mismo muro de nogal con las puertas abiertas: maletas arriba, libros, cobijas y cajones, con luz por dentro.',
+    texto: 'Maletas, cobijas, juegos de mesa, el aparato que nadie usa y nadie tira.\n\nTodo cabe, hasta el techo. Y cuando abres una puerta, se prende la luz de adentro.\n\n¿Qué esconderías aquí?', tags: [D, 'Organización', 'MueblesAMedida', 'Nogal', S] },
+  { titulo: '37 cajones', diseno: 'cajones', alt: 'Dibujo de 37 cajones de madera sobre naranja; uno está abierto y se le salen los cables. Dice «37 cajones. Uno, para los cables».',
+    texto: 'Tu departamento trae 37 cajones.\n\n36 los vas a ordenar muy bien el primer día. El otro va a ser ese cajón. Todos tenemos uno.\n\nEntre clósets, cajones y muebles son 23 metros cúbicos para guardar.\n\n¿Qué hay en el tuyo? Sin pena.', tags: [D, 'Organización', 'DepartamentoAmueblado', 'VidaEnDepartamento', S] },
+
+  { titulo: 'El clóset, por dentro', foto: { de: 'ig-d-closet' }, alt: 'Clóset de roble abierto, con ropa colgada en dos alturas, cajones, espacio arriba para maletas y luz integrada.',
+    texto: 'Dos tubos para lo corto. Uno para lo largo. Cajones a la altura de las manos y, hasta arriba, las maletas.\n\nCon luz adentro, para que el azul marino y el negro dejen de ser lo mismo.', tags: [D, 'Clóset', 'Vestidor', 'MueblesAMedida', S] },
+  { titulo: 'La jaladera', foto: { de: 'ig-d-jaladera' }, alt: 'Jaladeras de color bronce en puertas de roble, con una franja de sol.',
+    texto: 'La vas a tocar todos los días. Por eso la escogimos con calma.\n\nColor bronce, delgada y del largo de tu mano, sobre chapa natural de roble.', tags: [D, 'Detalles', 'Roble', 'DiseñoDeInteriores', S] },
+  { titulo: 'El candil', foto: { de: 'ig-d-candil', mapa: true }, alt: 'Tres lámparas redondas a distintas alturas en el techo del lobby, con la sala y el ventanal hacia el jardín al fondo.',
+    texto: 'Tres círculos de luz, cada uno a su altura.\n\nA los lados, la luz sale de una ranura y baña el muro. Nada te da directo en los ojos.\n\nLa próxima vez que entres a un lobby, voltea para arriba.', tags: [D, 'Lobby', 'Iluminación', 'Arquitectura', S] },
+
+  { titulo: 'A los ojos', diseno: 'ojos', alt: 'Corte de la alberca con cuatro personas, de pie, en un banco, nadando y sentada en el agua, con los ojos casi a la misma altura.',
+    texto: 'En casi todas las albercas, quien está adentro platica con las rodillas de quien está afuera.\n\nAquí subimos el agua a la altura de una barra. De pie, en un banco, nadando o sentado adentro: todos quedan casi a la misma altura.\n\nLa plática sigue, nada más que mojada.', tags: [D, 'Alberca', 'Arquitectura', 'BuenDiseño', S] },
+  { titulo: 'A ras del agua', foto: { de: 'ig-d-alberca', mapa: true }, alt: 'La alberca vista desde adentro, con los focos de la pérgola reflejados en el agua y la sierra al fondo.',
+    texto: 'Así se ve desde adentro.\n\nLa pérgola, los focos, la sierra y todo otra vez, de cabeza, en el agua.', tags: [D, 'AlbercaConVista', 'Rooftop', 'SierraMadre', S] },
+  { titulo: 'Seis escalones con luz', foto: { de: 'ig-d-escalones' }, alt: 'Escalera de piedra clara que sube a la alberca, con una línea de luz en cada escalón y barandal negro.',
+    texto: 'Cada escalón trae su propia luz, para que de noche nadie baje adivinando.\n\nSon seis para subir y cinco para meterte, con pasamanos afuera y adentro del agua.', tags: [D, 'Alberca', 'Iluminación', 'Rooftop', S] },
+
+  { titulo: 'Amanece en tu cuarto', foto: { de: 'ig-d-amanecer', mapa: true }, alt: 'Recámara al amanecer, con el sol entrando por la celosía y rayando la cama y el tapete.',
+    texto: 'En cada piso, dos departamentos ven hacia donde sale el sol.\n\nEn verano la luz llega hasta la cama, tempranito, antes que la alarma.\n\nSi eres de los que ya hicieron tres cosas a las 7, este es tu lado.', tags: [D, 'Amanecer', 'Monterrey', 'Recámara', S] },
+  { titulo: 'El horario del sol', diseno: 'sol', alt: 'Dos arcos de puntos sobre montañas: en junio el sol sale 5:50 y se mete 7:35; en diciembre sale 7:25 y se mete 5:55.',
+    texto: 'En junio, el sol sale en Monterrey como a las 5:50 y se mete como a las 7:35.\n\nEn diciembre sale como a las 7:25 y se va antes de las 6.\n\nLas montañas le quitan unos minutos de cada lado, pero se lo perdonamos.\n\nGuárdalo para cuando te toque escoger departamento: ¿eres de amanecer o de atardecer?', tags: [D, 'Amanecer', 'AtardecerEnMonterrey', 'Monterrey', S] },
+  { titulo: 'Atardece en tu cuarto', foto: { de: 'ig-d-atardecer', mapa: true }, alt: 'Recámara al atardecer, con luz dorada sobre la cama y la sierra detrás de la terraza.',
+    texto: 'Los otros dos departamentos del piso ven hacia donde el sol se mete.\n\nEn invierno baja casi enfrente. Hay sillas en la terraza y no hay que apartar lugar.\n\n¿Equipo amanecer o equipo atardecer?', tags: [D, 'AtardecerEnMonterrey', 'TerrazaConVista', 'SierraMadre', S] },
+
+  { titulo: 'Una banca en el elevador', foto: { de: 'ig-d-elevador' }, alt: 'Cabina de elevador con muros de nogal, techo de madera, tablero de números, repisa y una banca color ladrillo.',
+    texto: 'Casi nadie pone una banca en un elevador.\n\nNosotros sí. Para tu abuela, para amarrarte la agujeta o para el día que no puedes más.\n\nSe dobla contra el muro cuando no la ocupas. Y el espejo te ilumina de los lados, no desde arriba: te ves como eres, no como te sientes.', tags: [D, 'ElevadorPrivado', 'BuenDiseño', 'Accesibilidad', S] },
+  { titulo: 'Dónde poner las cosas', foto: { de: 'ig-d-ganchos' }, alt: 'Muro de nogal del elevador con repisa, un café, unas llaves y una bolsa de tela colgada de un gancho de latón.',
+    texto: 'Una repisa para el café y las llaves. Tres ganchos para las bolsas. Uno alto para el traje o el vestido. Y uno abajito, para la correa de tu perro.\n\nSon unos segundos de elevador. No hay por qué pasarlos haciendo malabares.', tags: [D, 'Detalles', 'BuenDiseño', 'PetFriendly', S] },
+  { titulo: 'Tres ganchos', diseno: 'bolsas', alt: 'Tres bolsas del súper colgadas de tres ganchos sobre verde, con el texto «Tres ganchos. Cero malabares».',
+    texto: 'La escena: seis bolsas, dos manos, el teléfono sonando y el botón del elevador.\n\nLa solución costó tres ganchos.\n\nEtiqueta a quien insiste en subir todo en un solo viaje.', tags: [D, 'VidaEnDepartamento', 'BuenDiseño', 'Súper', S] },
+
+  { titulo: 'El del botón rojo', foto: { de: 'ig-d-cocina' }, alt: 'Contacto de cocina con botón rojo y luz verde, detrás de frascos de vidrio con tapa de madera.',
+    texto: '¿Para qué es el botón rojo?\n\nEse contacto se corta solo si el agua y la luz se acercan de más. Un botón lo prueba y el otro lo regresa. La lucecita verde dice que todo está bien.\n\nVa en la cocina, en los baños y en la terraza. Es de los detalles que ojalá nunca notes.', tags: [D, 'Cocina', 'Seguridad', 'SabíasQue', S] },
+  { titulo: 'La despensa', foto: { de: 'ig-d-despensa' }, alt: 'Despensa abierta con frascos, latas y cajas en repisas con luz, junto al horno, con rayas de sol y un cajón hondo abierto.',
+    texto: 'Todo a la vista, nada hasta atrás.\n\nRepisas para que el arroz no se pierda detrás del otro arroz. Abajo, un cajón hondo para las ollas y los garrafones.\n\nCierras las puertas y es un muro de roble.', tags: [D, 'Despensa', 'Cocina', 'Organización', S] },
+  { titulo: 'Atrás del espejo', foto: { de: 'ig-d-botiquin' }, alt: 'Botiquín abierto detrás del espejo del baño, con tres repisas de frascos y luz en la orilla.',
+    texto: 'El espejo del baño también es una puerta.\n\nAtrás caben las cremas, el cepillo de repuesto y las siete cosas que juraste que ibas a usar diario.\n\nEl lavabo se queda limpio. Tú, también.', tags: [D, 'Baño', 'Organización', 'MueblesAMedida', S] },
+
+  { titulo: 'Del piso al techo', diseno: 'alzado', alt: 'Dibujo de un clóset de tres metros de alto con ropa, cajones y maletero, y el texto «Un clóset sin polvo arriba».',
+    texto: '¿Qué hay arriba de tu clóset? Polvo, una maleta y algo que ya no te acuerdas.\n\nLos nuestros miden tres metros: llegan hasta el techo. Arriba van las maletas, detrás de su puerta.\n\nNo queda hueco. Y donde no hay hueco, no se limpia.', tags: [D, 'Clóset', 'MueblesAMedida', 'Organización', S] },
+  { titulo: 'Arriba de la cama', foto: { de: 'ig-d-puente', mapa: true }, alt: 'Recámara con sol, cabecera clara y un mueble de nogal con luz sobre la cama, pegado al techo.',
+    texto: 'Ese lugar entre la cabecera y el techo casi nunca sirve de nada.\n\nAquí guarda las cobijas de invierno y la ropa de cama. Por debajo trae luz.\n\nY abajo de la cama hay otros cinco cajones, por si te quedaste con ganas.', tags: [D, 'Recámara', 'Organización', 'Nogal', S] },
+  { titulo: 'Con cable, por favor', foto: { de: 'ig-d-escritorio' }, alt: 'Placas de contacto y de red junto al escritorio, con un cargador y un cable de internet conectados.',
+    texto: 'Hay juntas que no pueden decir «se te cortó».\n\nPor eso el escritorio tiene su propia toma de internet, con cable. Y a un lado, el contacto con USB-C.\n\nLos dos quedan arriba de la mesa. Nadie se mete abajo del escritorio.', tags: [D, 'HomeOffice', 'Escritorio', 'BuenDiseño', S] },
+
+  { titulo: 'La recepción', foto: { de: 'ig-d-recepcion', mapa: true }, alt: 'Barra de recepción de madera con cubierta clara, lámparas doradas, una planta y ventanal hacia el jardín.',
+    texto: 'Madera en listones, piedra clara, dos lámparas y una planta que alguien riega de verdad.\n\nUna línea de luz debajo de la cubierta y otra de latón al ras del piso.\n\nPero lo que más vas a recordar es que te saluden por tu nombre.', tags: [D, 'Lobby', 'DiseñoDeInteriores', 'Arquitectura', S] },
+  { titulo: 'A tu temperatura', diseno: 'grados', alt: 'Termostato redondo sobre naranja, de 26 a 32 grados, con la aguja en 29. Dice «El agua, como a ti te gusta».',
+    texto: 'Hay quien se mete a la alberca de golpe y quien tarda 20 minutos, dedo por dedo.\n\nCada alberca tiene su propio termostato, de 26 a 32 grados. Cuando te toca, tú le mueves.\n\n¿A cuánto la pondrías?', tags: [D, 'AlbercaTemplada', 'Rooftop', 'AlbercaPrivada', S] },
+  { titulo: 'El horno', foto: { de: 'ig-d-horno' }, alt: 'Torre de horno y microondas entre puertas de roble, con rayas de sol que entran por la celosía.',
+    texto: 'A las 5 de la tarde, el sol pasa por la celosía y raya toda la cocina.\n\nEl horno y el microondas van en su torre, uno sobre otro. La barra se queda libre para cocinar. O para la fruta, que también cuenta.', tags: [D, 'Cocina', 'LuzNatural', 'DiseñoDeInteriores', S] },
+
+  { titulo: 'La banca de quien trae tu pedido', foto: { de: 'ig-d-repartidores', mapa: true }, alt: 'Área de repartidores con muro de ladrillo, una banca de madera junto al ventanal y sol en el piso.',
+    texto: 'Quien trae tu cena también merece sombra y dónde sentarse.\n\nTienen su propia entrada, su banca y un contacto para cargar el teléfono.\n\nY nunca saben en qué piso vives. Así ganan los dos.', tags: [D, 'Comunidad', 'Seguridad', 'Arquitectura', S] },
+  { titulo: 'La luz de las tres de la mañana', foto: { de: 'ig-d-cortesia' }, alt: 'Departamento a oscuras con una luz baja y cálida junto a la puerta que alumbra el piso de madera.',
+    texto: 'Las 3 de la mañana. Un vaso de agua.\n\nEsta luz va a 30 centímetros del piso y prende sola de noche. Te enseña el camino y no despierta a nadie.\n\nTu dedo chiquito del pie te lo va a agradecer.', tags: [D, 'Iluminación', 'BuenasNoches', 'BuenDiseño', S] },
+  { titulo: 'Treinta detalles', diseno: 'treinta', alt: 'Treinta arcos de colores sobre azul noche, uno de ellos naranja, y el texto «Un detalle no se nota. Treinta, sí».',
+    texto: 'Un contacto donde lo buscas. Un gancho para la bolsa. Una luz que no despierta a nadie.\n\nNinguno sale en un anuncio de renta. Juntos son la diferencia entre un departamento y tu casa.\n\n88 m² amueblados, $55,000 + IVA al mes con todo incluido, mes a mes. El pre registro es gratis y la liga está en el perfil.\n\n¿Cuál fue tu favorito?', tags: [D, 'DepartamentosEnRenta', 'BuenDiseño', V, S] },
 ].map((p, i) => ({ n: i + 1, id: String(i + 1).padStart(2, '0'), ...p }));
 
 // Los clips: 27, en nueve renglones de tres. «tras» dice después de qué publicación va cada renglón; así no mueven la diagonal de los diseños.

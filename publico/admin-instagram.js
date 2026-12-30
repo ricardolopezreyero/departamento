@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  TABLERO · Instagram. La cuenta como la verá la gente: perfil, historias, línea de imagen, las 90 publicaciones y los 27 clips, lo más nuevo arriba.
+//  TABLERO · Instagram. La cuenta como la verá la gente: perfil, historias, línea de imagen, las 120 publicaciones y los 27 clips, lo más nuevo arriba.
 //  Cada pieza se abre con su texto para copiar y descargar; los clips, en publicación y en historia, con música o solo ambiente. Lo que ya se publicó se marca y se recuerda en este navegador.
 //  Es una maqueta: no está conectada con Instagram. Solo la recibe quien es administrador.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -35,7 +35,7 @@ export function instagram(V) {
   let ya = leidas(), grupo = LISTA, va = 0;
   const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify([...ya])); } catch { /* sin memoria */ } };
   const conTags = (p) => esc(completo(p)).replace(/#[\p{L}\d]+/gu, '<i>$&</i>');
-  V.innerHTML = `<h1>Instagram</h1><p class="bajo nota-an">Así se verá la cuenta. Es una maqueta: todavía no existe en Instagram. Son ${FOTOS} imágenes y ${CLIPS.length} clips. Se publica de tres en tres para que los renglones cuadren: a tres por semana alcanza para nueve meses.</p>
+  V.innerHTML = `<h1>Instagram</h1><p class="bajo nota-an">Así se verá la cuenta. Es una maqueta: todavía no existe en Instagram. Son ${FOTOS} imágenes y ${CLIPS.length} clips. Se publica de tres en tres para que los renglones cuadren: a tres por semana alcanza para casi un año.</p>
     <div class="ig"><header class="ig-p"><img class="ig-foto" src="${RUTA}mini/perfil.webp" alt="Foto de perfil: la torre sobre naranja">
       <div class="ig-d"><h2>${esc(PERFIL.usuario)}</h2><ul><li><b>${TOTAL}</b> publicaciones</li><li><b>0</b> seguidores</li><li><b>0</b> seguidos</li></ul></div>
       <div class="ig-b"><b>${esc(PERFIL.nombre)}</b><span>${esc(PERFIL.categoria)}</span><p>${esc(PERFIL.bio)}</p><a href="${esc(PERFIL.liga)}" target="_blank" rel="noopener">${esc(PERFIL.sitio)}</a></div>
@@ -46,7 +46,7 @@ export function instagram(V) {
     <details class="ig-l"><summary>La línea de imagen</summary><p class="ig-idea">«${esc(LINEA.idea)}»</p>
       <ul class="ig-col">${LINEA.colores.map(([n, c]) => `<li><i style="background:${c}"></i><b>${n}</b>${c}</li>`).join('')}</ul>
       <dl>${LINEA.reglas.map(([n, t]) => `<div><dt>${n}</dt><dd>${esc(t)}</dd></div>`).join('')}</dl>
-      <h3>Seis capítulos</h3><ol>${HASTA.map(([n, k, a, b]) => `<li><button type="button" class="liga" data-c="${k}">${esc(n)}</button> <span>${a} a ${b}</span></li>`).join('')}</ol></details>
+      <h3>Siete capítulos</h3><ol>${HASTA.map(([n, k, a, b]) => `<li><button type="button" class="liga" data-c="${k}">${esc(n)}</button> <span>${a} a ${b}</span></li>`).join('')}</ol></details>
     <p class="ig-s"></p>
     <div class="ig-g">${LISTA.map((p, i) => `<button type="button" data-p="${i}" aria-label="${p.tras ? 'Clip' : 'Publicación'} ${numero(p)}: ${esc(p.titulo)}"${p.tras ? ` class="cl" data-v="${p.id}"` : ''}><img src="${RUTA}mini/${chica(p)}.webp" alt="" width="540" height="720" loading="${i < 9 ? 'eager' : 'lazy'}"><span>${p.tras ? '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>' : numero(p)}</span></button>`).join('')}</div></div>
     <dialog class="ig-v" aria-label="Publicación"><button type="button" class="ig-x" aria-label="Cerrar">×</button><button type="button" class="ig-f" data-va="-1" aria-label="Anterior">‹</button><button type="button" class="ig-f" data-va="1" aria-label="Siguiente">›</button><article></article></dialog>`;

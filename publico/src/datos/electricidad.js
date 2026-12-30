@@ -47,7 +47,7 @@ export const CENTRO = { r: [6.74, 10.925, 7.11, 11.03], z: [1.20, 1.95], red: { 
 export const CARRIL = { E: 6.60, R: 8.05, S: 1.47, datos: 0.30, paso: 0.022, corte: 4.30 };
 
 // Puntos: [x, y, altura, tipo]. Altura null = en el plafón.
-//   c contacto doble · g contacto con protección de falla a tierra (baño, cocina, intemperie) · f toma de fuerza a 220 V
+//   c contacto doble · u contacto doble con dos cargadores USB-C · g contacto con protección de falla a tierra (baño, cocina, intemperie) · f toma de fuerza a 220 V
 //   a apagador · l salida de luz · d toma de red (Cat 6A) · w repetidor wifi
 const T = null;
 const focos = LUZ_DEPTO.filter(a => a.t === 'foco').flatMap(a => a.p);
@@ -64,10 +64,10 @@ export const CIRCUITOS = [
   { n: 2, uso: 'Alumbrado · cocina, sala, vestíbulo y terraza', polos: 1, amp: 10, cal: '14', va: 560, mat: 'eLuz', puntos: [
     ...luces(false), [6.65, 3.34, T, 'l'], [7.26, 3.34, T, 'l'], [7.87, 3.34, T, 'l'], ...logia(1), [4.52, 8.35, 0.30, 'l'], [5.82, 9.42, 0.30, 'l'],
     [5.59, 9.23, 1.20, 'a'], [5.36, 9.23, 1.20, 'a'], [5.81, 10.85, 1.20, 'a'], [4.51, 3.45, 1.20, 'a'], [4.51, 1.40, 1.20, 'a'], [7.05, 8.08, 1.20, 'a'] ] },          // el último es el de la lavandería: afuera, junto a la puerta
-  { n: 3, uso: 'Contactos · habitación principal', polos: 1, amp: 20, cal: '12', va: 1080, mat: 'eCont', puntos: [                       // uno en cada buró (con USB-C), no detrás de la cama
-    [0.66, 1.65, 0.40, 'c'], [0.66, 3.93, 0.40, 'c'], [4.38, 1.50, 1.05, 'c'], [4.38, 2.70, 1.10, 'c'], [3.20, 4.33, 0.40, 'c'], [2.28, 5.34, 0.40, 'c'] ] },
-  { n: 4, uso: 'Contactos · habitación multiusos', polos: 1, amp: 20, cal: '12', va: 1260, mat: 'eCont', puntos: [                       // tres en el muro de la cabecera: en las cuatro distribuciones queda uno junto a cada buró o cuna
-    [0.66, 8.20, 0.40, 'c'], [0.66, 9.64, 0.40, 'c'], [0.66, 10.50, 0.40, 'c'], [2.28, 6.79, 0.40, 'c'], [3.60, 10.93, 1.05, 'c'], [4.38, 9.45, 1.10, 'c'], [2.62, 7.80, 0.40, 'c'] ] },
+  { n: 3, uso: 'Contactos · habitación principal', polos: 1, amp: 20, cal: '12', va: 1080, mat: 'eCont', puntos: [                       // uno en cada buró y otro en el escritorio, con USB-C. Los de los burós van arriba del mueble, junto al apagador: se conecta sin agacharse
+    [0.66, 1.70, 0.75, 'u'], [0.66, 3.90, 0.57, 'u'], [4.38, 1.50, 1.05, 'u'], [4.38, 2.70, 1.10, 'c'], [3.20, 4.33, 0.40, 'c'], [2.28, 5.34, 0.40, 'c'] ] },
+  { n: 4, uso: 'Contactos · habitación multiusos', polos: 1, amp: 20, cal: '12', va: 1260, mat: 'eCont', puntos: [                       // tres en el muro de la cabecera: en las cuatro distribuciones queda uno junto a cada buró o cuna, arriba del mueble y con USB-C
+    [0.66, 8.20, 0.57, 'u'], [0.66, 9.64, 0.57, 'u'], [0.66, 10.50, 0.57, 'u'], [2.28, 6.79, 0.40, 'c'], [3.60, 10.93, 1.05, 'c'], [4.38, 9.45, 1.10, 'c'], [2.62, 7.80, 0.40, 'c'] ] },
   { n: 5, uso: 'Contactos de baños (falla a tierra)', polos: 1, amp: 20, cal: '12', va: 1500, mat: 'eCont', puntos: [
     [2.60, 5.91, 1.10, 'g'], [2.60, 6.23, 1.10, 'g'], [4.51, 10.14, 1.10, 'g'] ] },
   { n: 6, uso: 'Contactos · sala, vestíbulo y lobby privado', polos: 1, amp: 20, cal: '12', va: 1080, mat: 'eCont', puntos: [
