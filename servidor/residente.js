@@ -5,6 +5,7 @@
 import { pedir, leLleva, ver, actual, cancelar, REAL } from './elevador.js';
 import { existe } from '../publico/src/datos/elevador.js';
 import { ciclo, enCual, esInicio, siguiente } from '../publico/app/ciclos.js';
+import { estado as firmado } from './firma.js';
 import { partes, local, masDias, instante, esDia, leToca, terraza, proximos, ventana, cajon, GRADOS, TERRAZAS, ABRE, HORAS } from './turnos.js';
 
 const AFORO = 12, MAX_CODIGOS = 12, FALLAS = 3, CASTIGOS = [1, 5, 30], DEMO = 'DEMO';
@@ -106,7 +107,7 @@ export async function app(ruta, post, req, env, url, quien) {
   if (ruta === 'codigo/quitar' && post) { const x = await env.DB.prepare("UPDATE codigos SET activo = 0 WHERE id = ? AND depto = ? AND activo = 1 AND tipo <> 'casa'").bind(String(c.id), yo.k).run(); return x.meta.changes ? json({ ok: true }) : mal('Ese código ya no existe.', 404); }
   if (ruta === 'codigo/cambiar' && post) { await env.DB.prepare("UPDATE codigos SET activo = 0 WHERE depto = ? AND tipo = 'casa' AND activo = 1").bind(yo.k).run(); return json(await codigos(env, yo.k)); }
 
-  if (ruta === 'contrato' && !post) return json({ hoy: hoy.dia, contrato: await contrato(env, yo, hoy) });
+  if (ruta === 'contrato' && !post) return json({ hoy: hoy.dia, contrato: await contrato(env, yo, hoy), firma: await firmado(env, quien.correo) });
   if (ruta === 'contrato' && post) {
     const x = await contrato(env, yo, hoy); if (!x) return mal('Tu contrato todavía no está cargado. Pregunta en recepción.', 409);
     if (c.hasta !== null) {
@@ -115,7 +116,7 @@ export async function app(ruta, post, req, env, url, quien) {
       if (enCual(x.inicio, c.hasta) > enCual(x.inicio, hoy.dia) + 36) return mal('Elige un mes de los próximos tres años.');
     }
     if (x.hasta && x.hasta <= hoy.dia) return mal('Tu contrato ya terminó. Habla con recepción para volver a empezar.', 409);
-    await env.DB.prepare('UPDATE contratos SET hasta = ?, aviso = ? WHERE depto = ?').bind(c.hasta, iso(), yo.k).run(); return json({ hoy: hoy.dia, contrato: await contrato(env, yo, hoy) });
+    await env.DB.prepare('UPDATE contratos SET hasta = ?, aviso = ? WHERE depto = ?').bind(c.hasta, iso(), yo.k).run(); return json({ hoy: hoy.dia, contrato: await contrato(env, yo, hoy), firma: await firmado(env, quien.correo) });
   }
 
   if (ruta === 'visitas' && !post) { const { results } = await env.DB.prepare('SELECT id, nombre, tipo, cuando FROM visitas WHERE depto = ? ORDER BY cuando DESC LIMIT 200').bind(yo.k).all(); return json({ visitas: results }); }

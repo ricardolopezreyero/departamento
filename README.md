@@ -154,7 +154,7 @@ El brochure para quien quiere vivir ahí es otro y está en `publico/brochure/`.
 
 ## Selección y lista de espera
 
-Todo pasa en la aplicación: pre registro, precalificación, preaprobación, expediente (fotos, currículum y redes de cada adulto), autorización, pago de $3,333, lista por zona, oferta y contrato.
+Todo pasa en la aplicación: pre registro, precalificación, preaprobación, expediente (fotos, currículum y redes de cada adulto), autorización, firma del contrato de renta, pago de $3,333, lista por zona, oferta y entrega.
 
 - **Los pasos** están en `publico/etapas.js` y los cambios de estado en `servidor/seleccion.js`. Solo `pasa()` cambia un estado, y solo si nadie lo cambió antes; todo queda en `historial`.
 - **La fila** es por zona, en el orden en que pagaron. La oferta dura 72 horas desde que se marca «Ya le avisé». Quien la deja pasar conserva su lugar.
@@ -196,7 +196,12 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 - **Los dos diagramas** (cómo entras y el calendario del pago) están en `publico/fideicomiso/diagramas.js`, junto a los del fideicomiso.
 - **Se itera en el mismo tablero**, en «Contrato de renta». Observaciones e Historial muestran un documento a la vez y recuerdan cuál.
 - **Los topes de luz y agua y las personas por departamento** se escriben en «Banco y notaría» y viven en KV (`fideicomiso`).
-- **La firma en la aplicación todavía no existe.** El contrato ya dice que se firma una sola vez y que sirve para todas las estancias; falta conectarlo al alta del residente.
+- **Se publica a mano** en `/fideicomiso#firmas`. Publicar guarda el texto exacto y su huella (SHA-256) en D1 (`renta_publicadas`). Una versión publicada no se edita: si el texto cambia, se publica otra. No se puede publicar mientras falten datos o haya cambios por revisar. Mientras no haya nada publicado, el alta funciona como antes.
+- **Se firma una sola vez**, en `/ingreso#contrato` («Mi contrato»), cuando la solicitud ya está autorizada y antes de pagar: iniciales junto a las reglas principales y a los dos diagramas, nombre completo y aceptación. El servidor es `servidor/firma.js`; las firmas viven en D1 (`firmas`, migración `0010`).
+- **La firma es de la cuenta, no de la solicitud:** sirve para todas las estancias y se queda aunque la persona borre su solicitud. Si se publica una versión nueva, ve qué cambió y la acepta antes de seguir.
+- **Sin firma en la versión de hoy** no se puede pagar, aceptar un departamento ni recibirlo. Las tres trancas están en `servidor/seleccion.js`.
+- **Es una firma electrónica simple:** nombre escrito, cuenta, fecha, hora, dirección de internet, navegador y huella del texto. No lleva sello de tiempo de un tercero. Si el abogado lo pide, el proveedor se conecta en `firma()`.
+- **La hoja del contrato** se dibuja igual en el tablero y en la aplicación: `publico/hoja.js` y `publico/hoja.css`. La Carátula la llena el servidor al firmar; el orden de sus renglones está atado a `CARATULA` en `servidor/firma.js`.
 
 ## Elevadores y app del residente
 

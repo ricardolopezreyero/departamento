@@ -1,22 +1,24 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  REVISIÓN · cada contrato en su hoja, editable párrafo por párrafo; sus observaciones y su historial
 //  Son dos documentos: el fideicomiso (contrato.js) y el contrato de renta (renta.js). Lo que se corrige a mano se guarda encima (iteracion.js).
-//  Observaciones e Historial muestran un documento a la vez, y recuerdan cuál.
+//  Observaciones e Historial muestran un documento a la vez, y recuerdan cuál. En Firmas se publica el contrato de renta en la aplicación y se ve quién lo firmó.
 // ─────────────────────────────────────────────────────────────────────────────
 import { pide, esc } from '/forma.js';
 import { contrato, pendientes, REVISAR } from '/fideicomiso/contrato.js';
 import { renta, pendientesRenta, REVISAR_RENTA } from '/fideicomiso/renta.js';
-import { word, trozos } from '/fideicomiso/word.js';
-import { claves, aplica, limpios, plano } from '/fideicomiso/iteracion.js';
+import { word } from '/fideicomiso/word.js';
+import { pinta, T } from '/hoja.js';
+import { claves, aplica, limpios, plano, paraFirmar } from '/fideicomiso/iteracion.js';
 
 const V = document.querySelector('#vista'), $ = (s, e = V) => e.querySelector(s), $$ = (s, e = V) => [...e.querySelectorAll(s)];
 // El tablero abre como la persona lo dejó
 const guarda = (k, v) => { try { localStorage.setItem('fid_' + k, v); } catch { /* sin memoria: abre con lo de fábrica */ } }, lee = (k) => { try { return localStorage.getItem('fid_' + k); } catch { return null; } };
 const cuando = (t) => new Date(t).toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-const T = (t) => trozos(t).map((x) => { const y = esc(x.x); return x.falta ? `<mark>${y}</mark>` : x.b ? `<b>${y}</b>` : y; }).join('');
 const baja = (nombre, blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 const ESTADO = { abierta: 'Por resolver', aplicada: 'Ya está en el texto', descartada: 'Descartada' }, TOCA = ['Ricardo', 'Banco', 'Notaría', 'Fiscalista', 'Abogado', 'Constructor', 'Agente de seguros'];
 const plural = (n, uno, varios) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
+// La misma huella que guarda el servidor de cada versión publicada (servidor/firma.js)
+const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 // Los dos documentos. `ver` es su sección del menú; `el` es cómo se le nombra dentro de una frase
 const DOCS = {
   fideicomiso: { ver: 'contrato', titulo: 'El fideicomiso', el: 'el fideicomiso', corto: 'Fideicomiso', archivo: 'Fideicomiso Departamento Ideal', arma: contrato, falta: pendientes, revisar: REVISAR, pie: 'Quién tiene que revisarlo antes de firmar', bajo: 'Abre con las reglas principales y dos diagramas del dinero; después van las cláusulas. Se arma con los datos de las otras secciones, y aquí mismo se corrige párrafo por párrafo.' },
@@ -38,14 +40,13 @@ export function revision({ D, hoy, carga, falla }) {
       const { bloques, revisar } = arma(doc), falta = Q.falta(D()), edita = lee('edita') === '1', abiertas = solo(doc, D().it.observaciones).filter((o) => o.estado === 'abierta'), tocados = bloques.filter((b) => b.cambio).length;
       const marca = (b, clase = '') => { const c = [clase, b.quitado ? 'quitado' : b.nuevo ? 'nuevo' : b.cambio ? 'tocado' : ''].filter(Boolean).join(' '); return `${c ? ` class="${c}"` : ''}${b.k ? ` data-k="${b.k}"${edita ? ' tabindex="0" role="button" aria-label="Editar este párrafo"' : ''}` : ''}`; };
       const chip = (b) => { const n = abiertas.filter((o) => o.ancla === b.sec).length; return n ? ` <button class="obs-n no-imprime" type="button" data-obs="${b.sec}">${plural(n, 'observación', 'observaciones')}</button>` : ''; };
-      const pinta = (b) => ({ titulo: () => `<h1>${T(b.x)}</h1>`, sub: () => `<p class="sub">${T(b.x)}</p>`, aviso: () => `<p${marca(b, 'aviso')}>${T(b.x)}</p>`, parte: () => `<h2 id="s-${b.sec}">${T(b.x)}${chip(b)}</h2>`, h: () => `<h3 id="s-${b.sec}">${T(b.x)}${chip(b)}</h3>`, p: () => `<p${marca(b)}>${T(b.x)}</p>`, cierre: () => `<p${marca(b, 'cierre')}>${T(b.x)}</p>`, inciso: () => `<p${marca(b, 'inciso')}>${b.n}&nbsp; ${T(b.x)}</p>`, notorio: () => `<p${marca(b, 'notorio')}>${T(b.x)}</p>`, formula: () => `<p${marca(b, 'formula')}>${T(b.x)}</p>`, diagrama: () => `<figure class="dibujo">${b.svg}</figure>`, salto: () => '<div class="salto"></div>',
-        tabla: () => `<div class="t"><table${!b.texto && (b.cab.length > 2 || /Importe/.test(b.cab[1])) ? ' class="n"' : ''}><thead><tr>${b.cab.map((c) => `<th scope="col">${T(c)}</th>`).join('')}</tr></thead><tbody>${b.filas.map((f) => `<tr>${f.map((c) => `<td>${T(c)}</td>`).join('')}</tr>`).join('')}</tbody>${b.pie ? `<tfoot><tr>${b.pie.map((c) => `<td>${T(c)}</td>`).join('')}</tr></tfoot>` : ''}</table></div>`, firmas: () => `<div class="firmas">${b.l.map((x) => `<div><b>${T(x.n)}</b>${T(x.papel)}</div>`).join('')}</div>` })[b.t]();
+      const dibuja = (b) => pinta(b, { marca, chip });
       V.innerHTML = `<div class="no-imprime"><h1>${Q.titulo}</h1><p class="bajo">${Q.bajo}</p>
         <div class="fila-b" style="margin:0 0 18px"><button class="boton" type="button" id="word">Descargar en Word</button><button class="boton quieto" type="button" id="pdf">Imprimir o guardar en PDF</button><button class="boton quieto" type="button" id="edita" aria-pressed="${edita}">${edita ? 'Terminar de editar' : 'Editar el texto'}</button></div>
-        <p class="bajo va"><a href="#observaciones">${plural(abiertas.length, 'observación por resolver', 'observaciones por resolver')}</a> · <a href="#historial">${plural(tocados, 'párrafo cambiado a mano', 'párrafos cambiados a mano')}</a>${edita ? ' · Toca cualquier párrafo para corregirlo. Los cambiados llevan una raya naranja.' : ''}</p>
+        <p class="bajo va"><a href="#observaciones">${plural(abiertas.length, 'observación por resolver', 'observaciones por resolver')}</a> · <a href="#historial">${plural(tocados, 'párrafo cambiado a mano', 'párrafos cambiados a mano')}</a>${doc === 'renta' ? ` · <a href="#firmas">${D().firmas.publicadas[0] ? `Publicada en la aplicación la versión ${D().firmas.publicadas[0].id}` : 'Sin publicar en la aplicación'}</a>` : ''}${edita ? ' · Toca cualquier párrafo para corregirlo. Los cambiados llevan una raya naranja.' : ''}</p>
         ${revisar.length ? `<p class="alerta"><b>${plural(revisar.length, 'cambio ya no encuentra su párrafo', 'cambios ya no encuentran su párrafo')}</b>, porque cambió un dato o el texto de origen. No se perdieron: <a href="#historial">revísalos en el historial</a>.</p>` : ''}
         ${falta.length ? `<details class="falta"><summary>${falta.length === 1 ? 'Falta un dato' : `Faltan ${falta.length} datos`}. En el contrato van marcados en amarillo</summary><ul>${falta.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : '<p class="bajo">Tiene todos los datos.</p>'}</div>
-        <article class="hoja${edita ? ' edita' : ''}">${bloques.map(pinta).join('')}</article>
+        <article class="hoja${edita ? ' edita' : ''}">${bloques.map(dibuja).join('')}</article>
         <div class="no-imprime"><h2>${Q.pie}</h2><dl class="revisa">${Q.revisar.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>`;
       $('#word').onclick = async () => { try { baja(`${Q.archivo} ${hoy()}.docx`, await word(limpios(bloques))); } catch { alert('No pudimos armar el archivo de Word. Usa «Imprimir o guardar en PDF».'); } };
       $('#pdf').onclick = () => { const t = document.title; document.title = `${Q.archivo} ${hoy()}`; print(); document.title = t; };
@@ -102,6 +103,31 @@ export function revision({ D, hoy, carga, falla }) {
         const art = b.closest('.obs'), abajo = $('.abajo', art), o = L.find((x) => x.id === art.dataset.id); if (abajo.firstChild) { abajo.innerHTML = ''; return; }
         abajo.innerHTML = `<label><span>Respuesta</span><textarea class="campo" rows="3" maxlength="2000">${esc(o.respuesta || '')}</textarea></label><div class="fila-b"><button class="boton" type="button">Guardar la respuesta</button></div>`; $('textarea', abajo).focus();
         $('button', abajo).onclick = () => otra(() => observa(doc, { id: o.id, respuesta: $('textarea', abajo).value }), VER.observaciones);
+      }; });
+    },
+
+    // Publicar el contrato de renta en la aplicación y ver quién lo ha firmado (servidor/firma.js)
+    async firmas() {
+      const { publicadas, firmas } = D().firmas, hoyP = publicadas[0], n = publicadas.length;
+      const ok = !!D().corrida, a = ok ? arma('renta') : null, falta = ok ? [...pendientesRenta(D()), ...(a.revisar.length ? [`Revisar en el Historial ${plural(a.revisar.length, 'cambio a mano que ya no encuentra su párrafo', 'cambios a mano que ya no encuentran su párrafo')}`] : [])] : ['Guardar la corrida del inversionista'];
+      const texto = ok ? plano(paraFirmar(a.bloques)) : '', igual = !!hoyP && hoyP.huella === await sha(texto), corta = (h) => `${h.slice(0, 8)}…${h.slice(-6)}`;
+      if (location.hash !== '#firmas') return;
+      V.innerHTML = `<h1>Firmas</h1><p class="bajo">El contrato de renta se publica aquí. Desde ese momento, cada persona que autorizamos lo firma una sola vez en la aplicación, antes de pagar, y le sirve para todas sus estancias.</p>
+        <dl class="suma"><div><dt>Publicado</dt><dd>${hoyP ? `Versión ${hoyP.id}` : 'Nada'}</dd><p>${hoyP ? `Desde el ${cuando(hoyP.hecha)}` : 'Nadie firma y nadie queda obligado.'}</p></div><div><dt>Firmas</dt><dd>${firmas.length}</dd><p>${hoyP ? `${plural(hoyP.firmas, 'persona firmó', 'personas firmaron')} la versión de hoy.` : 'Empiezan al publicar.'}</p></div><div><dt>Para publicar</dt><dd>${falta.length ? `Faltan ${falta.length}` : igual ? 'Al día' : 'Listo'}</dd><p>${falta.length ? 'Hay datos por llenar.' : igual ? 'Lo publicado es el texto de hoy.' : 'El texto de hoy se puede publicar.'}</p></div></dl>
+        <h2>Publicar el texto de hoy</h2>
+        ${falta.length ? `<p class="alerta"><b>Todavía no se puede publicar.</b> Un contrato con datos en amarillo no se le da a firmar a nadie.</p><ul class="palomas" style="max-width:52em;margin:0 0 20px">${falta.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
+    : igual ? '<p class="bajo">No hay nada nuevo que publicar: el texto de hoy es el que está publicado.</p>'
+      : `<p class="alerta"><b>Publicar obliga.</b> Quien firme desde ese momento acepta este texto, tal cual está hoy en «Contrato de renta», sin el aviso de proyecto. ${hoyP ? 'Quien ya firmó la versión anterior verá qué cambió y tendrá que aceptar la nueva antes de contratar otra vez.' : ''} Una versión publicada ya no se cambia: se publica otra. Hazlo cuando lo haya revisado tu abogado.</p>
+        <form id="publica" class="planos-t"><input class="campo" name="nombre" maxlength="100" required aria-label="Qué trae la versión ${n + 1}" placeholder="Qué trae la versión ${n + 1}: por ejemplo, «Revisada por el abogado»"><button class="boton">Publicar en la aplicación</button></form>`}
+        <p class="bajo va" style="margin-top:18px"><a href="/ingreso#contrato" target="_blank" rel="noopener">Ver cómo lo ve quien firma</a> · <a href="#renta">Corregir el texto</a></p>
+        <h2>Versiones publicadas</h2><div class="vers-l">${publicadas.map((v) => `<article class="vers" data-id="${v.id}"><div><b>Versión ${v.id}${v.id === hoyP.id ? ', la de hoy' : ''} · ${esc(v.nombre)}</b><p class="meta">${esc(v.autor)} · ${cuando(v.hecha)} · ${plural(v.firmas, 'firma', 'firmas')} · huella ${corta(v.huella)}</p></div><div class="fila-b"><button class="liga" type="button" data-p="ve">Leerla</button><button class="liga" type="button" data-p="baja">Descargarla</button></div><div class="abajo"></div></article>`).join('') || '<p class="bajo" style="margin-top:18px">Todavía no se ha publicado ninguna.</p>'}</div>
+        <h2>Quién ha firmado</h2><div class="vers-l">${firmas.map((f) => `<article class="vers"><div><b>${esc(f.nombre)}</b><p class="meta">${esc(f.correo)}${f.folio ? ` · ${esc(f.folio)}` : ''} · ${cuando(f.cuando)} · iniciales ${esc(f.iniciales)}</p><p class="meta">${hoyP && f.version === hoyP.id ? `<b>Versión ${f.version}, la de hoy</b>` : firmas.some((x) => x.correo === f.correo && x.version > f.version) ? `Versión ${f.version}. Después firmó una más nueva` : `<b>Versión ${f.version}. Le falta aceptar la de hoy</b>`}</p></div>
+          <details class="falta" style="margin:0;grid-column:1 / -1"><summary>Constancia de la firma</summary><p class="meta">Huella del texto: ${esc(f.huella)}</p><p class="meta">Sello de la firma: ${esc(f.sello)}</p><p class="meta">Desde ${esc(f.ip || 'una dirección que no se registró')} · ${esc(f.agente || 'navegador sin nombre')}</p></details></article>`).join('') || '<p class="bajo" style="margin-top:18px">Todavía nadie ha firmado.</p>'}</div>
+        <p class="bajo" style="margin-top:34px;max-width:52em">Es una firma electrónica simple: el nombre que la persona escribe, la cuenta con la que entró, la fecha, la hora, su dirección de internet y la huella del texto exacto. No lleva sello de tiempo de un tercero. Si tu abogado pide firma con constancia de conservación, se conecta un proveedor en este mismo paso.</p>`;
+      if ($('#publica')) $('#publica').onsubmit = (e) => { e.preventDefault(); if (confirm(`Se publica el contrato de renta en la aplicación. Quien firme desde hoy queda obligado por este texto${hoyP ? ', y quien ya firmó tendrá que aceptar la versión nueva' : ''}. No se puede deshacer: solo se puede publicar otra versión. ¿Lo publicamos?`)) otra(() => pide('admin/renta/publicar', { nombre: e.target.nombre.value, texto, confirmo: true }), VER.firmas); };
+      $$('[data-p]').forEach((b) => { b.onclick = async () => {
+        const art = b.closest('.vers'), abajo = $('.abajo', art); if (b.dataset.p === 've' && abajo.firstChild) { abajo.innerHTML = ''; return; }
+        try { const v = await pide('admin/renta/publicada/' + art.dataset.id); if (b.dataset.p === 'baja') baja(`Contrato de renta, versión ${art.dataset.id}.txt`, new Blob([v.texto], { type: 'text/plain;charset=utf-8' })); else abajo.innerHTML = `<pre class="version" tabindex="0">${esc(v.texto)}</pre>`; } catch (e) { falla(e); }
       }; });
     },
 

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  FIDEICOMISO · quién participa, el banco y la notaría. Los dos contratos (fideicomiso y renta), sus observaciones y su historial están en revision.js
+//  FIDEICOMISO · quién participa, el banco y la notaría. Los dos contratos (fideicomiso y renta), sus observaciones, su historial y las firmas están en revision.js
 // ─────────────────────────────────────────────────────────────────────────────
 import { pide, esc } from '/forma.js';
 import { menu } from '/menu.js';
@@ -10,7 +10,7 @@ import { BANCOS, MODELO } from '/fideicomiso/bancos.js';
 
 const V = document.querySelector('#vista'), $ = (s, e = V) => e.querySelector(s), $$ = (s, e = V) => [...e.querySelectorAll(s)]; let D, sesion = 0;
 const hoy = () => new Date(Date.now() - 216e5).toISOString().slice(0, 10), pct = (x) => (x * 100).toFixed(2) + '\u00a0%', mill = (x) => `$${(x / 1e6).toFixed(1)} millones`;
-const carga = async () => { const [r, it] = await Promise.all([pide('admin/fideicomiso'), pide('admin/contrato')]); D = { ...r, it }; };
+const carga = async () => { const [r, it, firmas] = await Promise.all([pide('admin/fideicomiso'), pide('admin/contrato'), pide('admin/renta/firmas')]); D = { ...r, it, firmas }; };
 const falla = (e) => { if (e.estado === 401) location.reload(); else alert(e.message); };
 const LADO = { inversion: ['Inversionistas', 'Agregar inversionista'], terreno: ['Dueños del terreno', 'Agregar dueño del terreno'], operador: ['Capital Torreón', 'Agregar a Capital Torreón'] };
 
@@ -59,5 +59,5 @@ const VER = {
 Object.assign(VER, revision({ D: () => D, hoy, carga, falla }));
 try {
   await carga(); const { yo } = await pide('mia');
-  menu({ yo, grupos: [{ l: [['personas', 'Quién participa', 'solicitudes'], ['banco', 'Banco y notaría', 'banco'], ['contrato', 'El fideicomiso', 'solicitud'], ['renta', 'Contrato de renta', 'llave'], ['observaciones', 'Observaciones', 'lista'], ['historial', 'Historial', 'meses']] }, { t: 'Administrador', l: [['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['tablero', 'Tablero', 'tablero', { href: '/admin' }]] }], ver: async (k) => { const n = ++sesion; try { await carga(); if (n === sesion) VER[k](); } catch (e) { falla(e); } } });
+  menu({ yo, grupos: [{ l: [['personas', 'Quién participa', 'solicitudes'], ['banco', 'Banco y notaría', 'banco'], ['contrato', 'El fideicomiso', 'solicitud'], ['renta', 'Contrato de renta', 'llave'], ['firmas', 'Firmas', 'accesos'], ['observaciones', 'Observaciones', 'lista'], ['historial', 'Historial', 'meses']] }, { t: 'Administrador', l: [['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['tablero', 'Tablero', 'tablero', { href: '/admin' }]] }], ver: async (k) => { const n = ++sesion; try { await carga(); if (n === sesion) VER[k](); } catch (e) { falla(e); } } });
 } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); else V.innerHTML = `<h1>No pudimos abrir el fideicomiso</h1><p class="bajo">${esc(e.message)}</p>`; }

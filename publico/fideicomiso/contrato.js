@@ -7,9 +7,9 @@
 //  Leyes leídas en diputados.gob.mx: LGTOC (381 a 394), LIC (80, 103, 106 XIX), LMV (8), LFPIORPI (17, 32), CFF (14, 32-B Ter), LISR (13, 117), LIVA (20).
 //  En hcnl.gob.mx: Ley de Hacienda para los Municipios de Nuevo León (28 Bis a 28 Bis-4).
 // ─────────────────────────────────────────────────────────────────────────────
-import { corrida, inversion, presupuesto, valorEdificio, conEdificio, venta, MESES } from '/inversion/corrida.js';
-import { esMoral } from '/constancia/leer.js';
-import { camino, etapas } from '/fideicomiso/diagramas.js';
+import { corrida, inversion, presupuesto, valorEdificio, conEdificio, venta, MESES } from '../inversion/corrida.js';
+import { esMoral } from '../constancia/leer.js';
+import { camino, etapas } from './diagramas.js';
 
 // ── Números con letra ───────────────────────────────────────────────────────
 const U = ['', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiún', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'];

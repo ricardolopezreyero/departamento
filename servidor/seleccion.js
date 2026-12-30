@@ -2,7 +2,8 @@
 //  SELECCIÓN · quién puede vivir aquí, y en qué orden se le ofrece un departamento
 //
 //    recibida ─precalifica→ revision ─preaprobar→ preaprobada ─manda su expediente→ autorizar ─autorizar→ autorizada ─paga→ espera
-//    espera ─le toca→ invitada ─acepta→ acepta ─contrato→ vive
+//    espera ─le toca→ invitada ─acepta→ acepta ─entrega→ vive
+//    Si el contrato de renta ya está publicado (servidor/firma.js), lo firma una vez, ya autorizado y antes de pagar. Sin su firma no paga, no acepta un departamento y no se le entrega
 //    invitada ─lo deja pasar, o no contesta en 72 horas→ espera, con el mismo lugar; el departamento pasa a quien sigue
 //    «pedir» regresa un paso con una nota que sí ve. «cerrar» se puede desde cualquiera, con un motivo escrito; «reabrir» lo regresa a donde iba
 //
@@ -13,12 +14,13 @@
 import { ADULTOS, FOTOS, HORAS, INGRESOS, PAGA, claveZona } from '../publico/etapas.js';
 import { CENTAVOS, PROVEEDOR, proveedor } from './pago.js';
 import * as residente from './residente.js';
+import * as firma from './firma.js';
 import { esDia, partes } from './turnos.js';
 
 export const MOTIVOS = { ingresos: 'Los ingresos no alcanzan para la renta', datos: 'Los datos no coinciden o no se pudieron comprobar', falta: 'No mandó lo que le pedimos', uso: 'Lo quiere para algo que no es vivir ahí', caben: 'Son más personas de las que caben', rentas: 'Debe rentas o dañó un lugar anterior, comprobado', retiro: 'Ya no le interesa', zona: 'No vamos a abrir en su zona' };
-const AVISAR = ['preaprobada', 'autorizada', 'invitada'], EN_FILA = "('espera','invitada','acepta','vive')", AVISO = '2026-12-27.2';
+const AVISAR = ['preaprobada', 'autorizada', 'invitada'], EN_FILA = "('espera','invitada','acepta','vive')", AVISO = '2026-12-29.1';
 const json = (d, estado = 200) => new Response(JSON.stringify(d), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
-const mal = (error, estado = 400) => json({ error }, estado), YA = 'Esta solicitud ya cambió. Vuelve a cargar la página.';
+const mal = (error, estado = 400) => json({ error }, estado), YA = 'Esta solicitud ya cambió. Vuelve a cargar la página.', FIRMA = 'Primero firma tu contrato. Está en «Mi contrato».', cuenta = (s) => s.cuenta || s.correo;
 const texto = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max), iso = (t = Date.now()) => new Date(t).toISOString(), lee = (t) => { try { return JSON.parse(t) || null; } catch { return null; } };
 
 const anota = (env, id, quien, estado, detalle = '') => env.DB.prepare('INSERT INTO historial (solicitud, cuando, quien, estado, detalle) VALUES (?,?,?,?,?)').bind(id, iso(), quien, estado, detalle || null).run();
@@ -53,8 +55,8 @@ const pagado = async (env, id) => !!(await env.DB.prepare("SELECT 1 AS si FROM p
 // Lo que ve quien solicita: nunca la nota ni el motivo
 export async function publica(env, s) {
   if (!s) return null;
-  const [a, o, n, si] = await Promise.all([env.DB.prepare('SELECT id, persona, tipo FROM archivos WHERE solicitud = ? ORDER BY subido').bind(s.id).all(), oferta(env, s.id), numero(env, s), pagado(env, s.id)]);
-  return { folio: s.folio, creada: s.creada, nombre: s.nombre, correo: s.correo, telefono: s.telefono, ciudad: s.ciudad, personas: s.personas, mudanza: s.mudanza, mensaje: s.mensaje, estado: s.estado, zona: s.zona, prec: lee(s.prec), expediente: lee(s.expediente), pide: s.pide || '', archivos: a.results, numero: n, pagado: si, oferta: o && { id: o.id, depto: o.depto, zona: o.zona, vence: o.vence } };
+  const [a, o, n, si, c] = await Promise.all([env.DB.prepare('SELECT id, persona, tipo FROM archivos WHERE solicitud = ? ORDER BY subido').bind(s.id).all(), oferta(env, s.id), numero(env, s), pagado(env, s.id), firma.estado(env, cuenta(s))]);
+  return { folio: s.folio, creada: s.creada, nombre: s.nombre, correo: s.correo, telefono: s.telefono, ciudad: s.ciudad, personas: s.personas, mudanza: s.mudanza, mensaje: s.mensaje, estado: s.estado, zona: s.zona, prec: lee(s.prec), expediente: lee(s.expediente), pide: s.pide || '', archivos: a.results, numero: n, pagado: si, contrato: c, oferta: o && { id: o.id, depto: o.depto, zona: o.zona, vence: o.vence } };
 }
 
 // ── Archivos ────────────────────────────────────────────────────────────────
@@ -96,6 +98,7 @@ export async function archivo(id, env, yo, deQuien) {
 }
 
 // ── Borrar ──────────────────────────────────────────────────────────────────
+// Su contrato firmado no se borra con la solicitud: es la prueba de lo que aceptó (tabla `firmas`; lo dice el aviso de privacidad)
 export async function borra(env, id) {
   await quitaArchivos(env, id);
   // Una demostración no deja rastro. Un pago de verdad se queda, sin datos de la persona, para poder devolverlo
@@ -134,6 +137,7 @@ export async function mia(ruta, req, env, url, yo, deQuien) {
   }
   if (ruta === 'pago') {
     if (!(s.estado === 'autorizada' || (s.estado === 'espera' && !(await pagado(env, s.id))))) return mal(YA, 409);
+    if (await firma.falta(env, cuenta(s))) return mal(FIRMA, 409);
     const p = { id: crypto.randomUUID() };
     await env.DB.batch([env.DB.prepare("DELETE FROM pagos WHERE solicitud = ? AND estado = 'pendiente' AND proveedor = 'demo'").bind(s.id), env.DB.prepare("INSERT INTO pagos (id, solicitud, folio, proveedor, centavos, estado, creado) VALUES (?,?,?,?,?,'pendiente',?)").bind(p.id, s.id, s.folio, PROVEEDOR, CENTAVOS, iso())]);
     return json(await proveedor.abre(env, p, s, url.origin));
@@ -141,6 +145,7 @@ export async function mia(ruta, req, env, url, yo, deQuien) {
   if (ruta === 'pago/demo') { if (PROVEEDOR !== 'demo') return mal('No existe.', 404); return (await confirma(env, String(c.id), { referencia: 'DEMO', centavos: CENTAVOS, solicitud: s.id })) ? sale() : mal(YA, 409); }
   if (ruta === 'oferta') {
     await avanza(env); const o = await oferta(env, s.id); if (!o || o.id !== c.id || o.estado !== 'abierta') return mal('Esta oferta ya no está abierta.', 409);
+    if (c.acepta === true && await firma.falta(env, cuenta(s))) return mal(FIRMA, 409);
     const r = await env.DB.prepare("UPDATE ofertas SET estado = ? WHERE id = ? AND estado = 'abierta' AND (vence IS NULL OR vence >= ?)").bind(c.acepta === true ? 'aceptada' : 'paso', o.id, iso()).run(); if (!r.meta.changes) return mal('Esta oferta ya no está abierta.', 409);
     if (c.acepta === true) await pasa(env, s.id, ['invitada'], 'acepta', 'quien solicita', {}, `Aceptó el ${o.depto}`); else { await pasa(env, s.id, ['invitada'], 'espera', 'quien solicita', {}, `Dejó pasar el ${o.depto}. Conserva su lugar`); await avanza(env); }
     return sale();
@@ -162,8 +167,8 @@ export async function confirma(env, id, { referencia, centavos, solicitud }) {
 export async function admin(ruta, post, req, env, url, yo) {
   if (ruta === 'solicitudes' && !post) {
     await avanza(env);
-    const [s, a, p, v, o] = (await env.DB.batch(['SELECT id, folio, creada, desde, correo, cuenta, nombre, telefono, ciudad, personas, mudanza, mensaje, estado, nota, origen, anuncio, zona, zona_clave, prec, expediente, pide, motivo, lugar, avisada FROM solicitudes ORDER BY creada DESC LIMIT 2000', 'SELECT id, solicitud, persona, tipo FROM archivos ORDER BY subido', "SELECT id, solicitud, folio, proveedor, centavos, estado, pagado FROM pagos WHERE estado <> 'pendiente' ORDER BY pagado", "SELECT id, zona, zona_clave, depto, creada FROM vacantes WHERE estado = 'abierta' ORDER BY creada", "SELECT o.id, o.vacante, o.solicitud, o.vence, o.estado, v.depto FROM ofertas o JOIN vacantes v ON v.id = o.vacante WHERE v.estado = 'abierta' ORDER BY o.creada"].map((q) => env.DB.prepare(q)))).map((x) => x.results);
-    return json({ yo, solicitudes: s.map((x) => ({ ...x, prec: lee(x.prec), expediente: lee(x.expediente) })), archivos: a, pagos: p, vacantes: v, ofertas: o, motivos: MOTIVOS, avisar: AVISAR, proveedor: PROVEEDOR });
+    const [s, a, p, v, o, f, pub] = (await env.DB.batch(['SELECT id, folio, creada, desde, correo, cuenta, nombre, telefono, ciudad, personas, mudanza, mensaje, estado, nota, origen, anuncio, zona, zona_clave, prec, expediente, pide, motivo, lugar, avisada FROM solicitudes ORDER BY creada DESC LIMIT 2000', 'SELECT id, solicitud, persona, tipo FROM archivos ORDER BY subido', "SELECT id, solicitud, folio, proveedor, centavos, estado, pagado FROM pagos WHERE estado <> 'pendiente' ORDER BY pagado", "SELECT id, zona, zona_clave, depto, creada FROM vacantes WHERE estado = 'abierta' ORDER BY creada", "SELECT o.id, o.vacante, o.solicitud, o.vence, o.estado, v.depto FROM ofertas o JOIN vacantes v ON v.id = o.vacante WHERE v.estado = 'abierta' ORDER BY o.creada", 'SELECT correo, MAX(version) AS version, MAX(cuando) AS cuando FROM firmas GROUP BY correo', 'SELECT id FROM renta_publicadas ORDER BY id DESC LIMIT 1'].map((q) => env.DB.prepare(q)))).map((x) => x.results);
+    return json({ yo, solicitudes: s.map((x) => ({ ...x, prec: lee(x.prec), expediente: lee(x.expediente) })), archivos: a, pagos: p, vacantes: v, ofertas: o, firmas: f, contrato: pub[0]?.id ?? null, motivos: MOTIVOS, avisar: AVISAR, proveedor: PROVEEDOR });
   }
   if (ruta === 'historial' && !post) return json({ historial: (await env.DB.prepare('SELECT cuando, quien, estado, detalle FROM historial WHERE solicitud = ? ORDER BY id').bind(url.searchParams.get('id') || '').all()).results });
   if (ruta === 'comercial' && !post) {
@@ -197,7 +202,7 @@ export async function admin(ruta, post, req, env, url, yo) {
   }
   if (ruta === 'entrega') {
     const o = await oferta(env, id); if (s.estado !== 'acepta' || o?.estado !== 'aceptada') return mal(YA, 409);
-    const correo = s.cuenta || s.correo; if (!esDia(c.inicio)) return mal('Elige el día en que entra.'); if ((await env.DB.prepare('SELECT 1 AS si FROM residentes WHERE depto = ? AND correo <> ?').bind(o.depto, correo).first())) return mal(`En el ${o.depto} todavía aparece quien vivía ahí. Quítalo primero en Residentes.`, 409);
+    const correo = cuenta(s); if (!esDia(c.inicio)) return mal('Elige el día en que entra.'); if (await firma.falta(env, correo)) return mal('Todavía no firma el contrato de renta en la aplicación. Pídele que entre a «Mi contrato».', 409); if ((await env.DB.prepare('SELECT 1 AS si FROM residentes WHERE depto = ? AND correo <> ?').bind(o.depto, correo).first())) return mal(`En el ${o.depto} todavía aparece quien vivía ahí. Quítalo primero en Residentes.`, 409);
     const r = await residente.admin('residente', true, new Request(url, { method: 'POST', body: JSON.stringify({ correo, depto: o.depto, inicio: c.inicio }) }), env); if (!r.ok) return r;
     await env.DB.batch([env.DB.prepare("UPDATE ofertas SET estado = 'entregada' WHERE id = ?").bind(o.id), env.DB.prepare("UPDATE vacantes SET estado = 'entregada' WHERE id = ?").bind(o.vacante)]);
     return si(await pasa(env, id, ['acepta'], 'vive', yo.correo, {}, `Entra al ${o.depto} el ${c.inicio}`));

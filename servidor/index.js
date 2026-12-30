@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  SERVIDOR · quién entra a dónde, y las solicitudes
 //    Todos             /  ·  /3d  (el edificio en 3D, con el código del modelo)  ·  /privacidad  ·  /fotos  ·  /recorrido  (el video, desde R2)
-//    Con cuenta        /ingreso  (portal del solicitante: precalifica, manda su expediente y aparta su lugar)  ·  /brochure
+//    Con cuenta        /ingreso  (portal del solicitante: precalifica, manda su expediente, firma su contrato y aparta su lugar)  ·  /brochure
 //    Residente         /app  (elevador, códigos, gimnasio y rooftop de su departamento; quién vive dónde está en D1)  ·  también el administrador
 //    Inversionista     /inversionista  (la corrida; los montos viven en KV)  ·  también el administrador
 //    Con su liga       /constancia  (cada parte del fideicomiso sube la suya; la liga trae la clave)
@@ -15,11 +15,12 @@ import * as residente from './residente.js';
 import * as fideicomiso from './fideicomiso.js';
 import * as invitaciones from './invitaciones.js';
 import * as seleccion from './seleccion.js';
+import * as firma from './firma.js';
 import * as planos from './planos.js';
 import { esDia } from './turnos.js';
 import { PASOS, CALIFICA } from '../publico/admin-avance.js';
 
-const AVISO = '2026-12-27.2', GALLETA = 'di_pase';
+const AVISO = '2026-12-29.1', GALLETA = 'di_pase';
 const SOLO_ADMIN = /^\/(molde|cuadros|estilos\.css|anuncios\/|admin|cabina|fideicomiso|plano)/;
 const DE_RESIDENTE = /^\/app(\/|$)/;
 const DE_INVERSION = /^\/(inversionista|inversion\/)/;
@@ -108,9 +109,12 @@ async function api(req, env, url) {
   const yo = await quienEs(req, env, url);
   if (ruta === 'solicitud' && post) return solicitar(req, env, null);
   if (!yo) return mal('Entra con tu cuenta.', 401);
-  if (ruta === 'mia') { await seleccion.avanza(env); return json({ yo, solicitud: await seleccion.publica(env, await deQuien(env, yo.correo)) }); }
+  // Quien borró su solicitud conserva su contrato firmado: por eso se dice aparte si tiene uno
+  if (ruta === 'mia') { await seleccion.avanza(env); const s = await deQuien(env, yo.correo); return json({ yo, solicitud: await seleccion.publica(env, s), ...(s ? {} : { contrato: await firma.estado(env, yo.correo) }) }); }
   if (ruta === 'mia/solicitud' && post) return (await deQuien(env, yo.correo)) ? mal('Ya tienes una solicitud.', 409) : solicitar(req, env, yo);
   if (ruta === 'mia/borrar' && post) { const s = await deQuien(env, yo.correo); if (s) await seleccion.borra(env, s.id); return json({ ok: true }); }
+  if (ruta === 'mia/contrato' && !post) return firma.contrato(env, url, yo, await deQuien(env, yo.correo));
+  if (ruta === 'mia/firma' && post) return firma.firma(req, env, yo, await deQuien(env, yo.correo));
   if (ruta.startsWith('mia/') && post) return seleccion.mia(ruta.slice(4), req, env, url, yo, deQuien);
   if (ruta.startsWith('archivo/') && !post) return seleccion.archivo(ruta.slice(8), env, yo, deQuien);
 
@@ -123,7 +127,7 @@ async function api(req, env, url) {
   }
   if (!yo.admin) return mal('Tu cuenta no tiene acceso.', 403);
   if (ruta.startsWith('cabina/')) return residente.cabina(ruta.slice(7), post, req, env, url);
-  const r = ruta.startsWith('admin/') && (await residente.admin(ruta.slice(6), post, req, env) || await fideicomiso.admin(ruta.slice(6), post, req, env, yo) || await invitaciones.admin(ruta.slice(6), post, req, env) || await seleccion.admin(ruta.slice(6), post, req, env, url, yo) || await planos.admin(ruta.slice(6), post, req, env, url)); if (r) return r;
+  const r = ruta.startsWith('admin/') && (await residente.admin(ruta.slice(6), post, req, env) || await fideicomiso.admin(ruta.slice(6), post, req, env, yo) || await firma.admin(ruta.slice(6), post, req, env, yo) || await invitaciones.admin(ruta.slice(6), post, req, env) || await seleccion.admin(ruta.slice(6), post, req, env, url, yo) || await planos.admin(ruta.slice(6), post, req, env, url)); if (r) return r;
   // El lote, los constructores y sus fotos: en KV, nunca en el repositorio ni en la página pública
   if (ruta === 'admin/proyecto' && !post) return json({ proyecto: await env.ACCESO.get('proyecto', 'json') });
   if (ruta === 'admin/constructores') return constructores(post, req, env, yo);

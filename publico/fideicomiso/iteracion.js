@@ -35,5 +35,7 @@ export function aplica(B, cambios) {
 }
 
 export const limpios = (B) => B.filter((b) => !b.quitado);
+// Lo que se publica en la aplicación para firmar: el contrato sin el aviso de que es un proyecto
+export const paraFirmar = (B) => limpios(B).filter((b) => b.t !== 'aviso');
 // El contrato en texto corrido: es lo que se guarda en cada versión
 export const plano = (B) => limpios(B).filter((b) => b.t !== 'salto').map((b) => (b.t === 'diagrama' ? `[Diagrama] ${b.alt}` : b.t === 'tabla' ? [b.cab, ...b.filas, ...(b.pie ? [b.pie] : [])].map((f) => f.join(' | ')).join('\n') : b.t === 'firmas' ? b.l.map((f) => `${f.n} — ${f.papel}`).join('\n') : (b.t === 'inciso' ? b.n + ' ' : '') + b.x)).join('\n\n').replace(/\*\*/g, '').replace(/\[\[(.+?)\]\]/g, '[FALTA: $1]');

@@ -5,8 +5,8 @@
 //  Lo que va entre [[ ]] es un dato que falta. Los datos de cada residente no faltan: los pone la aplicación en la Carátula al firmar.
 //  Leyes leídas: LFPC (85, 90: lo que no puede decir un contrato de adhesión). Código Civil de Nuevo León (2346 y 2346 Bis, reformas de 2025 y 2026): falta confirmar el texto vigente.
 // ─────────────────────────────────────────────────────────────────────────────
-import { entrada, pagos } from '/fideicomiso/diagramas.js';
-import { EMPRESA, pesos } from '/fideicomiso/contrato.js';
+import { entrada, pagos } from './diagramas.js';
+import { EMPRESA, pesos } from './contrato.js';
 
 // Las reglas del dinero, en un solo lugar: de aquí salen el texto y los diagramas
 export const CUOTA = 2;                 // meses de renta que cuesta entrar. No se devuelven
@@ -79,6 +79,7 @@ export function renta(d, hoy) {
 
   parte('Carátula');
   P('La Carátula la llena la aplicación cuando firmas y cada vez que contratas una Estancia. Es parte de este contrato.');
+  // Ojo: al firmar, servidor/firma.js llena la segunda columna de esta tabla renglón por renglón (CARATULA). Si aquí se agrega, quita o mueve un renglón, allá también
   tabla(['Dato', 'De dónde sale'], [['Tu nombre, tu identificación y, si pides factura, tu RFC', 'De tu solicitud aceptada'], ['Tu correo y tu celular', 'De tu solicitud. Los mantienes al día en la aplicación'], ['Las personas que viven contigo', 'Las registras en la aplicación'], ['Edificio y departamento', 'Los eliges en la aplicación'], ['Primer mes de tu Estancia', 'Lo eliges en la aplicación'], ['Renta mensual', 'La vigente el día que contratas'], ['Cuota de ingreso', `${CUOTA === 2 ? 'Dos' : CUOTA} meses de la renta vigente el día que te aceptamos`], ['Estacionamiento, si tu Estancia lo incluye', 'Lo asigna la aplicación'], ['Forma de pago', 'La tarjeta o la cuenta que registras para el cargo automático'], ['Versión del contrato y fecha y hora de tu firma', 'Las pone la aplicación']]);
 
   parte('Declaraciones');

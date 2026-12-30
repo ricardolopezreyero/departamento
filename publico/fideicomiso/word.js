@@ -3,8 +3,8 @@
 //  Los diagramas son SVG: aquí se pasan a imagen PNG con el propio navegador, porque Word no los pinta igual en todas sus versiones.
 // ─────────────────────────────────────────────────────────────────────────────
 const X = (t) => String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-// «**negritas**» y «[[dato que falta]]»
-export const trozos = (t) => String(t).split(/(\*\*.+?\*\*|\[\[.+?\]\])/g).filter(Boolean).flatMap((x) => x.startsWith('**') ? trozos(x.slice(2, -2)).map((y) => ({ ...y, b: true })) : x.startsWith('[[') ? [{ x: x.slice(2, -2), falta: true }] : [{ x }]);
+import { trozos } from '/hoja.js';
+export { trozos };
 const corre = (t, b = false) => trozos(t).map((r) => `<w:r><w:rPr>${b || r.b ? '<w:b/>' : ''}${r.falta ? '<w:highlight w:val="yellow"/>' : ''}</w:rPr><w:t xml:space="preserve">${X(r.falta ? `[${r.x}]` : r.x)}</w:t></w:r>`).join('');
 const p = (t, estilo = '', b = false, extra = '') => `<w:p><w:pPr>${estilo ? `<w:pStyle w:val="${estilo}"/>` : ''}${extra}</w:pPr>${corre(t, b)}</w:p>`;
 const ANCHO = 9360, borde = (c = 'BFC4CC') => ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((k) => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="${c}"/>`).join('');
