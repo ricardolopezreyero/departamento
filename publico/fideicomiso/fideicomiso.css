@@ -34,3 +34,4 @@
 @media print { .hoja .tocado::before, .hoja .nuevo::before { display: none; } .hoja.edita .quitado { display: none; } }
 
 .serie { display: inline-flex; margin-top: 8px; align-items: center; gap: 8px; color: var(--suave); } .serie select { min-height: 44px; padding: 0 10px; border: 1px solid var(--linea); border-radius: 8px; background: #0b0c10; color: var(--texto); font: inherit; }
+.chips-f.docs { margin: 0 0 26px; }

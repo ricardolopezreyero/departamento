@@ -17,7 +17,7 @@ const T = document.querySelector('#todo'), clave = location.hash.slice(1), dice 
 try {
   if (!clave) throw new Error('A esta liga le falta un pedazo. Ábrela completa, como te llegó.');
   const { lado } = await pide('constancia', { clave });
-  dice('Sube tu constancia fiscal', `Con ella se llenan tus datos en el contrato del fideicomiso, como ${{ inversion: 'inversionista', terreno: 'dueño del terreno', operador: 'operador' }[lado]}. Todavía no firmas nada.`);
+  dice('Sube tu constancia fiscal', `Con ella se llenan tus datos en el contrato del fideicomiso, como ${{ inversion: 'inversionista', terreno: 'dueño del terreno', operador: 'la empresa que opera el edificio' }[lado]}. Todavía no firmas nada.`);
   const c = document.createElement('div'); T.append(c);
   formaConstancia(c, { boton: 'Confirmar mis datos', guarda: async (datos, acepto) => { await pide('constancia', { clave, datos, acepto }); history.replaceState(null, '', location.pathname); dice('Listo. Tus datos ya están.', 'Esta liga ya se cerró. Si algo cambia, pide una nueva a quien te la mandó.'); scrollTo(0, 0); } });
   const a = document.createElement('p'); a.className = 'ayuda'; a.innerHTML = '¿No la tienes? Se descarga gratis en <a href="https://www.sat.gob.mx" target="_blank" rel="noopener">sat.gob.mx</a> con tu RFC y tu contraseña. Busca «Constancia de situación fiscal».'; T.append(a);

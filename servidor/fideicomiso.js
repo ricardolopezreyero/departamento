@@ -43,21 +43,23 @@ export async function constancia(req, env) {
 }
 
 // Lo que se decide una vez: banco, notaría y terreno
-const CFG = { banco: 160, domicilioBanco: 240, delegado: 160, cuota: 200, notario: 160, notaria: 200, domicilioNotaria: 200, plaza: 80, operador: 200, plataforma: 80, terreno: 400, folio: 160 };
+const CFG = { empresa: 160, domicilioEmpresa: 240, topeLuz: 60, topeAgua: 60, ocupantes: 40, banco: 160, domicilioBanco: 240, delegado: 160, cuota: 200, notario: 160, notaria: 200, domicilioNotaria: 200, plaza: 80, operador: 200, plataforma: 80, terreno: 400, folio: 160 };
 const limpiaCfg = (c) => { const r = Object.fromEntries(Object.entries(CFG).map(([k, n]) => [k, texto(c[k], n)])), n = (v, a, b) => { const x = Number(v ?? 0); if (!Number.isFinite(x) || x < a || x > b) throw new RangeError('numero'); return x; }; r.superficie = n(c.superficie, 0, 1e7); r.valorTerreno = Math.round(n(c.valorTerreno, 0, 1e10)); r.modo = c.modo === 'comprar' ? 'comprar' : 'aportar'; return r; };
 
-// ── El contrato se itera: cambios al texto, observaciones y versiones. Nada se borra, todo queda con quién y cuándo ──
+// ── Los contratos se iteran: cambios al texto, observaciones y versiones. Nada se borra, todo queda con quién y cuándo ──
+// Son dos documentos: el fideicomiso y el contrato de renta. Cada renglón dice de cuál es (`doc`)
+const DOCS = ['fideicomiso', 'renta'], cual = (c) => (DOCS.includes(c?.doc) ? c.doc : 'fideicomiso');
 const ESTADOS = ['abierta', 'aplicada', 'descartada'], ANCLA = /^[a-z0-9-]{1,62}\/\d{1,3}(\+[a-z0-9]{6,12})?$/, largo = (v, max) => String(v ?? '').replace(/\s*\n\s*/g, ' ').trim().slice(0, max);
 async function itera(ruta, post, req, env, yo) {
   const quien = yo?.nombre || yo?.correo || 'Administrador';
   if (ruta === 'contrato' && !post) {
-    const [c, o, v] = await env.DB.batch([env.DB.prepare('SELECT id, ancla, antes, texto, nota, autor, hecho FROM fid_cambios ORDER BY id'), env.DB.prepare('SELECT * FROM fid_observaciones ORDER BY orden, creada'), env.DB.prepare('SELECT id, nombre, cambios, autor, hecha FROM fid_versiones ORDER BY id DESC')]);
+    const [c, o, v] = await env.DB.batch([env.DB.prepare('SELECT id, doc, ancla, antes, texto, nota, autor, hecho FROM fid_cambios ORDER BY id'), env.DB.prepare('SELECT * FROM fid_observaciones ORDER BY orden, creada'), env.DB.prepare('SELECT id, doc, nombre, cambios, autor, hecha FROM fid_versiones ORDER BY id DESC')]);
     return json({ cambios: c.results, observaciones: o.results, versiones: v.results });
   }
   if (ruta === 'contrato/cambio' && post) {
     const c = await req.json(), ancla = String(c.ancla || ''); if (!ANCLA.test(ancla)) return mal('No encontramos ese párrafo.');
     const nuevo = c.texto === null ? null : largo(c.texto, 6000); if (ancla.includes('+') && c.texto !== null && c.texto !== '' && nuevo.length < 2) return mal('Escribe el párrafo.');
-    await env.DB.prepare('INSERT INTO fid_cambios (ancla, antes, texto, nota, autor, hecho) VALUES (?,?,?,?,?,?)').bind(ancla, c.antes == null ? null : String(c.antes).slice(0, 8000), nuevo, texto(c.nota, 300) || null, quien, iso()).run();
+    await env.DB.prepare('INSERT INTO fid_cambios (doc, ancla, antes, texto, nota, autor, hecho) VALUES (?,?,?,?,?,?,?)').bind(cual(c), ancla, c.antes == null ? null : String(c.antes).slice(0, 8000), nuevo, texto(c.nota, 300) || null, quien, iso()).run();
     return json({ ok: true });
   }
   if (ruta === 'contrato/observacion' && post) {
@@ -68,12 +70,12 @@ async function itera(ruta, post, req, env, yo) {
       return json({ ok: true });
     }
     const titulo = texto(c.titulo, 140), cuerpo = String(c.texto ?? '').trim().slice(0, 3000); if (titulo.length < 3 || cuerpo.length < 3) return mal('Escribe el título y la observación.');
-    await env.DB.prepare('INSERT INTO fid_observaciones (id, ancla, titulo, texto, toca, autor, creada, orden) VALUES (?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(), /^[a-z0-9-]{1,62}$/.test(c.ancla || '') ? c.ancla : null, titulo, cuerpo, texto(c.toca, 40) || null, quien, iso(), Math.floor(Date.now() / 1000)).run();
+    await env.DB.prepare('INSERT INTO fid_observaciones (id, doc, ancla, titulo, texto, toca, autor, creada, orden) VALUES (?,?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(), cual(c), /^[a-z0-9-]{1,62}$/.test(c.ancla || '') ? c.ancla : null, titulo, cuerpo, texto(c.toca, 40) || null, quien, iso(), Math.floor(Date.now() / 1000)).run();
     return json({ ok: true });
   }
   if (ruta === 'contrato/version' && post) {
     const c = await req.json(), nombre = texto(c.nombre, 100), t = String(c.texto ?? '').slice(0, 400000); if (nombre.length < 2) return mal('Ponle nombre a la versión.'); if (t.length < 500) return mal('El contrato llegó vacío.');
-    const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM fid_cambios').first(); await env.DB.prepare('INSERT INTO fid_versiones (nombre, texto, cambios, autor, hecha) VALUES (?,?,?,?,?)').bind(nombre, t, n, quien, iso()).run();
+    const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM fid_cambios WHERE doc = ?').bind(cual(c)).first(); await env.DB.prepare('INSERT INTO fid_versiones (doc, nombre, texto, cambios, autor, hecha) VALUES (?,?,?,?,?,?)').bind(cual(c), nombre, t, n, quien, iso()).run();
     return json({ ok: true });
   }
   if (ruta.startsWith('contrato/version/') && !post) { const v = await env.DB.prepare('SELECT nombre, texto, hecha FROM fid_versiones WHERE id = ?').bind(Number(ruta.slice(17)) || 0).first(); return v ? json(v) : mal('Esa versión ya no está.', 404); }
@@ -101,8 +103,8 @@ export async function admin(ruta, post, req, env, yo) {
     const cuantos = Number(c.cuantos ?? 1); if (!LADOS.includes(c.lado) || !Number.isInteger(cuantos) || cuantos < 1 || cuantos > 12) return mal('Elige de qué lado participa y cuántas personas son.');
     const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM partes').first(); if (n + cuantos > TOPE) return mal(`Caben ${TOPE} personas.`, 409);
     if (c.lado === 'inversion' && (await env.DB.prepare("SELECT COUNT(*) AS n FROM partes WHERE lado = 'inversion'").first()).n + cuantos > SOCIOS) return mal(`El dinero lo ponen como máximo ${SOCIOS} socios.`, 409);
-    const { u } = await env.DB.prepare('SELECT COALESCE(MAX(orden), 0) AS u FROM partes WHERE lado = ?').bind(c.lado).first(), base = { inversion: 'Inversionista', terreno: 'Dueño del terreno', operador: 'Operador' }[c.lado];
-    await env.DB.batch(Array.from({ length: cuantos }, (_, i) => env.DB.prepare('INSERT INTO partes (id, lado, alias, aporta, orden) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(), c.lado, alias || `${base} ${u + i + 1}`, aporta, u + i + 1)));
+    const { u } = await env.DB.prepare('SELECT COALESCE(MAX(orden), 0) AS u FROM partes WHERE lado = ?').bind(c.lado).first(), base = { inversion: 'Inversionista', terreno: 'Dueño del terreno', operador: 'Capital Torreón' }[c.lado];
+    await env.DB.batch(Array.from({ length: cuantos }, (_, i) => env.DB.prepare('INSERT INTO partes (id, lado, alias, aporta, orden) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(), c.lado, alias || (c.lado === 'operador' && !u && !i ? base : `${base} ${u + i + 1}`), aporta, u + i + 1)));
     return json({ ok: true });
   }
   // Los montos de todos en una sola orden: se cambian juntos o no se cambian

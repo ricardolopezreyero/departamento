@@ -63,7 +63,7 @@ export function resultados(p, por = 'anio', x = meses(p)) {
     { n: 'Ingresos', t: 'grupo' }, { n: 'Renta cobrada, sin IVA', v: v((a) => a.renta), t: 'suma' },
     { n: 'Costos y gastos de operar', t: 'grupo' }, { n: 'Sueldos y prestaciones', v: v((a) => -a.sueldos) },
     ...p.gastos.map((g, k) => ({ n: g.nombre, v: v((a) => -a.gastos[k]), k })).filter((f) => f.k !== fondo),
-    { n: 'Utilidad de la operación', v: v(bruto), t: 'suma' }, { n: 'Operador', v: v((a) => -a.operador) },
+    { n: 'Utilidad de la operación', v: v(bruto), t: 'suma' }, { n: 'Capital Torreón', v: v((a) => -a.operador) },
     { n: 'Utilidad antes de ISR y depreciación (UAFIDA)', v: v((a) => bruto(a) - a.operador), t: 'suma' },
     { n: 'Depreciación del edificio', v: v((a) => -a.depEdificio) }, { n: 'Depreciación de muebles y equipos', v: v((a) => -a.depMuebles) },
     { n: 'Utilidad antes de ISR', v: ut, t: 'total' },
@@ -76,7 +76,7 @@ export function flujo(p, por = 'anio', x = meses(p)) {
   const { l } = x, G = grupos(l, por), v = (f) => G.map((g) => suma(g.l, f)), fin = (f) => G.map((g) => f(g.l.at(-1))), gasto = (a) => a.gastos.reduce((s, y) => s + y, 0);
   const op = (a) => a.renta - a.sueldos - gasto(a) - a.operador + a.garantias, inv = (a) => -a.obra + a.ivaRegresa - a.renueva, fi = (a) => a.pone - a.reparte;
   const filas = [
-    { n: 'Operación', t: 'grupo' }, { n: 'Renta cobrada', v: v((a) => a.renta) }, { n: 'Sueldos y prestaciones', v: v((a) => -a.sueldos) }, { n: 'Servicios y gastos', v: v((a) => -gasto(a)) }, { n: 'Operador', v: v((a) => -a.operador) }, { n: 'Garantías de quien entra, menos las devueltas', v: v((a) => a.garantias) }, { n: 'Flujo de la operación', v: v(op), t: 'suma' },
+    { n: 'Operación', t: 'grupo' }, { n: 'Renta cobrada', v: v((a) => a.renta) }, { n: 'Sueldos y prestaciones', v: v((a) => -a.sueldos) }, { n: 'Servicios y gastos', v: v((a) => -gasto(a)) }, { n: 'Capital Torreón', v: v((a) => -a.operador) }, { n: 'Garantías de quien entra, menos las devueltas', v: v((a) => a.garantias) }, { n: 'Flujo de la operación', v: v(op), t: 'suma' },
     { n: 'Inversión', t: 'grupo' }, { n: 'Terreno, obra, muebles y equipos, con IVA', v: v((a) => -a.obra) }, { n: 'IVA de la obra que se devuelve', v: v((a) => a.ivaRegresa) }, { n: 'Renovación de muebles y equipos', v: v((a) => -a.renueva) }, { n: 'Flujo de la inversión', v: v(inv), t: 'suma' },
     { n: 'Financiamiento', t: 'grupo' }, { n: 'Ponen los accionistas', v: v((a) => a.pone) }, { n: 'Se reparte a los accionistas', v: v((a) => -a.reparte) }, { n: 'Flujo del financiamiento', v: v(fi), t: 'suma' },
     { n: 'Efectivo', t: 'grupo' }, { n: 'Cambio en el efectivo', v: v((a) => a.cambio), t: 'suma' }, { n: 'Al inicio', v: G.map((g) => g.l[0].inicio), saldo: true }, { n: 'Al cierre', v: fin((a) => a.fin), t: 'total', saldo: true },

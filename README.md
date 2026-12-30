@@ -12,7 +12,7 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/invitacion` | Quien recibe la liga de un brochure | Los números que le tocan, y contesta si le interesa |
 | `/ingreso` | Quien entra con Google | Su solicitud, brochure, fotos y amenidades. Lo demás se ve cerrado |
 | `/inversionista` | Inversionista invitado y administrador | La propuesta, los 240 meses y las cuentas. El administrador también mueve los números y da acceso |
-| `/fideicomiso` | Administrador | Quién participa, banco y notaría, y el contrato listo para Word o PDF |
+| `/fideicomiso` | Administrador | Quién participa, banco y notaría, y los dos contratos (fideicomiso y renta) listos para Word o PDF |
 | `/constancia#…` | Quien recibe su liga | Sube su constancia de situación fiscal. La liga sirve una vez y vence en 30 días |
 | `/app` | Residente y administrador | Elevador, códigos y visitas, gimnasio, rooftop y contrato de su departamento. El administrador ve uno de muestra |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
@@ -186,7 +186,17 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 - **El Word** se arma sin librerías en `publico/fideicomiso/word.js`. Los diagramas entran como imagen: el navegador los convierte al descargar.
 - **El contrato se itera en el tablero** (`publico/fideicomiso/revision.js`): se edita párrafo por párrafo, se le hacen observaciones y cada cambio queda en el historial con quién y cuándo. Nada se borra.
 - **Lo corregido a mano va encima del texto que sale de los datos** (`publico/fideicomiso/iteracion.js`). Cada cambio guarda el texto de origen que corrigió: si ese texto cambia, el cambio no se aplica solo y se manda a revisar.
-- **Observaciones, cambios y versiones** viven en D1 (`fid_observaciones`, `fid_cambios`, `fid_versiones`), no en este repositorio. Una versión guarda el contrato completo en texto.
+- **Observaciones, cambios y versiones** viven en D1 (`fid_observaciones`, `fid_cambios`, `fid_versiones`), no en este repositorio. Una versión guarda el contrato completo en texto. La columna `doc` dice de qué documento es cada renglón: `fideicomiso` o `renta`.
+- **Capital Torreón** es la empresa que creó el modelo y lo opera (antes el contrato decía «Operador»). El modelo, los planos, la marca y la aplicación son suyos y no entran al fideicomiso: está en la cláusula «Propiedad del modelo, los planos y la tecnología». Su nombre legal propuesto es la constante `EMPRESA` de `contrato.js`; el definitivo se escribe en «Banco y notaría».
+
+## Contrato de renta
+
+- **El texto** está en `publico/fideicomiso/renta.js`, con el mismo formato que el fideicomiso: la idea, las reglas principales, dos diagramas y las cláusulas. Está escrito de «tú» y de «nosotros». Es un proyecto: lo revisa un abogado de Nuevo León antes de publicarlo en la aplicación.
+- **Las reglas del dinero** son constantes al inicio del archivo: cuota de ingreso de dos meses, pago del día 1 al 5, recargo por día en tres tramos de diez días, y un mes de regalo por cada veinte pagados por adelantado. De ahí salen el texto y los diagramas.
+- **Los dos diagramas** (cómo entras y el calendario del pago) están en `publico/fideicomiso/diagramas.js`, junto a los del fideicomiso.
+- **Se itera en el mismo tablero**, en «Contrato de renta». Observaciones e Historial muestran un documento a la vez y recuerdan cuál.
+- **Los topes de luz y agua y las personas por departamento** se escriben en «Banco y notaría» y viven en KV (`fideicomiso`).
+- **La firma en la aplicación todavía no existe.** El contrato ya dice que se firma una sola vez y que sirve para todas las estancias; falta conectarlo al alta del residente.
 
 ## Elevadores y app del residente
 
