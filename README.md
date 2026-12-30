@@ -17,7 +17,7 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/firma#…` | Quien recibe su liga | Lee su contrato de renta y lo firma con el dedo, sin entrar con su cuenta |
 | `/app` | Residente y administrador | Elevador, códigos y visitas, gimnasio, rooftop y contrato de su departamento. El administrador ve uno de muestra |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
-| `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures los 24 anuncios y 6 clips, con texto, liga y descarga, y la maqueta de Instagram |
+| `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures, los 24 anuncios y 6 clips, con texto, liga y descarga, y la maqueta de Instagram |
 | `/molde` | Administrador | El modelo 3D con planos, rayos X, cortes, capas y cuartos de máquinas |
 
 - El candado está en el servidor (`servidor/index.js`), no en la página: sin permiso, el archivo no se entrega.
@@ -660,10 +660,11 @@ La portada lleva el recorrido de dos minutos (`#recorrido`). No baja nada hasta 
 
 ## Instagram
 
-`/admin#instagram` es la maqueta de la cuenta: perfil, seis destacadas y 30 publicaciones con su texto, cinco hashtags y texto alternativo. No está conectada con Instagram y la cuenta todavía no existe; el nombre de usuario es una propuesta.
+`/admin#instagram` es la maqueta de la cuenta: perfil, seis destacadas, la línea de imagen y 90 publicaciones con su texto, cinco hashtags y texto alternativo. No está conectada con Instagram y la cuenta todavía no existe; el nombre de usuario es una propuesta.
 
-- **Lo que dice** está en `publico/anuncios/instagram/textos.js`, en el orden en que se publica. Van de tres en tres para que cuadren los renglones: el feed empieza de noche y termina a pleno sol. Las 13, 14 y 15 forman una sola panorámica.
-- **Las imágenes** miden 1080 × 1440 (3:4), la proporción de la cuadrícula. Se arman con `npm run instagram -- <maestro 4K> [01 02 … perfil destacadas]` (`herramientas/instagram.mjs`): 21 fotos sin texto y 9 diseños.
+- **Lo que dice** está en `publico/anuncios/instagram/textos.js`, en el orden en que se publica. Van de tres en tres para que cuadren los renglones y en seis capítulos (`CAPITULOS`). Las 13 a 15 y las 61 a 63 forman dos panorámicas. Desde la 31, cada cuarta publicación es un diseño: en la cuadrícula hacen una diagonal, así que no se inserta una sola.
+- **La línea de imagen** (`LINEA`: idea, colores, reglas de foto, diseño, voz y datos) es lo que hay que seguir para hacer las próximas.
+- **Las imágenes** miden 1080 × 1440 (3:4), la proporción de la cuadrícula. Se arman con `npm run instagram -- <maestro 4K> [01 02 … perfil destacadas]` (`herramientas/instagram.mjs`): 66 fotos sin texto y 24 diseños. Las fotos `ig-…` salen del modelo del edificio en Blender, que vive fuera del repositorio.
 - **«Descargar todo»** arma en el navegador un ZIP con las publicaciones numeradas, el perfil, las portadas y los textos. «Ya está publicada» se recuerda en ese navegador.
 - Donde se ve la ciudad, el texto lleva los créditos de los mapas. Al cambiar el orden, cambiar también los números de `DESTACADAS`.
 
