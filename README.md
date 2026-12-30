@@ -17,7 +17,7 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/firma#…` | Quien recibe su liga | Lee su contrato de renta y lo firma con el dedo, sin entrar con su cuenta |
 | `/app` | Residente y administrador | Elevador, códigos y visitas, gimnasio, rooftop y contrato de su departamento. El administrador ve uno de muestra |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
-| `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures y los 12 anuncios, con texto, liga y descarga |
+| `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures y los 24 anuncios y 6 clips, con texto, liga y descarga |
 | `/molde` | Administrador | El modelo 3D con planos, rayos X, cortes, capas y cuartos de máquinas |
 
 - El candado está en el servidor (`servidor/index.js`), no en la página: sin permiso, el archivo no se entrega.
@@ -657,6 +657,16 @@ La portada lleva el recorrido de dos minutos (`#recorrido`). No baja nada hasta 
 - **Tres tamaños** en R2 (`departamento-videos`): `celular.mp4` (720p), `hd.mp4` (1080p) y `4k.mp4`. El servidor los entrega por partes en `/recorrido/<tamaño>.mp4`, para que arranquen rápido y se puedan adelantar.
 - **Para cambiarlo:** `herramientas/recorrido.sh <maestro 4K> <entrega en Full HD> <salida>` saca los tres tamaños, la portada y los seis momentos. Luego se sube cada uno con `wrangler r2 object put departamento-videos/<tamaño>.mp4 --file <archivo> --remote`.
 - **Los créditos de los mapas** van debajo del video y no se quitan: los piden sus licencias.
+
+## Anuncios y clips
+
+`/admin#anuncios` tiene 24 anuncios de imagen y 6 clips de video, cada uno en publicación (4:5) e historia (9:16). Todo lo que dicen está en `publico/anuncios/textos.js`.
+
+- **Los 12 con fotos del video** (`v1` a `v12`) usan un cuadro del maestro en 4K: `node herramientas/anuncios.mjs cuadros <maestro 4K>` saca los cuadros y `npm run anuncios` los dibuja. Hay tres estilos: foto, bloque de color y número grande.
+- **Los 6 clips** salen con `npm run clips -- <maestro 4K> <con música.wav> <solo ambiente.wav>`. El encuadre vertical sigue los puntos `x` de cada clip. Quedan en `out/clips/`, con música y sin ella.
+- **Se suben a R2**, no al repositorio: `wrangler r2 object put departamento-videos/clips/<archivo> --file out/clips/<archivo> --remote`. El servidor los entrega por partes en `/anuncios/clips/<archivo>`, solo a administradores.
+- **La música** tiene licencia aparte. Antes de usarla en un anuncio pagado se revisa que el plan cubra empresas; mientras tanto se usa la versión sin música.
+- **Los créditos de los mapas** van en cada imagen y clip donde se ve la ciudad.
 
 ## Correrlo y publicarlo
 

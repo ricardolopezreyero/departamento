@@ -2,6 +2,7 @@
 //  ANUNCIOS Y BROCHURE · arma las imágenes y el PDF con Google Chrome, sin instalar nada.
 //  node herramientas/anuncios.mjs            todo
 //  node herramientas/anuncios.mjs brochure   solo eso (o «comercial», o el id de un anuncio)
+//  node herramientas/anuncios.mjs cuadros <video 4K>   saca del video los cuadros de los anuncios «v…» a out/renders/c-<id>.jpg
 //  «comercial» es el brochure de quien enseña el proyecto. Usa las fotos de productos y el plano amueblado (npm run planos).
 //  Necesita los renders en out/renders (ver estudio.mjs) y las fotos «real-…», pdftoppm y cwebp.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -18,6 +19,9 @@ import { CUOTA } from '../publico/fideicomiso/renta.js';
 const RAIZ = new URL('..', import.meta.url).pathname, R = 'file://' + join(RAIZ, 'out/renders/'), TORRE = 'file://' + join(RAIZ, 'publico/torre.svg');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', T = mkdtempSync(join(tmpdir(), 'anuncios-'));
 const pedido = process.argv.slice(2), toca = (k) => !pedido.length || pedido.includes(k);
+if (pedido[0] === 'cuadros') {
+  await Promise.all(ANUNCIOS.filter((a) => a.imagen.t).map((a) => promisify(execFile)('ffmpeg', ['-v', 'error', '-y', '-threads', '2', '-ss', String(a.imagen.t), '-i', pedido[1], '-frames:v', '1', '-q:v', '1', join(RAIZ, `out/renders/c-${a.id}.jpg`)]))); process.exit();
+}
 const LETRA = '<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=block" rel="stylesheet">';
 const BASE = `*{box-sizing:border-box;margin:0;padding:0}body{background:#0b0c10;color:#fff;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}h1,h2{font-family:"Space Grotesk";font-weight:600;letter-spacing:-.035em;line-height:1;text-wrap:balance}`;
 const corre = promisify(execFile);
@@ -37,7 +41,31 @@ const anuncio = (a, alto) => {
   return `<style>${BASE}</style><body style="width:1080px;height:${alto}px;position:relative;overflow:hidden"><div style="position:absolute;inset:0 0 auto;height:${tira}px"><img src="${R}${clave}${a.imagen.foto}.jpg" style="width:100%;height:100%;display:block;object-fit:cover;object-position:${h || cielo ? `50% ${a.imagen.y}%` : `${a.imagen.x ?? 50}% 50%`}"><div style="position:absolute;inset:0;background:${velo}"></div></div>
   <div style="position:absolute;inset:0;padding:${h ? '250px 72px 370px' : '58px 72px 58px'};display:flex;flex-direction:column;justify-content:space-between">${cielo ? `<div>${marca}<div style="height:44px"></div>${texto}</div>${accion}` : `${marca}<div>${texto}<div style="height:40px"></div>${accion}</div>`}</div>`;
 };
-const piezas = ANUNCIOS.filter((a) => toca(a.id)).flatMap((a) => [[anuncio(a, 1350), 1080, 1350, `publico/anuncios/${a.id}-4x5.jpg`], [anuncio(a, 1920), 1080, 1920, `publico/anuncios/${a.id}-9x16.jpg`]]);
+// Los del video, en tres estilos. foto: a todo el cuadro · bloque: color y la foto entera en medio, sin nada encima · numero: la cifra manda
+const COLOR = { crema: ['#f4ede2', '#14171f'], naranja: ['#f7931a', '#0b0c10'], verde: ['#1d4632', '#f4ede2'], noche: ['#14213d', '#f4ede2'], ladrillo: ['#8f3f26', '#f8f1e7'] };
+const deVideo = (a, alto) => {
+  const h = alto === 1920, { x, estilo, texto, color, numero, mapa } = a.imagen, n = a.grande.length, foto = `${R}c-${a.id}.jpg`;
+  const recorte = (arriba, ho) => { const w = ho * 16 / 9; return `<img src="${foto}" style="position:absolute;top:${arriba}px;left:${Math.min(0, Math.max(1080 - w, 540 - w * x / 100))}px;width:${w}px;height:${ho}px;filter:brightness(1.12) contrast(1.03) saturate(1.06)">`; };
+  const marca = (c) => `<div style="display:flex;align-items:center;gap:15px;font:600 35px 'Space Grotesk';color:${c}"><img src="${TORRE}" style="width:44px;${c.startsWith('#f') ? '' : 'filter:brightness(0)'}">Departamento Ideal</div>`;
+  const boton = `<div style="background:#f7931a;color:#0b0c10;font-weight:700;font-size:35px;padding:23px 36px;border-radius:18px;white-space:nowrap">${a.accion}</div>`;
+  const legal = `<p style="font-size:20px;line-height:1.4;color:#eceff3;text-shadow:0 1px 8px #0b0c10">Imagen ilustrativa. Proyecto en diseño.${mapa ? ' Mapas: © OpenStreetMap, Overture, Google Open Buildings, Meta y WRI, Copernicus Sentinel-2, AWS Terrain Tiles.' : ''}</p>`;
+  const abajo = h ? 350 : 42, capa = (css, x) => `<div style="position:absolute;left:72px;right:72px;${css}">${x}</div>`, velo = (g) => `<div style="position:absolute;inset:0;background:${g}"></div>`;
+  const hoja = (fondo, x) => `<style>${BASE}h1{text-wrap:balance}</style><body style="width:1080px;height:${alto}px;position:relative;overflow:hidden;background:${fondo}">${x}`;
+  const sombra = 'text-shadow:0 2px 26px #0b0c10b0', chico = (c, s = '') => `<p style="font-size:42px;line-height:1.3;font-weight:500;margin-top:24px;max-width:860px;text-wrap:balance;color:${c};${s}">${a.chico}</p>`;
+  if (estilo === 'bloque') {
+    const [fondo, tinta] = COLOR[color], arriba = h ? 780 : 535, ho = 625, naranja = color === 'naranja';
+    const llamado = naranja ? boton.replace('background:#f7931a;color:#0b0c10', 'background:#0b0c10;color:#fff') : boton, aviso = legal.replace('color:#eceff3;text-shadow:0 1px 8px #0b0c10', `color:${tinta};opacity:.85`);
+    return hoja(fondo, `${recorte(arriba, ho)}${capa(`top:${h ? 255 : 54}px;height:${arriba - (h ? 299 : 92)}px;display:flex;flex-direction:column;justify-content:space-between`, `${marca(tinta)}<div><h1 style="color:${tinta};font-size:${n < 24 ? 122 : 108}px;line-height:.97">${a.grande}</h1>${chico(tinta)}</div>`)}
+    ${capa(`top:${arriba + ho + 1}px;height:${h ? 144 : 189}px;display:flex;align-items:center;justify-content:space-between;gap:44px`, `${llamado}<div style="max-width:500px">${aviso}</div>`)}`);
+  }
+  const pie = capa(`bottom:${abajo}px`, `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px">${marca('#fff')}${boton}</div>${legal}`);
+  if (estilo === 'numero') return hoja('#0b0c10', `${recorte(0, alto)}${velo(`linear-gradient(180deg,#0b0c10b0,#0b0c1099 ${h ? 46 : 50}%,#0b0c1000 ${h ? 60 : 66}%),linear-gradient(0deg,#0b0c10f0 ${h ? 16 : 4}%,#0b0c1000 ${h ? 46 : 36}%)`)}
+    ${capa(`top:${h ? 235 : 34}px`, `<div style="font:700 ${numero.length > 2 ? 350 : 430}px/.9 'Space Grotesk';letter-spacing:-.06em;margin-left:-14px;color:#f7931a;white-space:nowrap">${numero}</div><h1 style="font-size:92px;line-height:1;max-width:800px;margin-top:8px;${sombra}">${a.grande}</h1>${chico('#fff', sombra)}`)}${pie}`);
+  const bloque = `<h1 style="font-size:${n < 20 ? 160 : n < 28 ? 128 : 116}px;line-height:.97;${sombra}">${a.grande}</h1>${chico('#fff', sombra)}`, arriba = texto === 'arriba';
+  return hoja('#0b0c10', `${recorte(0, alto)}${velo(arriba ? `linear-gradient(180deg,#0b0c10c0,#0b0c1080 ${h ? 30 : 26}%,#0b0c1000 50%),linear-gradient(0deg,#0b0c10e6 ${h ? 16 : 2}%,#0b0c1000 ${h ? 40 : 28}%)` : `linear-gradient(0deg,#0b0c10f0 ${h ? 20 : 8}%,#0b0c10a6 ${h ? 46 : 38}%,#0b0c1000 ${h ? 68 : 64}%)`)}
+    ${capa(arriba ? `top:${h ? 260 : 72}px` : `bottom:${abajo + 190}px`, bloque)}${pie}`);
+};
+const piezas = ANUNCIOS.filter((a) => toca(a.id)).flatMap((a) => [[(a.imagen.t ? deVideo : anuncio)(a, 1350), 1080, 1350, `publico/anuncios/${a.id}-4x5.jpg`], [(a.imagen.t ? deVideo : anuncio)(a, 1920), 1080, 1920, `publico/anuncios/${a.id}-9x16.jpg`]]);
 await Promise.all([0, 1, 2, 3].map(async (i) => { while (piezas.length) await foto(i, ...piezas.shift()); }));
 
 // Lo que sale al compartir la liga

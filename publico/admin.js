@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { pide, esc } from '/forma.js';
 import { menu } from '/menu.js';
-import { ANUNCIOS } from '/anuncios/textos.js';
+import { ANUNCIOS, CLIPS } from '/anuncios/textos.js';
 import { ESTADOS, HORAS } from '/etapas.js';
 import { comercial } from '/admin-comercial.js';
 import { documento } from '/admin-proyecto.js';
@@ -117,8 +117,18 @@ const VER = {
       a.querySelector('[data-fuera]').onclick = async () => { if (!confirm(`Se borran la liga y la respuesta de ${x.alias}. No se puede deshacer. ¿La borramos?`)) return; try { await pide('admin/invitacion', { id: x.id, borrar: true }); await VER.brochures(); } catch (y) { alert(y.message); } }; });
   },
   anuncios() {
-    const una = (a) => `<article class="anuncio"><img src="/anuncios/${a.id}-4x5.jpg" width="1080" height="1350" alt="${esc(a.nombre)}" loading="lazy"><h3>${esc(a.nombre)}</h3><dl>${[['Texto', a.texto], ['Título', a.titulo], ['Descripción', a.descripcion], ['Botón', a.boton], ['Liga', `https://departamento.capitaltorreon.com/?utm_source=facebook&utm_medium=anuncio&utm_campaign=pre-registro&utm_content=${a.id}`]].map(([n, t]) => `<div><dt>${n}</dt><dd>${esc(t)}</dd>${n === 'Botón' ? '' : `<button class="copia" type="button" data-copia="${esc(t)}">Copiar</button>`}</div>`).join('')}</dl><div class="baja"><a class="boton" href="/anuncios/${a.id}-4x5.jpg" download>Publicación</a><a class="boton quieto" href="/anuncios/${a.id}-9x16.jpg" download>Historia</a></div></article>`;
-    V.innerHTML = `<h1>Anuncios</h1><p class="bajo">Cada uno en dos tamaños: publicación (4:5) e historia (9:16). La liga dice de qué anuncio llegó cada solicitud.</p><h2>Próximamente en San Pedro</h2><div class="anuncios">${ANUNCIOS.filter((a) => a.grupo === 'pronto').map(una).join('')}</div><h2>Los 9 anuncios</h2><div class="anuncios">${ANUNCIOS.filter((a) => a.grupo !== 'pronto').map(una).join('')}</div>`;
+    const datos = (a, medio) => `<h3>${esc(a.nombre)}</h3><dl>${[['Texto', a.texto], ['Título', a.titulo], ['Descripción', a.descripcion], ['Botón', a.boton], ['Liga', `https://departamento.capitaltorreon.com/?utm_source=facebook&utm_medium=${medio}&utm_campaign=pre-registro&utm_content=${a.id}`]].map(([n, t]) => `<div><dt>${n}</dt><dd>${esc(t)}</dd>${n === 'Botón' ? '' : `<button class="copia" type="button" data-copia="${esc(t)}">Copiar</button>`}</div>`).join('')}</dl>`;
+    const una = (a) => `<article class="anuncio"><img src="/anuncios/${a.id}-4x5.jpg" width="1080" height="1350" alt="${esc(a.nombre)}" loading="lazy">${datos(a, 'anuncio')}<div class="baja"><a class="boton" href="/anuncios/${a.id}-4x5.jpg" download>Publicación</a><a class="boton quieto" href="/anuncios/${a.id}-9x16.jpg" download>Historia</a></div></article>`;
+    const clip = (c) => `<article class="anuncio"><video controls playsinline preload="none" width="1080" height="1920" poster="/anuncios/${c.id}-9x16.jpg" src="/anuncios/clips/${c.id}-9x16.mp4" aria-label="${esc(c.nombre)}, ${Math.round(c.a - c.de)} segundos"></video>${datos(c, 'video')}${[['Con música', ''], ['Solo ambiente', '-sin-musica']].map(([n, s]) => `<p class="bajo-t">${n}</p><div class="baja"><a class="boton${s ? ' quieto' : ''}" href="/anuncios/clips/${c.id}-9x16${s}.mp4" download>Historia</a><a class="boton quieto" href="/anuncios/clips/${c.id}-4x5${s}.mp4" download>Publicación</a></div>`).join('')}</article>`;
+    const de = (g) => ANUNCIOS.filter((a) => a.grupo === g), GRUPOS = [
+      ['clips', 'Clips', 'Los 6 clips del video', CLIPS.map(clip), 'Duran de 8 a 15 segundos. <b>Antes de pagar un anuncio con música,</b> revisa la licencia: el plan actual de la música es personal y no cubre anuncios de una empresa. La versión «Solo ambiente» lleva nada más los sonidos del lugar, así que no tiene ese límite.'],
+      ['video', 'Fotos del video', 'Los 12 con fotos del video', de('video').map(una)], ['pronto', 'Próximamente', 'Próximamente en San Pedro', de('pronto').map(una)], ['', 'Primeros', 'Los primeros 9', de(undefined).map(una)]].map((g) => (g[0] ||= 'primeros', g));
+    let ver = 'todos'; try { ver = localStorage.getItem('di:anuncios') || ver; } catch { /* sin memoria: abre completo */ } if (!GRUPOS.some((g) => g[0] === ver)) ver = 'todos';
+    V.innerHTML = `<h1>Anuncios</h1><p class="bajo">Cada uno en dos tamaños: publicación (4:5) e historia (9:16). La liga dice de qué anuncio llegó cada solicitud.</p><div class="filtros">${[['todos', 'Todos', '', GRUPOS.flatMap((g) => g[3])], ...GRUPOS].map(([k, n, , l]) => `<button type="button" data-an="${k}">${n} ${l.length}</button>`).join('')}</div>${GRUPOS.map(([k, , t, l, nota]) => `<section data-grupo="${k}"><h2>${t}</h2>${nota ? `<p class="bajo nota-an">${nota}</p>` : ''}<div class="anuncios ${k}">${l.join('')}</div></section>`).join('')}`;
+    const pinta = () => { V.querySelectorAll('[data-an]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.an === ver)); V.querySelectorAll('[data-grupo]').forEach((s) => { s.hidden = ver !== 'todos' && s.dataset.grupo !== ver; if (s.hidden) s.querySelectorAll('video').forEach((v) => v.pause()); }); };
+    V.querySelectorAll('[data-an]').forEach((b) => { b.onclick = () => { ver = b.dataset.an; try { localStorage.setItem('di:anuncios', ver); } catch { /* sin memoria */ } pinta(); }; });
+    V.querySelectorAll('video').forEach((v) => { v.onplay = () => V.querySelectorAll('video').forEach((o) => { if (o !== v) o.pause(); }); });   // uno a la vez
+    pinta();
   },
 };
 const tarjeta = (e) => { const a = e.target.closest('article.fila'); return a && [a, datos.solicitudes.find((x) => x.id === a.dataset.id)]; };

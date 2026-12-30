@@ -158,10 +158,11 @@ async function api(req, env, url) {
 const PAGINAS = { '/': '/inicio.html', '/ingreso': '/ingreso.html', '/admin': '/admin.html', '/app': '/app.html', '/cabina': '/cabina.html', '/inversionista': '/inversionista.html', '/fideicomiso': '/fideicomiso.html', '/constancia': '/constancia.html', '/invitacion': '/invitacion.html', '/firma': '/firma.html', '/molde': '/molde.html', '/3d': '/tresde.html', '/privacidad': '/privacidad.html', '/cuadros': '/cuadros.html' };
 const pagina = (env, url, ruta) => env.ASSETS.fetch(new Request(url.origin + ruta));
 
-// El recorrido en video sale de R2 por partes: arranca rápido, deja adelantar y el iPhone lo acepta
-async function recorrido(req, env, ruta) {
-  const m = /^\/recorrido\/(celular|hd|4k)\.mp4$/.exec(ruta); if (!m) return new Response('No existe', { status: 404 });
-  const llave = m[1] + '.mp4', h = new Headers({ 'accept-ranges': 'bytes', 'content-type': 'video/mp4', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' });
+// El recorrido y los clips de los anuncios salen de R2 por partes: arrancan rápido, dejan adelantar y el iPhone los acepta
+async function video(req, env, ruta) {
+  const m = /^\/(?:recorrido\/(celular|hd|4k)|anuncios\/(clips\/c[1-9]-[a-z]+-(?:9x16|4x5)(?:-sin-musica)?))\.mp4$/.exec(ruta); if (!m) return new Response('No existe', { status: 404, headers: { 'cache-control': 'no-store' } });
+  const llave = (m[1] || m[2]) + '.mp4', h = new Headers({ 'accept-ranges': 'bytes', 'content-type': 'video/mp4', 'cache-control': m[1] ? 'public, max-age=86400' : 'private, no-cache', 'x-content-type-options': 'nosniff' });
+  if (m[2]) { h.set('x-robots-tag', 'noindex'); h.set('vary', 'cookie'); }
   const cabeza = await env.VIDEOS.head(llave); if (!cabeza) return new Response('No existe', { status: 404, headers: { 'cache-control': 'no-store' } });
   const total = cabeza.size, p = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || ''); h.set('etag', cabeza.httpEtag);
   let de = 0, a = total - 1, estado = 200; const pedido = req.headers.get('if-range');
@@ -186,7 +187,7 @@ export default {
     try {
       if (ruta.startsWith('/api/')) return await api(req, env, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return mal('Método no permitido.', 405);
-      if (ruta.startsWith('/recorrido/') && ruta.endsWith('.mp4')) return await recorrido(req, env, ruta);
+      if (ruta.startsWith('/recorrido/') && ruta.endsWith('.mp4')) return await video(req, env, ruta);
       if (ruta.length > 1 && ruta.endsWith('/')) return Response.redirect(url.origin + ruta.slice(0, -1) + url.search, 301);
       if (/^\/(inicio|index|ingreso|admin|app|cabina|inversionista|fideicomiso|constancia|invitacion|firma|molde|tresde|privacidad|cuadros)\.html$/.test(ruta)) return Response.redirect(url.origin + (/inicio|index/.test(ruta) ? '/' : /tresde/.test(ruta) ? '/3d' : ruta.slice(0, -5)) + url.search, 301);
       if (ruta === '/puerta.html' || ruta === '/plano.html') return Response.redirect(url.origin + '/ingreso', 302);
@@ -203,6 +204,7 @@ export default {
           return new Response((await r.text()).replace('data-motivo=""', `data-motivo="${yo ? (socio ? 'sininvitacion' : 'sinacceso') : esPlano && url.searchParams.has('k') ? 'plano' : admin ? 'admin' : vive ? 'app' : socio ? 'inversionista' : 'ingreso'}"`), { status: yo ? 403 : 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } });
         }
       }
+      if (ruta.startsWith('/anuncios/clips/')) return await video(req, env, ruta);          // ya pasó la revisión: solo administradores
       let r = await env.ASSETS.fetch(esPagina ? new Request(url.origin + destino, { headers: req.headers }) : req);
       if (ruta === '/privacidad' && r.ok) { const contacto = (await env.ACCESO.get('contacto')) || ''; r = new Response((await r.text()).replaceAll('{{contacto}}', contacto), { headers: { 'content-type': 'text/html; charset=utf-8' } }); }
       const h = new Headers(r.headers);
