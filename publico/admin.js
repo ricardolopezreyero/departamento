@@ -8,6 +8,7 @@ import { comercial } from '/admin-comercial.js';
 import { documento } from '/admin-proyecto.js';
 import { edificios, salida } from '/admin-edificios.js';
 import { anuncios } from '/admin-anuncios.js';
+import { instagram } from '/admin-instagram.js';
 import { planos } from '/admin-planos.js';
 import { productos } from '/admin-productos.js';
 const V = document.querySelector('#vista');
@@ -116,7 +117,7 @@ const VER = {
       a.querySelector('[data-otra]').onclick = async () => { if (!confirm(`La liga anterior de ${x.alias} deja de servir. ¿Hacemos una nueva?`)) return; try { enseña(x.alias, (await pide('admin/invitacion', { id: x.id })).clave); } catch (y) { alert(y.message); } };
       a.querySelector('[data-fuera]').onclick = async () => { if (!confirm(`Se borran la liga y la respuesta de ${x.alias}. No se puede deshacer. ¿La borramos?`)) return; try { await pide('admin/invitacion', { id: x.id, borrar: true }); await VER.brochures(); } catch (y) { alert(y.message); } }; });
   },
-  anuncios: () => anuncios(V),
+  anuncios: () => anuncios(V), instagram: () => instagram(V),
 };
 const tarjeta = (e) => { const a = e.target.closest('article.fila'); return a && [a, datos.solicitudes.find((x) => x.id === a.dataset.id)]; };
 const hace = async (a, ruta, d) => { a.querySelectorAll('button').forEach((b) => { b.disabled = true; }); try { await pide('admin/' + ruta, d); await refresca(); } catch (e) { alert(e.message); if (e.estado === 409) await refresca().catch(() => {}); else a.querySelectorAll('button').forEach((b) => { b.disabled = false; }); } };
@@ -143,5 +144,5 @@ V.addEventListener('click', async (e) => {
 });
 try {
   datos = await pide('admin/solicitudes');
-  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['lista', 'Departamentos libres', 'lista'], ['edificios', 'Edificios', 'propuesta'], ['salida', 'Lista de salida', 'estado'], ['comercial', 'Comercialización', 'camino'], ['planos', 'Planos', 'planos'], ['productos', 'Productos', 'muebles'], ['ubicacion', 'Ubicación', 'lugar'], ['constructores', 'Constructores', 'casco'], ['residentes', 'Residentes', 'llave'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
+  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['lista', 'Departamentos libres', 'lista'], ['edificios', 'Edificios', 'propuesta'], ['salida', 'Lista de salida', 'estado'], ['comercial', 'Comercialización', 'camino'], ['planos', 'Planos', 'planos'], ['productos', 'Productos', 'muebles'], ['ubicacion', 'Ubicación', 'lugar'], ['constructores', 'Constructores', 'casco'], ['residentes', 'Residentes', 'llave'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['instagram', 'Instagram', 'camara'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
 } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); else V.innerHTML = `<h1>No pudimos abrir el tablero</h1><p class="bajo">${esc(e.message)}</p>`; }

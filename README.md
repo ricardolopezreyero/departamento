@@ -17,7 +17,7 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/firma#…` | Quien recibe su liga | Lee su contrato de renta y lo firma con el dedo, sin entrar con su cuenta |
 | `/app` | Residente y administrador | Elevador, códigos y visitas, gimnasio, rooftop y contrato de su departamento. El administrador ve uno de muestra |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
-| `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures y los 24 anuncios y 6 clips, con texto, liga y descarga |
+| `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures los 24 anuncios y 6 clips, con texto, liga y descarga, y la maqueta de Instagram |
 | `/molde` | Administrador | El modelo 3D con planos, rayos X, cortes, capas y cuartos de máquinas |
 
 - El candado está en el servidor (`servidor/index.js`), no en la página: sin permiso, el archivo no se entrega.
@@ -657,6 +657,15 @@ La portada lleva el recorrido de dos minutos (`#recorrido`). No baja nada hasta 
 - **Tres tamaños** en R2 (`departamento-videos`): `celular.mp4` (720p), `hd.mp4` (1080p) y `4k.mp4`. El servidor los entrega por partes en `/recorrido/<tamaño>.mp4`, para que arranquen rápido y se puedan adelantar.
 - **Para cambiarlo:** `herramientas/recorrido.sh <maestro 4K> <entrega en Full HD> <salida>` saca los tres tamaños, la portada y los seis momentos. Luego se sube cada uno con `wrangler r2 object put departamento-videos/<tamaño>.mp4 --file <archivo> --remote`.
 - **Los créditos de los mapas** van debajo del video y no se quitan: los piden sus licencias.
+
+## Instagram
+
+`/admin#instagram` es la maqueta de la cuenta: perfil, seis destacadas y 30 publicaciones con su texto, cinco hashtags y texto alternativo. No está conectada con Instagram y la cuenta todavía no existe; el nombre de usuario es una propuesta.
+
+- **Lo que dice** está en `publico/anuncios/instagram/textos.js`, en el orden en que se publica. Van de tres en tres para que cuadren los renglones: el feed empieza de noche y termina a pleno sol. Las 13, 14 y 15 forman una sola panorámica.
+- **Las imágenes** miden 1080 × 1440 (3:4), la proporción de la cuadrícula. Se arman con `npm run instagram -- <maestro 4K> [01 02 … perfil destacadas]` (`herramientas/instagram.mjs`): 21 fotos sin texto y 9 diseños.
+- **«Descargar todo»** arma en el navegador un ZIP con las publicaciones numeradas, el perfil, las portadas y los textos. «Ya está publicada» se recuerda en ese navegador.
+- Donde se ve la ciudad, el texto lleva los créditos de los mapas. Al cambiar el orden, cambiar también los números de `DESTACADAS`.
 
 ## Anuncios y clips
 
