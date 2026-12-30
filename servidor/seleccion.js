@@ -8,6 +8,8 @@
 //    invitada ─lo deja pasar, o no contesta en 72 horas→ espera, con el mismo lugar; el departamento pasa a quien sigue
 //    «pedir» regresa un paso con una nota que sí ve. «cerrar» se puede desde cualquiera, con un motivo escrito; «reabrir» lo regresa a donde iba
 //
+//  La fila es por zona: si en una zona hay varios edificios, quien paga escoge entre los departamentos libres de todos ellos.
+//
 //  Cada cambio dice de qué estado sale: si dos personas aprietan al mismo tiempo, solo entra una. Todo queda en `historial`.
 //  Un motivo para cerrar siempre es algo que se puede comprobar. Lo que la ley no deja usar (apariencia, religión, estado civil,
 //  embarazo, orientación, salud, opiniones…; LFPED, artículo 1, fracción III) no está en la lista, y no se agrega.
@@ -16,7 +18,8 @@ import { ADULTOS, FOTOS, HORAS, INGRESOS, PAGA, claveZona } from '../publico/eta
 import { PROVEEDOR, proveedor } from './pago.js';
 import * as residente from './residente.js';
 import * as firma from './firma.js';
-import { PISOS, esDia, partes } from './turnos.js';
+import { LUGARES, cual, enOrden, ofrecidos, uno } from './edificios.js';
+import { esDia } from './turnos.js';
 
 export const MOTIVOS = { ingresos: 'Los ingresos no alcanzan para la renta', datos: 'Los datos no coinciden o no se pudieron comprobar', falta: 'No mandó lo que le pedimos', uso: 'Lo quiere para algo que no es vivir ahí', caben: 'Son más personas de las que caben', rentas: 'Debe rentas o dañó un lugar anterior, comprobado', retiro: 'Ya no le interesa', zona: 'No vamos a abrir en su zona' };
 const AVISAR = ['preaprobada', 'autorizada', 'invitada'], EN_FILA = "('espera','invitada','acepta','vive')", AVISO = '2026-12-29.1';
@@ -33,6 +36,7 @@ async function pasa(env, id, de, a, quien, campos = {}, detalle = '') {
 }
 
 // ── La fila ─────────────────────────────────────────────────────────────────
+const LLAVE = "v.edificio || '-' || v.depto", NOMBRE = "e.nombre || ' ' || v.depto";      // «SL01-6A» y «<nombre del edificio> 6A»
 const PAGO = "EXISTS (SELECT 1 FROM pagos p WHERE p.solicitud = s.id AND p.estado = 'pagado' AND p.proveedor = ?)";
 // Vence lo que nadie contestó y ofrece cada departamento libre a quien sigue. Se puede llamar las veces que sea
 // Quien no escoge esta vez no recibe enseguida otro de los que ya vio: espera al siguiente que se abra, o vuelve a escoger cuando quiera (`mia/escoger`)
@@ -40,7 +44,7 @@ const descansa = (env, id, estado) => env.DB.prepare("INSERT OR IGNORE INTO ofer
 export async function avanza(env) {
   const hoy = iso(), { results: v } = await env.DB.prepare("SELECT o.id, o.solicitud FROM ofertas o WHERE o.estado = 'abierta' AND o.vence IS NOT NULL AND o.vence < ?").bind(hoy).all();
   for (const o of v) { const r = await env.DB.prepare("UPDATE ofertas SET estado = 'vencio' WHERE id = ? AND estado = 'abierta'").bind(o.id).run(); if (r.meta.changes) { await descansa(env, o.solicitud, 'vencio'); await pasa(env, o.solicitud, ['invitada'], 'espera', 'la app', {}, `No escogió en ${HORAS} horas. Conserva su lugar`); } }
-  const { results: libres } = await env.DB.prepare("SELECT id, zona_clave, depto FROM vacantes v WHERE estado = 'abierta' AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.vacante = v.id AND o.estado IN ('abierta','aceptada')) ORDER BY creada").all();
+  const { results: libres } = await env.DB.prepare(`SELECT v.id, v.zona_clave, ${NOMBRE} AS nombre FROM vacantes v JOIN edificios e ON e.clave = v.edificio WHERE v.estado = 'abierta' AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.vacante = v.id AND o.estado IN ('abierta','aceptada')) ORDER BY v.creada, v.rowid`).all();
   for (const x of libres) {
     const id = crypto.randomUUID();
     // Todo junto: o la persona queda invitada con su oferta, o no pasa nada
@@ -48,14 +52,13 @@ export async function avanza(env) {
       env.DB.prepare(`INSERT INTO ofertas (id, vacante, solicitud, creada) SELECT ?1, ?2, s.id, ?3 FROM solicitudes s WHERE s.estado = 'espera' AND s.zona_clave = ?4 AND ${PAGO.replace('?', '?5')}
         AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.vacante = ?2 AND (o.solicitud = s.id OR o.estado IN ('abierta','aceptada'))) AND EXISTS (SELECT 1 FROM vacantes WHERE id = ?2 AND estado = 'abierta') ORDER BY s.lugar, s.id LIMIT 1`).bind(id, x.id, hoy, x.zona_clave, PROVEEDOR),
       env.DB.prepare("UPDATE solicitudes SET estado = 'invitada', desde = ?2, actualizada = ?2, avisada = NULL WHERE estado = 'espera' AND id = (SELECT solicitud FROM ofertas WHERE id = ?1)").bind(id, hoy)]);
-    if (r.meta.changes) await anota(env, (await env.DB.prepare('SELECT solicitud FROM ofertas WHERE id = ?').bind(id).first()).solicitud, 'la app', 'invitada', `Le toca el ${x.depto}`);
+    if (r.meta.changes) await anota(env, (await env.DB.prepare('SELECT solicitud FROM ofertas WHERE id = ?').bind(id).first()).solicitud, 'la app', 'invitada', `Le toca el ${x.nombre}`);
   }
 }
 const numero = async (env, s) => (s.estado !== 'espera' || !s.lugar ? null : (await env.DB.prepare("SELECT COUNT(*) AS n FROM solicitudes WHERE zona_clave = ?1 AND estado IN ('espera','invitada') AND (lugar < ?2 OR (lugar = ?2 AND id <= ?3))").bind(s.zona_clave, s.lugar, s.id).first()).n);
-const oferta = (env, id) => env.DB.prepare("SELECT o.id, o.vence, o.estado, v.depto, v.zona, v.id AS vacante FROM ofertas o JOIN vacantes v ON v.id = o.vacante WHERE o.solicitud = ? AND o.estado IN ('abierta','aceptada')").bind(id).first();
+const oferta = (env, id) => env.DB.prepare(`SELECT o.id, o.vence, o.estado, v.depto, v.zona, v.id AS vacante, v.edificio, ${LLAVE} AS clave, ${NOMBRE} AS nombre FROM ofertas o JOIN vacantes v ON v.id = o.vacante JOIN edificios e ON e.clave = v.edificio WHERE o.solicitud = ? AND o.estado IN ('abierta','aceptada')`).bind(id).first();
 // Los departamentos abiertos de una zona que nadie tiene apartados ni escogidos
-const libres = async (env, zona) => (await env.DB.prepare("SELECT depto FROM vacantes v WHERE estado = 'abierta' AND zona_clave = ? AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.vacante = v.id AND o.estado IN ('abierta','aceptada'))").bind(zona || '').all()).results.map((x) => x.depto);
-const enOrden = (l) => [...l].sort((a, b) => partes(a).piso - partes(b).piso || partes(a).i - partes(b).i);
+const libres = async (env, zona) => (await env.DB.prepare(`SELECT ${LLAVE} AS clave FROM vacantes v WHERE v.estado = 'abierta' AND v.zona_clave = ? AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.vacante = v.id AND o.estado IN ('abierta','aceptada'))`).bind(zona || '').all()).results.map((x) => x.clave);
 const pagado = async (env, id) => !!(await env.DB.prepare("SELECT 1 AS si FROM pagos WHERE solicitud = ? AND estado = 'pagado' AND proveedor = ?").bind(id, PROVEEDOR).first());
 
 // Lo que ve quien solicita: nunca la nota ni el motivo
@@ -63,10 +66,15 @@ export async function publica(env, s) {
   if (!s) return null;
   const acepto = firma.ACEPTADOS.includes(s.estado), escoge = ['autorizada', 'espera', 'invitada'].includes(s.estado);
   const [a, o, n, si, c, l, lib] = await Promise.all([env.DB.prepare('SELECT id, persona, tipo FROM archivos WHERE solicitud = ? ORDER BY subido').bind(s.id).all(), oferta(env, s.id), numero(env, s), pagado(env, s.id), firma.estado(env, cuenta(s)), acepto ? firma.ligas(env, [s.id]) : {}, escoge ? libres(env, s.zona_clave) : []]);
-  return { folio: s.folio, creada: s.creada, nombre: s.nombre, correo: s.correo, telefono: s.telefono, ciudad: s.ciudad, personas: s.personas, mudanza: s.mudanza, mensaje: s.mensaje, estado: s.estado, zona: s.zona, prec: lee(s.prec), expediente: lee(s.expediente), pide: s.pide || '', archivos: a.results, numero: n, pagado: si, contrato: { ...c, liga: l[s.id] || '' }, disponibles: lib.length,
+  // Los edificios que puede elegir al precalificar, o los de los departamentos que está viendo. La dirección, solo la del que ya escogió
+  const hay = new Set([...lib, ...(o ? [o.clave] : [])].map((x) => x.split('-')[0])), suyo = ['acepta', 'vive'].includes(s.estado) && (o || await dondeVive(env, s));
+  const eds = s.estado === 'recibida' ? await ofrecidos(env) : (await Promise.all([...hay].map((k) => uno(env, k)))).map((e) => ({ clave: e.clave, nombre: e.nombre, zona: e.zona, ciudad: e.ciudad, entrega: e.entrega, renta: e.renta })), casa = suyo && await uno(env, suyo.edificio);
+  return { folio: s.folio, creada: s.creada, nombre: s.nombre, correo: s.correo, telefono: s.telefono, ciudad: s.ciudad, personas: s.personas, mudanza: s.mudanza, mensaje: s.mensaje, estado: s.estado, zona: s.zona, prec: lee(s.prec), expediente: lee(s.expediente), pide: s.pide || '', archivos: a.results, numero: n, pagado: si, contrato: { ...c, liga: l[s.id] || '' }, disponibles: lib.length, edificios: eds,
+    casa: casa ? { clave: suyo.clave, depto: suyo.depto, nombre: suyo.nombre, direccion: casa.direccion || `${casa.zona}, ${casa.ciudad}`, entrega: casa.entrega } : null,
     // El que tiene apartado y los demás que están libres: escoge cualquiera
-    oferta: o && { id: o.id, depto: o.depto, zona: o.zona, vence: o.vence, estado: o.estado, libres: o.estado === 'abierta' ? enOrden([o.depto, ...lib]) : [] } };
+    oferta: o && { id: o.id, clave: o.clave, depto: o.depto, nombre: o.nombre, zona: o.zona, vence: o.vence, estado: o.estado, libres: o.estado === 'abierta' ? enOrden([o.clave, ...lib]) : [] } };
 }
+const dondeVive = (env, s) => env.DB.prepare("SELECT d.clave, d.edificio, d.depto, e.nombre || ' ' || d.depto AS nombre FROM residentes r JOIN departamentos d ON d.clave = r.depto JOIN edificios e ON e.clave = d.edificio WHERE r.correo = ?").bind(cuenta(s)).first();
 
 // ── Archivos ────────────────────────────────────────────────────────────────
 // Una foto de celular trae dentro dónde y cuándo se tomó. Se quita todo lo que no es imagen antes de guardarla
@@ -124,7 +132,7 @@ export async function mia(ruta, req, env, url, yo, deQuien) {
 
   if (ruta === 'precalifica') {
     const n = (v, a, b) => (Number.isInteger(Number(v)) && v !== '' && v !== null && Number(v) >= a && Number(v) <= b ? Number(v) : null);
-    const p = { adultos: n(c.adultos, 1, ADULTOS), menores: n(c.menores, 0, 5), mascotas: texto(c.mascotas, 80), ocupacion: texto(c.ocupacion, 160), ingreso: c.ingreso, paga: c.paga, porque: texto(c.porque, 800), acepto: AVISO }, zona = texto(c.zona, 60);
+    const p = { adultos: n(c.adultos, 1, ADULTOS), menores: n(c.menores, 0, 5), mascotas: texto(c.mascotas, 80), ocupacion: texto(c.ocupacion, 160), ingreso: c.ingreso, paga: c.paga, porque: texto(c.porque, 800), acepto: AVISO }, ed = c.edificio ? await uno(env, c.edificio) : null, zona = ed?.ofrece ? ed.zona : c.edificio ? '' : texto(c.zona, 60);
     if (!claveZona(zona)) return mal('Dinos en qué ciudad o zona quieres vivir.'); if (p.adultos === null) return mal('Dinos cuántos adultos van a vivir ahí.'); if (p.menores === null) return mal('Dinos cuántos menores van a vivir ahí, o cero.');
     if (p.ocupacion.length < 3) return mal('Dinos a qué te dedicas.'); if (!INGRESOS.includes(p.ingreso)) return mal('Elige cuánto entra a tu casa al mes.'); if (!PAGA.includes(p.paga)) return mal('Dinos quién pagaría la renta.');
     if (p.porque.length < 15) return mal('Cuéntanos un poco más de por qué quieres vivir aquí.'); if (c.vivir !== true) return mal('El departamento es solo para vivir ahí. Falta que lo confirmes.'); if (c.acepto !== true) return mal('Falta aceptar que revisemos tus ingresos.');
@@ -167,18 +175,18 @@ export async function mia(ruta, req, env, url, yo, deQuien) {
       await descansa(env, s.id, 'paso'); await pasa(env, s.id, ['invitada'], 'espera', 'quien solicita', {}, 'Esta vez no escogió. Conserva su lugar'); await avanza(env); return sale();
     }
     if (await firma.falta(env, cuenta(s))) return mal(FIRMA, 409);
-    // Se queda con el que tiene apartado o lo cambia por otro que esté libre en su zona. Un departamento nunca queda con dos personas (índice `ofertas_viva`)
-    const depto = texto(c.depto, 4).toUpperCase() || o.depto; let r;
-    if (depto === o.depto) r = await env.DB.prepare("UPDATE ofertas SET estado = 'aceptada' WHERE id = ? AND estado = 'abierta' AND (vence IS NULL OR vence >= ?)").bind(o.id, hoy).run();
+    // Se queda con el que tiene apartado o lo cambia por otro que esté libre en su zona, en cualquier edificio. Un departamento nunca queda con dos personas (índice `ofertas_viva`)
+    const quiere = texto(c.depto, 12).toUpperCase() || o.clave; let r, nombre = o.nombre;
+    if (quiere === o.clave) r = await env.DB.prepare("UPDATE ofertas SET estado = 'aceptada' WHERE id = ? AND estado = 'abierta' AND (vence IS NULL OR vence >= ?)").bind(o.id, hoy).run();
     else {
-      const v = await env.DB.prepare("SELECT id FROM vacantes WHERE zona_clave = ? AND depto = ? AND estado = 'abierta'").bind(s.zona_clave, depto).first(); if (!v) return mal('Ese departamento ya no está disponible. Escoge otro.', 409);
+      const v = await env.DB.prepare(`SELECT v.id, ${NOMBRE} AS nombre FROM vacantes v JOIN edificios e ON e.clave = v.edificio WHERE v.zona_clave = ? AND ${LLAVE} = ? AND v.estado = 'abierta'`).bind(s.zona_clave, quiere).first(); if (!v) return mal('Ese departamento ya no está disponible. Escoge otro.', 409); nombre = v.nombre;
       try {
         [, r] = await env.DB.batch([env.DB.prepare("DELETE FROM ofertas WHERE vacante = ? AND solicitud = ? AND estado IN ('paso','vencio','retirada')").bind(v.id, s.id),
           env.DB.prepare("UPDATE ofertas SET vacante = ?2, estado = 'aceptada' WHERE id = ?1 AND estado = 'abierta' AND (vence IS NULL OR vence >= ?3) AND NOT EXISTS (SELECT 1 FROM ofertas x WHERE x.vacante = ?2 AND x.estado IN ('abierta','aceptada'))").bind(o.id, v.id, hoy)]);
       } catch { return mal(GANARON, 409); }
     }
-    if (!r.meta.changes) return mal(depto === o.depto ? CERRO : GANARON, 409);
-    await pasa(env, s.id, ['invitada'], 'acepta', 'quien solicita', {}, `Escogió el ${depto}`); await avanza(env);       // el que tenía apartado pasa a quien sigue
+    if (!r.meta.changes) return mal(quiere === o.clave ? CERRO : GANARON, 409);
+    await pasa(env, s.id, ['invitada'], 'acepta', 'quien solicita', {}, `Escogió el ${nombre}`); await avanza(env);       // el que tenía apartado pasa a quien sigue
     return sale();
   }
   return mal('No existe.', 404);
@@ -198,10 +206,10 @@ export async function confirma(env, id, { referencia, centavos, solicitud }) {
 export async function admin(ruta, post, req, env, url, yo) {
   if (ruta === 'solicitudes' && !post) {
     await avanza(env);
-    const [s, a, p, v, o, f, pub] = (await env.DB.batch(['SELECT id, folio, creada, desde, correo, cuenta, nombre, telefono, ciudad, personas, mudanza, mensaje, estado, nota, origen, anuncio, zona, zona_clave, prec, expediente, pide, motivo, lugar, avisada FROM solicitudes ORDER BY creada DESC LIMIT 2000', 'SELECT id, solicitud, persona, tipo FROM archivos ORDER BY subido', "SELECT id, solicitud, folio, proveedor, centavos, estado, pagado FROM pagos WHERE estado <> 'pendiente' ORDER BY pagado", "SELECT id, zona, zona_clave, depto, creada FROM vacantes WHERE estado = 'abierta' ORDER BY creada", "SELECT o.id, o.vacante, o.solicitud, o.vence, o.estado, v.depto FROM ofertas o JOIN vacantes v ON v.id = o.vacante WHERE v.estado = 'abierta' ORDER BY o.creada", 'SELECT correo, MAX(version) AS version, MAX(cuando) AS cuando FROM firmas GROUP BY correo', 'SELECT id, renta FROM renta_publicadas ORDER BY id DESC LIMIT 1'].map((q) => env.DB.prepare(q)))).map((x) => x.results);
+    const [s, a, p, v, o, f, pub, e] = (await env.DB.batch(['SELECT id, folio, creada, desde, correo, cuenta, nombre, telefono, ciudad, personas, mudanza, mensaje, estado, nota, origen, anuncio, zona, zona_clave, prec, expediente, pide, motivo, lugar, avisada FROM solicitudes ORDER BY creada DESC LIMIT 2000', 'SELECT id, solicitud, persona, tipo FROM archivos ORDER BY subido', "SELECT id, solicitud, folio, proveedor, centavos, estado, pagado FROM pagos WHERE estado <> 'pendiente' ORDER BY pagado", `SELECT v.id, v.zona, v.zona_clave, v.depto, v.creada, v.edificio, ${NOMBRE} AS nombre FROM vacantes v JOIN edificios e ON e.clave = v.edificio WHERE v.estado = 'abierta' ORDER BY v.creada, v.rowid`, `SELECT o.id, o.vacante, o.solicitud, o.vence, o.estado, v.depto, ${NOMBRE} AS nombre FROM ofertas o JOIN vacantes v ON v.id = o.vacante JOIN edificios e ON e.clave = v.edificio WHERE v.estado = 'abierta' ORDER BY o.creada`, 'SELECT correo, MAX(version) AS version, MAX(cuando) AS cuando FROM firmas GROUP BY correo', 'SELECT id, renta FROM renta_publicadas ORDER BY id DESC LIMIT 1', 'SELECT clave, nombre, zona, ciudad FROM edificios ORDER BY clave'].map((q) => env.DB.prepare(q)))).map((x) => x.results);
     // La liga personal de firma de cada persona autorizada: el administrador la copia o la manda por WhatsApp
     const ligas = await firma.ligas(env, s.filter((x) => firma.ACEPTADOS.includes(x.estado)).map((x) => x.id));
-    return json({ yo, solicitudes: s.map((x) => ({ ...x, prec: lee(x.prec), expediente: lee(x.expediente), liga: ligas[x.id] || '' })), archivos: a, pagos: p, vacantes: v, ofertas: o, firmas: f, contrato: pub[0]?.id ?? null, cuota: pub[0] ? firma.cuota(pub[0].renta) : null, motivos: MOTIVOS, avisar: AVISAR, proveedor: PROVEEDOR });
+    return json({ yo, solicitudes: s.map((x) => ({ ...x, prec: lee(x.prec), expediente: lee(x.expediente), liga: ligas[x.id] || '' })), archivos: a, pagos: p, edificios: e, vacantes: v, ofertas: o, firmas: f, contrato: pub[0]?.id ?? null, cuota: pub[0] ? firma.cuota(pub[0].renta) : null, motivos: MOTIVOS, avisar: AVISAR, proveedor: PROVEEDOR });
   }
   if (ruta === 'historial' && !post) return json({ historial: (await env.DB.prepare('SELECT cuando, quien, estado, detalle FROM historial WHERE solicitud = ? ORDER BY id').bind(url.searchParams.get('id') || '').all()).results });
   if (ruta === 'comercial' && !post) {
@@ -218,13 +226,13 @@ export async function admin(ruta, post, req, env, url, yo) {
       if (v.solicitud) await pasa(env, v.solicitud, ['invitada', 'acepta'], 'espera', yo.correo, {}, 'Se retiró la oferta. Conserva su lugar'); return json({ ok: true });
     }
     // Uno, varios separados con comas, o «todos»: al abrir un edificio se abren los 44 de una vez
-    const zona = texto(c.zona, 60), pide = texto(c.depto, 400).toUpperCase(), clave = claveZona(zona), todos = pide === 'TODOS'; if (!clave) return mal('Elige la zona.');
-    const L = todos ? Array.from({ length: PISOS * 4 }, (_, i) => `${Math.floor(i / 4) + 1}${'ABCD'[i % 4]}`) : [...new Set(pide.split(/[\s,;]+/).filter(Boolean))];
-    if (!L.length || L.some((d) => !partes(d))) return mal('Los departamentos van del 1A al 11D. Separa varios con comas, o escribe «todos».');
-    const [viven, ya] = (await env.DB.batch([env.DB.prepare('SELECT r.depto FROM residentes r LEFT JOIN contratos c ON c.depto = r.depto WHERE c.hasta IS NULL'), env.DB.prepare("SELECT depto FROM vacantes WHERE zona_clave = ? AND estado = 'abierta'").bind(clave)])).map((x) => new Set(x.results.map((y) => y.depto)));
+    const ed = await cual(env, c.edificio), pide = texto(c.depto, 400).toUpperCase(), todos = pide === 'TODOS'; if (!ed) return mal('Elige el edificio.');
+    const L = todos ? LUGARES : [...new Set(pide.split(/[\s,;]+/).filter(Boolean))];
+    if (!L.length || L.some((d) => !LUGARES.includes(d))) return mal('Los departamentos van del 1A al 11D. Separa varios con comas, o escribe «todos».');
+    const [viven, ya] = (await env.DB.batch([env.DB.prepare('SELECT d.depto FROM residentes r JOIN departamentos d ON d.clave = r.depto LEFT JOIN contratos c ON c.depto = r.depto WHERE d.edificio = ? AND c.hasta IS NULL').bind(ed.clave), env.DB.prepare("SELECT depto FROM vacantes WHERE edificio = ? AND estado = 'abierta'").bind(ed.clave)])).map((x) => new Set(x.results.map((y) => y.depto)));
     const si = L.filter((d) => !viven.has(d) && !ya.has(d)), no = L.filter((d) => !si.includes(d)).map((d) => (viven.has(d) ? `en el ${d} vive alguien sin fecha de salida` : `el ${d} ya está abierto`));
     if (!si.length) return mal(todos ? 'Ya están abiertos todos los que se pueden abrir.' : `No se abrió ninguno: ${no.join('; ')}.`, 409);
-    const hoy = iso(); await env.DB.batch(si.map((d) => env.DB.prepare('INSERT OR IGNORE INTO vacantes (id, zona, zona_clave, depto, creada) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(), zona, clave, d, hoy)));
+    const hoy = iso(); await env.DB.batch(si.map((d) => env.DB.prepare('INSERT OR IGNORE INTO vacantes (id, zona, zona_clave, edificio, depto, creada) VALUES (?,?,?,?,?,?)').bind(crypto.randomUUID(), ed.zona, ed.zona_clave, ed.clave, d, hoy)));
     await avanza(env); return json({ ok: true, abiertos: si, saltados: todos ? [] : no });
   }
   const s = await env.DB.prepare('SELECT * FROM solicitudes WHERE id = ?').bind(id).first(); if (!s) return mal('Esa solicitud ya no existe.', 404);
@@ -240,10 +248,10 @@ export async function admin(ruta, post, req, env, url, yo) {
   }
   if (ruta === 'entrega') {
     const o = await oferta(env, id); if (s.estado !== 'acepta' || o?.estado !== 'aceptada') return mal(YA, 409);
-    const correo = cuenta(s); if (!esDia(c.inicio)) return mal('Elige el día en que entra.'); if (await firma.falta(env, correo)) return mal('Todavía no firma el contrato de renta. Mándale su liga de firma.', 409); if ((await env.DB.prepare('SELECT 1 AS si FROM residentes WHERE depto = ? AND correo <> ?').bind(o.depto, correo).first())) return mal(`En el ${o.depto} todavía aparece quien vivía ahí. Quítalo primero en Residentes.`, 409);
-    const r = await residente.admin('residente', true, new Request(url, { method: 'POST', body: JSON.stringify({ correo, depto: o.depto, inicio: c.inicio }) }), env); if (!r.ok) return r;
+    const correo = cuenta(s); if (!esDia(c.inicio)) return mal('Elige el día en que entra.'); if (await firma.falta(env, correo)) return mal('Todavía no firma el contrato de renta. Mándale su liga de firma.', 409); if ((await env.DB.prepare('SELECT 1 AS si FROM residentes WHERE depto = ? AND correo <> ?').bind(o.clave, correo).first())) return mal(`En el ${o.nombre} todavía aparece quien vivía ahí. Quítalo primero en Residentes.`, 409);
+    const r = await residente.admin('residente', true, new Request(url, { method: 'POST', body: JSON.stringify({ correo, depto: o.clave, inicio: c.inicio }) }), env); if (!r.ok) return r;
     await env.DB.batch([env.DB.prepare("UPDATE ofertas SET estado = 'entregada' WHERE id = ?").bind(o.id), env.DB.prepare("UPDATE vacantes SET estado = 'entregada' WHERE id = ?").bind(o.vacante)]);
-    return si(await pasa(env, id, ['acepta'], 'vive', yo.correo, {}, `Entra al ${o.depto} el ${c.inicio}`));
+    return si(await pasa(env, id, ['acepta'], 'vive', yo.correo, {}, `Entra al ${o.nombre} el ${c.inicio}`));
   }
   // etapa: preaprobar · pedir · autorizar · cerrar · reabrir
   if (s.estado !== c.estado) return mal(YA, 409);

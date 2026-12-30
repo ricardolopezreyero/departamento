@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { pide } from '/forma.js';
 const P = document.querySelector('#panel'), BR = { 1: [1], 2: [1, 2], 3: [1, 4], 4: [1, 4, 5], 5: [1, 5], 6: [1, 2, 4], 7: [1, 2, 4, 5], 8: [1, 2, 5], 9: [2, 4], 0: [2, 4, 5] };
+const edificio = new URLSearchParams(location.search).get('edificio') || '';
 let carro = +(new URLSearchParams(location.search).get('carro') || 1), codigo = '', mensaje = null, hasta = 0, ocupado = false, viaje = null, desde = 0;
 const br = (d) => `<span class="br" aria-hidden="true">${BR[d].map((p) => `<u style="left:${p > 3 ? 8 : 0}px;top:${((p - 1) % 3) * 5.5}px"></u>`).join('')}</span>`, tecla = (d) => `<button type="button" data-d="${d}">${d}${br(d)}</button>`;
 P.innerHTML = `<div class="pantalla" role="status"></div><div class="teclas">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(tecla).join('')}<button type="button" class="chico" data-x="borra" aria-label="Borrar">Borrar</button>${tecla(0)}<button type="button" class="chico" data-x="lobby">Lobby</button><button type="button" class="chico" data-x="abre">Abrir</button><button type="button" class="chico" data-x="cierra">Cerrar</button><button type="button" class="chico ayuda" data-x="ayuda">Ayuda</button></div>
@@ -19,10 +20,10 @@ function pinta() {
   if (S.dataset.h !== h) { S.dataset.h = h; S.innerHTML = h; S.className = 'pantalla ' + (mensaje?.[2] || ''); }
   P.querySelectorAll('[data-c]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.c === carro));
 }
-async function pregunta() { if (ocupado) return; const c = carro; try { const r = await pide('cabina/estado?carro=' + c); if (c !== carro) return; viaje = r.viaje; desde = performance.now(); if (r.fuera) dice('En mantenimiento', 'Usa el otro elevador', 4); pinta(); } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); } }
+async function pregunta() { if (ocupado) return; const c = carro; try { const r = await pide(`cabina/estado?carro=${c}&edificio=${encodeURIComponent(edificio)}`); if (c !== carro) return; viaje = r.viaje; desde = performance.now(); if (r.fuera) dice('En mantenimiento', 'Usa el otro elevador', 4); pinta(); } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); } }
 async function manda() {
   ocupado = true; const c = codigo;
-  try { const r = await pide('cabina/codigo', { codigo: c, carro }); codigo = ''; dice(r.otro ? `Usa el elevador ${r.otro}` : r.tipo === 'casa' ? 'Ya estás en casa' : 'Adelante', r.otro ? 'Está junto a este. Tu código sigue sirviendo' : r.tipo === 'entrega' ? 'Deja el paquete junto a la puerta. Te esperamos' : 'Ya vas en camino', 7); } catch (e) { codigo = ''; dice(e.estado === 429 ? 'Un momento' : e.estado === 404 ? 'No abre' : 'No se pudo', e.estado === 404 ? 'Revísalo con quien te lo dio' : e.message, 5, 'no'); }
+  try { const r = await pide('cabina/codigo', { codigo: c, carro, edificio }); codigo = ''; dice(r.otro ? `Usa el elevador ${r.otro}` : r.tipo === 'casa' ? 'Ya estás en casa' : 'Adelante', r.otro ? 'Está junto a este. Tu código sigue sirviendo' : r.tipo === 'entrega' ? 'Deja el paquete junto a la puerta. Te esperamos' : 'Ya vas en camino', 7); } catch (e) { codigo = ''; dice(e.estado === 429 ? 'Un momento' : e.estado === 404 ? 'No abre' : 'No se pudo', e.estado === 404 ? 'Revísalo con quien te lo dio' : e.message, 5, 'no'); }
   ocupado = false; pregunta();
 }
 function toca(d) { if (ocupado) return; mensaje = null; if (codigo.length < 4) codigo += d; pinta(); if (codigo.length === 4) manda(); }

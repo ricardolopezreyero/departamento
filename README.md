@@ -153,13 +153,26 @@ El brochure para quien quiere vivir ahí es otro y está en `publico/brochure/`.
 - **Papel:** «Guardar en PDF» lo imprime en carta, con fondo blanco.
 - **Caben 60 invitados** entre accionistas y dueños de terreno: es una oferta privada, no al público.
 
+## Varios edificios
+
+El sistema maneja los edificios que haga falta. Todos son el mismo molde: 11 pisos, cuatro departamentos por piso y dos elevadores. Agregar uno no pide programar.
+
+- **Se agregan y se editan en `/admin#edificios`** (`servidor/edificios.js`, `publico/admin-edificios.js`). Al agregarlo se crean sus 44 departamentos y sus dos elevadores, y nace cerrado: nadie lo ve hasta marcar «Se ofrece a quien solicita».
+- **La clave de un departamento es `<edificio>-<departamento>`**, por ejemplo `SL01-6A`. El número es el piso y la letra es su lugar: A y B ven al amanecer, C y D al atardecer. Esa clave se guarda en residentes, contratos, códigos, visitas, gimnasio, rooftop y viajes. `DEMO` es el departamento de muestra.
+- **Nada se cruza entre edificios**: códigos, elevadores, gimnasio y rooftop son de cada uno. El teclado de la cabina dice de cuál es: `/cabina?edificio=SL01&carro=1`.
+- **La fila es por zona.** Quien paga escoge entre los departamentos libres de todos los edificios de su zona.
+- **La renta** sale de la corrida, o de la que se escriba en el edificio. La cuota de ingreso sale del contrato publicado, que es uno para todos.
+- **El nombre y la dirección de cada edificio viven en D1**, no en este repositorio. La dirección solo la ve el administrador y quien ya escogió departamento.
+- **La corrida del inversionista y el fideicomiso son de un solo edificio.** Un segundo edificio necesita los suyos.
+- **La lista de salida** (`/admin#salida`, `servidor/salida.js`) dice qué falta para recibir solicitudes, para firmar y cobrar, y para entregar llaves. Lo que la app puede comprobar lo comprueba en el momento; lo demás se marca a mano y queda quién lo marcó.
+
 ## Selección y lista de espera
 
 Todo pasa en la aplicación: pre registro, precalificación, preaprobación, expediente (fotos, currículum y redes de cada adulto), autorización, firma del contrato de renta en su liga personal, pago de la cuota de ingreso, elección de departamento y entrega.
 
 - **Los pasos** están en `publico/etapas.js` y los cambios de estado en `servidor/seleccion.js`. Solo `pasa()` cambia un estado, y solo si nadie lo cambió antes; todo queda en `historial`.
 - **La cuota de ingreso** son los meses de renta que dice el contrato (`CUOTA` en `publico/fideicomiso/renta.js`) más IVA. El monto lo calcula el servidor con la renta de la versión publicada (`cuota()` en `servidor/firma.js`). Solo se cobra con el contrato firmado y si hay un departamento libre en su zona: quien paga siempre escoge.
-- **Los departamentos** se abren en `/admin#lista`: uno, varios separados con comas, o «todos». Al pagar, la app aparta uno para esa persona, en el orden en que pagaron, y le deja escoger ese o cualquier otro que esté libre. Un departamento nunca queda con dos personas (índice `ofertas_viva`). Tiene 72 horas desde que se marca «Ya le avisé»; si no escoge, conserva su lugar.
+- **Los departamentos** se abren en `/admin#lista`: se elige el edificio y se escribe uno, varios separados con comas, o «todos». Al pagar, la app aparta uno para esa persona, en el orden en que pagaron, y le deja escoger ese o cualquier otro que esté libre. Un departamento nunca queda con dos personas (índice `ofertas_viva`). Tiene 72 horas desde que se marca «Ya le avisé»; si no escoge, conserva su lugar.
 - **Cada departamento se ve como es** (`publico/ingreso-deptos/`): su plano amueblado, su altura, hacia dónde ve y su segunda recámara. Los cuatro planos salen del modelo con `npm run deptos`. En 3D cada uno tiene su liga: `/3d#6A` lo señala en la torre, y `/3d#6A-sala` (o `plano`, `cocina`, `recamara`, `noche`) entra a ese piso y de ese lado.
 - **Cerrar una solicitud** pide un motivo de una lista cerrada (`MOTIVOS`): solo razones que se pueden comprobar.
 - **Los archivos** van a R2 (`EXPEDIENTES`), solo los ven su dueño y el administrador, y a las fotos se les quita la ubicación. Se borran 30 días después de cerrar o 12 meses después de autorizar.

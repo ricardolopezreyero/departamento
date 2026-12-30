@@ -50,9 +50,10 @@ async function manda(f, ruta, d) {
 }
 const SIGUE = {
   recibida(el, s) {
-    const p = s.prec || {};
+    const p = s.prec || {}, eds = s.edificios || [], dice = `${s.zona || s.ciudad}`, aqui = eds.length && (/monterrey|san pedro|garza|valle oriente|nuevo le[oó]n/i.test(dice) && eds.some((e) => /nuevo le[oó]n/i.test(e.ciudad)) || eds.some((e) => dice === e.zona || e.ciudad.includes(dice)));
     el.innerHTML = `<h2>Precalifica</h2><form class="forma caja" novalidate>
-      <label class="todo"><span>¿En qué ciudad o zona quieres vivir?</span><input name="zona" maxlength="60" value="${esc(s.zona || s.ciudad)}"></label>
+      <label class="todo"><span>¿Dónde quieres vivir?</span><select name="edificio">${eds.length ? '' : '<option value="" selected>Otra ciudad o zona</option>'}${eds.map((e) => `<option value="${e.clave}">${esc(e.nombre)}, en ${esc(e.zona)}, ${esc(e.ciudad)}</option>`).join('')}${eds.length ? `<option value=""${aqui ? '' : ' selected'}>Otra ciudad o zona</option>` : ''}</select></label>
+      <label class="todo" id="otra"${aqui ? ' hidden' : ''}><span>¿En qué ciudad o zona? <i>(te avisamos cuando abramos ahí)</i></span><input name="zona" maxlength="60" value="${aqui ? '' : esc(s.zona || s.ciudad)}"></label>
       <label><span>Adultos que van a vivir ahí</span><select name="adultos">${Array.from({ length: ADULTOS }, (_, i) => `<option${p.adultos === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></label><label><span>Menores de edad</span><select name="menores">${[0, 1, 2, 3, 4, 5].map((i) => `<option${p.menores === i ? ' selected' : ''}>${i}</option>`).join('')}</select></label>
       <label class="todo"><span>Mascotas <i>(opcional: cuáles y cuántas)</i></span><input name="mascotas" maxlength="80" value="${esc(p.mascotas)}"></label>
       <label class="todo"><span>¿A qué te dedicas y dónde trabajas?</span><input name="ocupacion" maxlength="160" value="${esc(p.ocupacion)}"></label>
@@ -61,7 +62,7 @@ const SIGUE = {
       <label class="todo"><span>¿Por qué quieres vivir aquí?</span><textarea name="porque" maxlength="800">${esc(p.porque)}</textarea></label>
       ${marca('vivir', 'Lo quiero para vivir ahí, no para rentarlo ni para poner un negocio.')}${marca('acepto', 'Acepto que usen lo que digo de mis ingresos para revisar mi solicitud, como dice el <a href="/privacidad" target="_blank">aviso de privacidad</a>.')}
       <p class="falla todo" role="alert" hidden></p><button class="boton todo">Enviar para revisión</button></form>`;
-    const f = el.querySelector('form'); f.onsubmit = (e) => { e.preventDefault(); manda(f, 'precalifica', { ...Object.fromEntries(new FormData(f)), adultos: +f.adultos.value, menores: +f.menores.value, vivir: f.vivir.checked, acepto: f.acepto.checked }); };
+    const f = el.querySelector('form'); f.edificio.onchange = () => { el.querySelector('#otra').hidden = !!f.edificio.value; }; f.onsubmit = (e) => { e.preventDefault(); manda(f, 'precalifica', { ...Object.fromEntries(new FormData(f)), adultos: +f.adultos.value, menores: +f.menores.value, vivir: f.vivir.checked, acepto: f.acepto.checked }); };
   },
   preaprobada(el, s) {
     const n = s.prec?.adultos || 1, E = s.expediente || [];
@@ -95,9 +96,9 @@ const SIGUE = {
   },
   invitada(el, s) {
     const o = s.oferta; if (!o?.libres?.length) return;
-    escoge(el, { libres: o.libres, suyo: o.depto, alEscoger: (f, depto) => manda(f, 'oferta', { id: o.id, acepta: true, depto }).then((r) => { if (!r) recarga(); }), alPasar: (f) => { if (confirm('Conservas tu lugar y te avisamos cuando haya otro departamento. ¿Lo dejas para después?')) manda(f, 'oferta', { id: o.id, acepta: false }); } });
+    escoge(el, { libres: o.libres, suyo: o.clave, edificios: s.edificios, alEscoger: (f, depto) => manda(f, 'oferta', { id: o.id, acepta: true, depto }).then((r) => { if (!r) recarga(); }), alPasar: (f) => { if (confirm('Conservas tu lugar y te avisamos cuando haya otro departamento. ¿Lo dejas para después?')) manda(f, 'oferta', { id: o.id, acepta: false }); } });
   },
-  acepta(el, s) { if (s.oferta) el.innerHTML = `<div class="caja suyo">${ficha(s.oferta.depto)}</div>`; },
+  acepta(el, s) { if (s.casa) el.innerHTML = `<div class="caja suyo">${ficha(s.casa.depto, { ...s.edificios[0], ...s.casa, nombre: s.edificios[0]?.nombre })}</div>`; },
   vive: (el) => { el.innerHTML = '<div class="caja"><a class="boton" href="/app">Abrir la app de mi departamento</a></div>'; },
 };
 // Si alguien más escogió ese departamento un segundo antes, la torre se vuelve a pintar con los que quedan, y se dice por qué
@@ -109,7 +110,7 @@ async function recarga() {
 function paga(el, s) {
   const c = s.contrato.cuota, n = s.disponibles;
   if (!n) return void (el.innerHTML = `<div class="caja"><h2 style="margin:0 0 10px">Todavía no pagas nada</h2><p>Hoy no hay departamentos libres en ${esc(s.zona)}. En cuanto haya uno te avisamos por WhatsApp, pagas tu cuota de ingreso y lo escoges.</p></div>`);
-  el.innerHTML = `<form class="caja cobro" novalidate><h2>Paga tu cuota de ingreso</h2><dl class="datos una cuenta-c">${[[`${c.meses === 2 ? 'Dos' : c.meses} meses de renta`, c.importe], ['IVA', c.iva], ['Total', c.total]].map(([a, b]) => `<div><dt>${a}</dt><dd>${pesos(b)}</dd></div>`).join('')}</dl><ul class="palomas"><li>Se paga una sola vez, para entrar. No es tu primer mes y no se devuelve.</li><li>${n === 1 ? 'Hoy hay 1 departamento libre' : `Hoy hay ${n} departamentos libres`} en ${esc(s.zona)}. Al pagar, escoges el tuyo.</li></ul><p class="demo"><b>Demostración.</b> Todavía no cobramos: no te pedimos tarjeta y no se mueve dinero.</p><p class="falla" role="alert" hidden></p><button class="boton">Simular el pago de ${pesos(c.total)}</button></form>`;
+  el.innerHTML = `<form class="caja cobro" novalidate><h2>Paga tu cuota de ingreso</h2><dl class="datos una cuenta-c">${[[`${c.meses === 2 ? 'Dos' : c.meses} meses de renta`, c.importe], ['IVA', c.iva], ['Total', c.total]].map(([a, b]) => `<div><dt>${a}</dt><dd>${pesos(b)}</dd></div>`).join('')}</dl><ul class="palomas"><li>Se paga una sola vez, para entrar. No es tu primer mes y no se devuelve.</li><li>${n === 1 ? 'Hoy hay 1 departamento libre' : `Hoy hay ${n} departamentos libres`} en ${esc(s.zona)}. Al pagar, escoges el tuyo.</li>${s.edificios.map((e) => `<li>${esc(e.nombre)}: ${e.entrega ? `se entrega en ${esc(e.entrega)}` : 'todavía no hay fecha de entrega'}.</li>`).join('')}</ul><p class="demo"><b>Demostración.</b> Todavía no cobramos: no te pedimos tarjeta y no se mueve dinero.</p><p class="falla" role="alert" hidden></p><button class="boton">Simular el pago de ${pesos(c.total)}</button></form>`;
   const f = el.querySelector('form'); f.onsubmit = async (e) => { e.preventDefault(); const r = await manda(f, 'pago', {}); if (r?.demo) await manda(f, 'pago/demo', { id: r.id }); else if (r?.liga) location.assign(r.liga); };
 }
 // Las fotos se achican en el celular: suben rápido y no llevan más detalle del necesario
@@ -133,12 +134,12 @@ const VER = {
     const n = PASO[s.estado] ?? -1, [t, d0] = DICE[s.estado], p = s.prec, c = s.contrato;
     const o = s.oferta, d = s.estado === 'autorizada' ? (!c.hay ? 'Estamos terminando tu contrato. Te avisamos por WhatsApp en cuanto lo puedas firmar.' : porFirmar(s) ? 'Firma tu contrato. Después pagas tu cuota de ingreso y escoges tu departamento.' : 'Ya firmaste. Sigue tu cuota de ingreso y después escoges tu departamento.')
       : s.estado === 'invitada' && o ? `Ya pagaste. Toca un departamento para ver exactamente cómo es. ${o.vence ? `Tienes hasta el ${new Date(o.vence).toLocaleString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}.` : `Desde que te avisemos por WhatsApp tienes ${HORAS} horas.`}`
-      : s.estado === 'acepta' && o ? `Escogiste el ${o.depto} y tu contrato ya está firmado. ${d0}` : d0;
+      : s.estado === 'acepta' && o ? `Escogiste el ${esc(o.nombre)} y tu contrato ya está firmado. ${d0}` : d0;
     V.innerHTML = `<h1>Hola, ${nombre}</h1><p class="bajo">Solicitud ${esc(s.folio)}, enviada el ${new Date(s.creada).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
       <div class="caja"><p class="estado-t">${t}</p>${d ? `<p>${d}</p>` : ''}${n < 0 ? '' : `<ol class="pasos siete">${CAMINO.map((x, i) => `<li class="${i < n || s.estado === 'vive' ? 'ya' : i === n ? 'aqui' : ''}"${i === n ? ' aria-current="step"' : ''}>${x}</li>`).join('')}</ol>`}${c?.vigente ? `<p style="margin-top:18px">Firmaste tu contrato el ${fechaLarga(c.firmada.cuando)}. <a href="#contrato">Leerlo</a></p>` : ''}</div>
       ${s.pide ? `<div class="caja pide"><h2>Nos falta esto</h2><p>${esc(s.pide)}</p></div>` : ''}<section id="sigue"></section>
       <h2>Mientras esperas</h2><div class="atajos"><a href="#brochure"><img src="/fotos/edificio-800.webp" alt="">Brochure</a><a href="#fotos"><img src="/fotos/sala-800.webp" alt="">Fotos</a><a href="#amenidades"><img src="/fotos/alberca-800.webp" alt="">Amenidades</a></div>
-      <h2>Lo que nos mandaste</h2><dl class="datos">${[['Nombre', s.nombre], ['Correo', s.correo], ['WhatsApp', s.telefono], ['Zona', s.zona || s.ciudad], ['Departamento', ['acepta', 'vive'].includes(s.estado) ? o?.depto : ''], ['Para cuándo', s.mudanza], ['Van a vivir ahí', p ? `${p.adultos} ${p.adultos === 1 ? 'adulto' : 'adultos'}${p.menores ? ` y ${p.menores} ${p.menores === 1 ? 'menor' : 'menores'}` : ''}` : s.personas], ['Mascotas', p?.mascotas], ['A qué te dedicas', p?.ocupacion], ['Ingreso de tu casa al mes', p?.ingreso], ['Quién paga la renta', p?.paga], ['Por qué quieres vivir aquí', p?.porque], ['Qué te gustaría saber', s.mensaje]].filter((x) => x[1]).map((x) => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
+      <h2>Lo que nos mandaste</h2><dl class="datos">${[['Nombre', s.nombre], ['Correo', s.correo], ['WhatsApp', s.telefono], ['Zona', s.zona || s.ciudad], ['Departamento', s.casa?.nombre], ['Para cuándo', s.mudanza], ['Van a vivir ahí', p ? `${p.adultos} ${p.adultos === 1 ? 'adulto' : 'adultos'}${p.menores ? ` y ${p.menores} ${p.menores === 1 ? 'menor' : 'menores'}` : ''}` : s.personas], ['Mascotas', p?.mascotas], ['A qué te dedicas', p?.ocupacion], ['Ingreso de tu casa al mes', p?.ingreso], ['Quién paga la renta', p?.paga], ['Por qué quieres vivir aquí', p?.porque], ['Qué te gustaría saber', s.mensaje]].filter((x) => x[1]).map((x) => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
       <button class="liga" type="button" id="borra">Borrar mi solicitud y mis datos</button>`;
     SIGUE[s.estado]?.(V.querySelector('#sigue'), s); if (porFirmar(s) && s.estado !== 'autorizada') V.querySelector('#sigue').insertAdjacentHTML('afterbegin', firmaYa(s));
     V.querySelector('#borra').onclick = async () => { if (!confirm(`Se borran tu solicitud, tus fotos y tus datos${datos.solicitud.numero ? ', y pierdes tu lugar en la lista' : ''}.${datos.solicitud.contrato?.firmada ? ' Tu contrato firmado se conserva, como dice el aviso de privacidad.' : ''} No se puede deshacer. ¿Los borramos?`)) return; try { await pide('mia/borrar', {}); datos = await pide('mia'); VER.solicitud(); scrollTo(0, 0); } catch (e) { alert(e.message); } };

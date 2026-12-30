@@ -55,7 +55,7 @@ const prueba = () => (D.real ? '' : '<p class="nota prueba">Modo de prueba: toda
 // ── Compartir un código ──────────────────────────────────────────────────────
 const vence = (c) => (c.tipo === 'casa' ? 'Sirve siempre.' : c.tipo === 'entrega' ? `Sirve una vez, hasta las ${cuando(c.hasta).split(', ')[1]}` : c.tipo === 'rooftop' ? `Sirve ${el(local(c.desde)[0])}, desde las ${hora(D.turno.abre)}` : `Sirve ${el(local(c.desde)[0])}, todo el día.`);
 async function comparte(c) {
-  const text = `Tu código para el elevador es ${c.codigo}. ${vence(c)} ${c.tipo === 'rooftop' ? 'Entra a cualquier elevador' : `Entra al elevador ${D.carro || 1}`} y márcalo en el teclado: te lleva directo.${c.tipo === 'entrega' ? ' Deja el paquete junto a la puerta. El elevador te espera y te regresa al lobby.' : ''}`;
+  const text = `Tu código para el elevador${D.edificio ? ` de ${D.edificio}` : ''} es ${c.codigo}. ${vence(c)} ${c.tipo === 'rooftop' ? 'Entra a cualquier elevador' : `Entra al elevador ${D.carro || 1}`} y márcalo en el teclado: te lleva directo.${c.tipo === 'entrega' ? ' Deja el paquete junto a la puerta. El elevador te espera y te regresa al lobby.' : ''}`;
   try { if (navigator.share) return await navigator.share({ text }); await navigator.clipboard.writeText(text); avisa('Copiado. Pégalo en un mensaje.'); } catch (e) { if (e.name !== 'AbortError') avisa(`El código es ${c.codigo}`); }
 }
 const campo = (n, t, o = '') => `<label><span>${t}</span><input class="campo" name="${n}" maxlength="40" autocomplete="off" required ${o}></label>`;
@@ -84,7 +84,7 @@ const VER = {
   // Lo primero que se necesita con prisa: el elevador
   async inicio(mio) {
     D = await api('mia'); if (mio !== sesion) return; const c = D.lugares, p = D.proximo;
-    V.innerHTML = `<h1>${D.yo.nombre ? 'Hola, ' + esc(D.yo.nombre.split(' ')[0]) : 'Hola'}</h1><p class="bajo">Departamento ${D.depto}${D.demo ? ', de muestra' : ''}</p><div id="viaje"></div>
+    V.innerHTML = `<h1>${D.yo.nombre ? 'Hola, ' + esc(D.yo.nombre.split(' ')[0]) : 'Hola'}</h1><p class="bajo">${D.edificio ? `${esc(D.edificio)}, departamento` : 'Departamento'} ${D.depto}${D.demo ? ', de muestra' : ''}</p><div id="viaje"></div>
       <div class="pide"><div class="fila"><button class="boton" data-de="${c.casa}" data-a="L">Bajar al lobby</button><button class="boton" data-de="${c.casa}" data-a="${c.auto}">Bajar a mi auto</button><button class="boton quieto" data-de="L" data-a="${c.casa}">Subir a casa</button></div>${prueba()}</div>
       <h2>Tu departamento</h2><div class="lista"><a href="#visitas"><span><b>Dar un código</b>${D.ultima ? `Última visita: ${esc(D.ultima.nombre)}, ${cuando(D.ultima.cuando)}` : 'Para visitas y entregas'}</span></a><a href="#gimnasio"><span><b>Gimnasio</b>Mira a qué hora hay lugar</span></a><a href="#rooftop"><span><b>Rooftop</b>${p ? `Te toca ${el(p.dia)}` : 'Tus turnos'}</span></a><a href="#contrato"><span><b>Mi contrato</b>Tu siguiente cobro y hasta cuándo te quedas</span></a></div>`;
     V.querySelectorAll('[data-de]').forEach((b) => { b.onclick = () => haz(b, () => pide1(b.dataset.de, b.dataset.a)); }); if (D.viaje && !viaje) sigue(D.viaje); else pintaViaje();

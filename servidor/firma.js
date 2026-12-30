@@ -50,6 +50,9 @@ async function arma(env) {
   if (!falta.length && t.includes('[FALTA: ')) falta.push('Llenar los datos marcados en amarillo');
   return { B, texto: t, renta: Math.round(corrida.renta), falta };
 }
+// Qué le falta al contrato para poder publicarse, con palabras. Lo usa la lista de salida
+export const pendientes = async (env) => (await arma(env))?.falta ?? ['Guardar la corrida del inversionista: de ahí sale la renta'];
+export const publicado = async (env) => { const p = await ultima(env); return p ? meta(p) : null; };
 const ultima = (env) => env.DB.prepare('SELECT * FROM renta_publicadas ORDER BY id DESC LIMIT 1').first();
 const meta = (p) => ({ id: p.id, nombre: p.nombre, hecha: p.hecha, huella: p.huella });
 
@@ -72,7 +75,7 @@ const CARATULA = [
   (c) => `${c.nombre}. Tu identificación y, si pides factura, tu RFC se agregan al contratar tu primera Estancia`,
   (c) => [c.correo, c.telefono].filter(Boolean).join(' · '),
   (c) => c.personas || 'Las registras en la aplicación',
-  (c) => (c.depto ? `${c.zona}, departamento ${c.depto}` : c.zona ? `${c.zona}. El departamento lo escoges en la aplicación al pagar tu cuota de ingreso` : LUEGO),
+  (c) => (c.depto ? `${c.edificio}, departamento ${c.depto}. ${c.direccion}` : c.zona ? `${c.zona}. El departamento lo escoges en la aplicación al pagar tu cuota de ingreso` : LUEGO),
   () => LUEGO,
   (c) => `Hoy, ${pesos(c.renta)} más IVA. Vale la vigente el día que contratas`,
   (c) => `${pesos(c.renta * CUOTA)} más IVA`,
@@ -82,7 +85,7 @@ const CARATULA = [
 ];
 const conCaratula = (B, c, f, p) => B.map((b) => (b.t === 'tabla' && b.sec === 'caratula' ? { ...b, cab: [b.cab[0], 'En tu contrato'], filas: b.filas.map((x, i) => [x[0], CARATULA[i]?.(c, f, p) ?? x[1]]) } : b));
 // El departamento que ya escogió o que ya le entregamos
-const suDepto = async (env, s) => (s ? (await env.DB.prepare("SELECT v.depto FROM ofertas o JOIN vacantes v ON v.id = o.vacante WHERE o.solicitud = ? AND o.estado IN ('aceptada','entregada') ORDER BY o.creada DESC LIMIT 1").bind(s.id).first())?.depto || '' : '');
+const suDepto = async (env, s) => (s && await env.DB.prepare("SELECT v.depto, e.nombre AS edificio, COALESCE(e.direccion, e.zona || ', ' || e.ciudad) AS direccion FROM ofertas o JOIN vacantes v ON v.id = o.vacante JOIN edificios e ON e.clave = v.edificio WHERE o.solicitud = ? AND o.estado IN ('aceptada','entregada') ORDER BY o.creada DESC LIMIT 1").bind(s.id).first()) || {};
 
 // ── Qué cambió entre dos versiones ──────────────────────────────────────────
 const dice = (b) => (b.t === 'tabla' ? [b.cab, ...b.filas, ...(b.pie ? [b.pie] : [])].map((f) => f.join(' | ')).join('\n') : b.titulo || !b.x ? '' : (b.t === 'inciso' ? b.n + ' ' : '') + b.x);
@@ -106,11 +109,11 @@ async function vista(env, pub, correo, s, v = 0) {
   const f = v ? mias.find((x) => x.version === v) : mias[0]?.version === pub.id || !puede ? mias[0] : null; if (!f && (v || !puede)) return mal('No existe.', 404);
   if (f) {
     const p = f.version === pub.id ? pub : await env.DB.prepare('SELECT * FROM renta_publicadas WHERE id = ?').bind(f.version).first();
-    return json({ version: meta(p), firma: propia(f), nueva: puede && f.version !== pub.id, estado: s?.estado || '', cuota: cuota(p.renta), bloques: conCaratula(lee(p.bloques), { ...lee(f.caratula), depto: await suDepto(env, s) }, f, p) });
+    return json({ version: meta(p), firma: propia(f), nueva: puede && f.version !== pub.id, estado: s?.estado || '', cuota: cuota(p.renta), bloques: conCaratula(lee(p.bloques), { ...lee(f.caratula), ...await suDepto(env, s) }, f, p) });
   }
   // Por firmar. Si ya había firmado una versión anterior, se le dice qué cambió
   const B = lee(pub.bloques), a = mias[0], antes = a && await env.DB.prepare('SELECT bloques FROM renta_publicadas WHERE id = ?').bind(a.version).first();
-  return json({ version: meta(pub), firma: null, nombre: s.nombre, cuota: cuota(pub.renta), anterior: a ? { version: a.version, cuando: a.cuando } : null, cambios: antes ? difiere(lee(antes.bloques), B) : null, bloques: conCaratula(B, { ...datosDe(s, pub), depto: await suDepto(env, s) }, null, pub) });
+  return json({ version: meta(pub), firma: null, nombre: s.nombre, cuota: cuota(pub.renta), anterior: a ? { version: a.version, cuando: a.cuando } : null, cambios: antes ? difiere(lee(antes.bloques), B) : null, bloques: conCaratula(B, { ...datosDe(s, pub), ...await suDepto(env, s) }, null, pub) });
 }
 // «Mi contrato», con su cuenta: el último que firmó. Para firmar se va a su liga
 export async function contrato(env, yo, s) {

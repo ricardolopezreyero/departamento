@@ -8,22 +8,22 @@ import { local, partes } from './turnos.js';
 export const REAL = false;
 const S = 1000;
 
-async function donde(env, carro, ahora) {
-  const u = await env.DB.prepare('SELECT a, fin FROM viajes WHERE carro = ? ORDER BY fin DESC LIMIT 1').bind(carro).first(), casa = dondeEspera(local(ahora).hora);
+async function donde(env, edificio, carro, ahora) {
+  const u = await env.DB.prepare('SELECT a, fin FROM viajes WHERE edificio = ? AND carro = ? ORDER BY fin DESC LIMIT 1').bind(edificio, carro).first(), casa = dondeEspera(local(ahora).hora);
   if (!u || ahora > u.fin + V.descanso * S) return { en: casa, libre: ahora };
   return { en: u.a, libre: Math.max(ahora, u.fin) };
 }
 // El elevador que abre en su lobby privado, o el otro si el suyo está en mantenimiento. 0: los dos están fuera
-export async function leLleva(env, depto) { const { results } = await env.DB.prepare('SELECT id FROM elevadores WHERE fuera = 0').all(), sirve = results.map((x) => x.id), suyo = carroDe(partes(depto).letra); return sirve.includes(suyo) ? suyo : sirve[0] || 0; }
-// de, a: niveles. `adentro`: ya está en la cabina de ese elevador, no hay que esperarlo. `regresa`: deja a la persona, espera el paquete y baja solo al lobby
-export async function pedir(env, { depto, geo, de, a, origen, regresa = false, adentro = 0 }) {
-  const ahora = Date.now(), { results } = await env.DB.prepare('SELECT id, fuera FROM elevadores').all(), sirve = results.filter((x) => !x.fuera).map((x) => x.id);
+export async function leLleva(env, edificio, depto) { const { results } = await env.DB.prepare('SELECT carro FROM elevadores WHERE edificio = ? AND fuera = 0 ORDER BY carro').bind(edificio).all(), sirve = results.map((x) => x.carro), suyo = carroDe(partes(depto).letra); return sirve.includes(suyo) ? suyo : sirve[0] || 0; }
+// depto: la llave («SL01-6A»); geo: su lugar en el edificio («6A»). de, a: niveles. `adentro`: ya está en la cabina de ese elevador, no hay que esperarlo. `regresa`: deja a la persona, espera el paquete y baja solo al lobby
+export async function pedir(env, { depto, edificio, geo, de, a, origen, regresa = false, adentro = 0 }) {
+  const ahora = Date.now(), { results } = await env.DB.prepare('SELECT carro, fuera FROM elevadores WHERE edificio = ? ORDER BY carro').bind(edificio).all(), sirve = results.filter((x) => !x.fuera).map((x) => x.carro);
   if (!sirve.length) return null;
   const suyo = carroDe(partes(geo).letra), casa = [de, a].some((x) => x.startsWith('P') && x !== 'PQ'), otro = casa && !sirve.includes(suyo);
   const lista = adentro ? [adentro] : casa && !otro ? [suyo] : sirve;                                            // a tu lobby privado solo abre el tuyo; entre áreas comunes va el que llegue antes
-  const op = await Promise.all(lista.map(async (c) => { if (adentro) return { carro: c, viene: de, llega: ahora }; const p = await donde(env, c, ahora); return { carro: c, viene: p.en, llega: Math.round(p.libre + (trayecto(p.en, de) + V.abre) * S) }; }));
+  const op = await Promise.all(lista.map(async (c) => { if (adentro) return { carro: c, viene: de, llega: ahora }; const p = await donde(env, edificio, c, ahora); return { carro: c, viene: p.en, llega: Math.round(p.libre + (trayecto(p.en, de) + V.abre) * S) }; }));
   const m = op.sort((x, y) => x.llega - y.llega)[0], sale = m.llega + (V.espera + V.cierra) * S, fin = Math.round(sale + (trayecto(de, a) + V.abre + (regresa ? V.entrega : V.espera) + V.cierra) * S);
-  const v = { id: crypto.randomUUID(), depto, carro: m.carro, viene: m.viene, de, a, origen, pedido: ahora, llega: m.llega, sale, fin }, mete = (x) => env.DB.prepare('INSERT INTO viajes (id, depto, carro, viene, de, a, origen, pedido, llega, sale, fin) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(x.id, x.depto, x.carro, x.viene, x.de, x.a, x.origen, x.pedido, x.llega, x.sale, x.fin);
+  const v = { id: crypto.randomUUID(), depto, carro: m.carro, viene: m.viene, de, a, origen, pedido: ahora, llega: m.llega, sale, fin }, mete = (x) => env.DB.prepare('INSERT INTO viajes (id, depto, edificio, carro, viene, de, a, origen, pedido, llega, sale, fin) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').bind(x.id, x.depto, edificio, x.carro, x.viene, x.de, x.a, x.origen, x.pedido, x.llega, x.sale, x.fin);
   await env.DB.batch([mete(v), ...(regresa ? [mete({ ...v, id: crypto.randomUUID(), viene: a, de: a, a: 'L', origen: 'regreso', llega: fin, sale: fin, fin: Math.round(fin + (trayecto(a, 'L') + V.abre + V.cierra) * S) })] : [])]);
   return { ...ver(v), otro };
 }

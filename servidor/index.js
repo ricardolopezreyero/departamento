@@ -18,6 +18,8 @@ import * as invitaciones from './invitaciones.js';
 import * as seleccion from './seleccion.js';
 import * as firma from './firma.js';
 import * as planos from './planos.js';
+import * as edificios from './edificios.js';
+import * as salida from './salida.js';
 import { esDia } from './turnos.js';
 import { PASOS, CALIFICA } from '../publico/admin-avance.js';
 
@@ -50,7 +52,7 @@ async function solicitar(req, env, yo) {
   if (d.telefono.replace(/\D/g, '').length < 10) return mal('Tu WhatsApp necesita 10 dígitos.');
   if (d.ciudad.length < 3) return mal('Elige tu ciudad o escríbela.');
   if (c.acepto !== true) return mal('Falta aceptar el aviso de privacidad.');
-  const id = crypto.randomUUID(), clave = crypto.randomUUID() + crypto.randomUUID(), hoy = new Date().toISOString(), folio = 'SL01-' + id.slice(0, 5).toUpperCase();
+  const id = crypto.randomUUID(), clave = crypto.randomUUID() + crypto.randomUUID(), hoy = new Date().toISOString(), folio = 'DI-' + id.slice(0, 5).toUpperCase();
   // Si el correo ya tenía solicitud, se queda la primera. La respuesta es la misma: nadie puede averiguar quién está registrado
   await env.DB.prepare(`INSERT INTO solicitudes (id, folio, creada, actualizada, correo, cuenta, clave, nombre, telefono, ciudad, personas, mudanza, mensaje, origen, medio, campana, anuncio, aviso)
     VALUES (?1,?2,?3,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17) ON CONFLICT (correo) DO NOTHING`)
@@ -128,7 +130,7 @@ async function api(req, env, url) {
   }
   if (!yo.admin) return mal('Tu cuenta no tiene acceso.', 403);
   if (ruta.startsWith('cabina/')) return residente.cabina(ruta.slice(7), post, req, env, url);
-  const r = ruta.startsWith('admin/') && (await residente.admin(ruta.slice(6), post, req, env) || await fideicomiso.admin(ruta.slice(6), post, req, env, yo) || await firma.admin(ruta.slice(6), post, req, env, yo) || await invitaciones.admin(ruta.slice(6), post, req, env) || await seleccion.admin(ruta.slice(6), post, req, env, url, yo) || await planos.admin(ruta.slice(6), post, req, env, url)); if (r) return r;
+  const r = ruta.startsWith('admin/') && (await edificios.admin(ruta.slice(6), post, req, env) || await salida.admin(ruta.slice(6), post, req, env, yo) || await residente.admin(ruta.slice(6), post, req, env) || await fideicomiso.admin(ruta.slice(6), post, req, env, yo) || await firma.admin(ruta.slice(6), post, req, env, yo) || await invitaciones.admin(ruta.slice(6), post, req, env) || await seleccion.admin(ruta.slice(6), post, req, env, url, yo) || await planos.admin(ruta.slice(6), post, req, env, url)); if (r) return r;
   // El lote, los constructores y sus fotos: en KV, nunca en el repositorio ni en la página pública
   if (ruta === 'admin/proyecto' && !post) return json({ proyecto: await env.ACCESO.get('proyecto', 'json') });
   if (ruta === 'admin/constructores') return constructores(post, req, env, yo);
