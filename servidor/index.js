@@ -2,7 +2,7 @@
 //  SERVIDOR · quién entra a dónde, y las solicitudes
 //    Todos             /  ·  /3d  (el edificio en 3D, con el código del modelo)  ·  /privacidad  ·  /fotos  ·  /recorrido  (el video, desde R2)
 //    Con cuenta        /ingreso  (portal del solicitante: precalifica, manda su expediente, paga su cuota de ingreso y escoge su departamento)  ·  /brochure
-//    Residente         /app  (elevador, códigos, rooftop, gimnasio, oficina y cine; quién vive dónde está en D1)  ·  también el administrador
+//    Residente         /app  (elevador, códigos, rooftop, gimnasio, oficina, cine y consumos; quién vive dónde está en D1)  ·  también el administrador
 //    Inversionista     /inversionista  (la corrida; los montos viven en KV)  ·  también el administrador
 //    Con su liga       /calendario/<clave>.ics  (los turnos del rooftop y los apartados de cada residente, para su calendario)
 //    Con su liga       /constancia  (cada parte del fideicomiso sube la suya; la liga trae la clave)
@@ -16,6 +16,7 @@ import { verificarPase } from './verificar.js';
 import * as residente from './residente.js';
 import * as amenidades from './amenidades.js';
 import * as avisos from './avisos.js';
+import * as consumos from './consumos.js';
 import * as fideicomiso from './fideicomiso.js';
 import * as invitaciones from './invitaciones.js';
 import * as seleccion from './seleccion.js';
@@ -26,7 +27,7 @@ import * as salida from './salida.js';
 import { esDia } from './turnos.js';
 import { PASOS, CALIFICA } from '../publico/admin-avance.js';
 
-const AVISO = '2026-12-30.1', GALLETA = 'di_pase';
+const AVISO = '2026-12-30.2', GALLETA = 'di_pase';
 const SOLO_ADMIN = /^\/(molde|cuadros|estilos\.css|anuncios\/|admin|cabina|fideicomiso|plano)/;
 const DE_RESIDENTE = /^\/app(\/|$)/;
 const DE_INVERSION = /^\/(inversionista|inversion\/)/;
@@ -95,6 +96,7 @@ async function constructores(post, req, env, yo) {
 
 async function api(req, env, url) {
   const ruta = url.pathname.slice(5), post = req.method === 'POST';
+  if (ruta === 'lecturas' && post) return consumos.lecturas(req, env);              // lo manda el equipo del edificio, no un navegador: entra con su llave
   if (post && req.headers.get('origin') !== url.origin) return mal('Origen no permitido.', 403);
   if (post && ruta !== 'mia/archivo' && !(req.headers.get('content-type') || '').startsWith('application/json')) return mal('Formato no permitido.', 415);
   if (post && !(await env.LIMITE.limit({ key: ruta + (req.headers.get('cf-connecting-ip') || '') })).success) return mal('Recibimos muchos envíos seguidos. Espera un minuto e inténtalo otra vez.', 429);
@@ -133,7 +135,7 @@ async function api(req, env, url) {
   }
   if (!yo.admin) return mal('Tu cuenta no tiene acceso.', 403);
   if (ruta.startsWith('cabina/')) return residente.cabina(ruta.slice(7), post, req, env, url);
-  const r = ruta.startsWith('admin/') && (await edificios.admin(ruta.slice(6), post, req, env) || await salida.admin(ruta.slice(6), post, req, env, yo) || await residente.admin(ruta.slice(6), post, req, env) || await amenidades.admin(ruta.slice(6), post, req, env, url) || await fideicomiso.admin(ruta.slice(6), post, req, env, yo) || await firma.admin(ruta.slice(6), post, req, env, yo) || await invitaciones.admin(ruta.slice(6), post, req, env) || await seleccion.admin(ruta.slice(6), post, req, env, url, yo) || await planos.admin(ruta.slice(6), post, req, env, url)); if (r) return r;
+  const r = ruta.startsWith('admin/') && (await edificios.admin(ruta.slice(6), post, req, env) || await salida.admin(ruta.slice(6), post, req, env, yo) || await residente.admin(ruta.slice(6), post, req, env) || await amenidades.admin(ruta.slice(6), post, req, env, url) || await consumos.admin(ruta.slice(6), post, req, env, url) || await fideicomiso.admin(ruta.slice(6), post, req, env, yo) || await firma.admin(ruta.slice(6), post, req, env, yo) || await invitaciones.admin(ruta.slice(6), post, req, env) || await seleccion.admin(ruta.slice(6), post, req, env, url, yo) || await planos.admin(ruta.slice(6), post, req, env, url)); if (r) return r;
   // El lote, los constructores y sus fotos: en KV, nunca en el repositorio ni en la página pública
   if (ruta === 'admin/proyecto' && !post) return json({ proyecto: await env.ACCESO.get('proyecto', 'json') });
   if (ruta === 'admin/constructores') return constructores(post, req, env, yo);
@@ -184,7 +186,7 @@ export default {
   // Cada noche, lo que promete el aviso de privacidad. A las 6 de la tarde y a las 9 de la mañana, a quién le toca el rooftop
   async scheduled(evento, env) {
     if (evento.cron === '0 0 * * *' || evento.cron === '0 15 * * *') return avisos.reparte(env, evento.cron === '0 0 * * *' ? 'mañana' : 'hoy', residente.residencia, residente.turnos);
-    await residente.limpieza(env); await fideicomiso.limpieza(env); await invitaciones.limpieza(env); await seleccion.limpieza(env);
+    await residente.limpieza(env); await consumos.limpieza(env); await fideicomiso.limpieza(env); await invitaciones.limpieza(env); await seleccion.limpieza(env);
   },
   async fetch(req, env) {
     const url = new URL(req.url); let ruta;

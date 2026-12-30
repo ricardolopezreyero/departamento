@@ -1,10 +1,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  APP DEL RESIDENTE · elevador, visitas, rooftop, gimnasio, oficina, cine y contrato
+//  APP DEL RESIDENTE · elevador, visitas, rooftop, gimnasio, oficina, cine, consumos y contrato
 // ─────────────────────────────────────────────────────────────────────────────
 import { pide, esc } from '/forma.js';
 import { menu } from '/menu.js';
 import { ciclo, enCual, conIva, antes } from '/app/ciclos.js';
 import { LUGARES, DIAS, MAX_PERSONAS } from '/app/lugares.js';
+import { pinta as pintaConsumos } from '/app/consumos.js';
 const V = document.querySelector('#vista'), $ = (s, e = V) => e.querySelector(s);
 let D, viaje = null, reloj = null, vista = '', sesion = 0;
 const api = (r, d) => pide('app/' + r, d);
@@ -155,7 +156,7 @@ const VER = {
       ${p ? `<a class="toca${faltan(p.dia) < 2 ? ' ya' : ''}" href="#rooftop"><small>Tu rooftop</small><b>${faltan(p.dia) < 1 ? 'Te toca hoy' : faltan(p.dia) < 2 ? 'Te toca mañana' : `Te toca en ${faltan(p.dia)} días`}</b><span>${dia(p.dia)}. ${p.terraza}</span></a>${D.rooftop ? `<div class="fila" style="margin-top:14px"><button class="boton" data-de="${c.casa}" data-a="RT">Subir al rooftop</button></div>` : ''}` : ''}
       ${D.apartados.length ? `<h2>Lo que apartaste</h2>${renglones(D.apartados)}` : ''}
       <h2>Aparta con un toque</h2><div class="lista"><a href="#gimnasio"><span><b>Gimnasio</b>Mira a qué hora hay lugar</span></a><a href="#oficina"><span><b>Oficina</b>Work space y tres salas de juntas</span></a><a href="#cine"><span><b>Cine</b>La sala completa, para ti</span></a></div>
-      <h2>Tu departamento</h2><div class="lista"><a href="#visitas"><span><b>Dar un código</b>${D.ultima ? `Última visita: ${esc(D.ultima.nombre)}, ${cuando(D.ultima.cuando)}` : 'Para visitas y entregas'}</span></a><a href="#contrato"><span><b>Mi contrato</b>Tu siguiente cobro y hasta cuándo te quedas</span></a></div>`;
+      <h2>Tu departamento</h2><div class="lista"><a href="#visitas"><span><b>Dar un código</b>${D.ultima ? `Última visita: ${esc(D.ultima.nombre)}, ${cuando(D.ultima.cuando)}` : 'Para visitas y entregas'}</span></a><a href="#consumos"><span><b>Consumos</b>Tu luz, tu agua y tu internet, mes por mes</span></a><a href="#contrato"><span><b>Mi contrato</b>Tu siguiente cobro y hasta cuándo te quedas</span></a></div>`;
     quitables(() => VER.inicio(mio));
     V.querySelectorAll('[data-de]').forEach((b) => { b.onclick = () => haz(b, () => pide1(b.dataset.de, b.dataset.a)); }); if (D.viaje && !viaje) sigue(D.viaje); else pintaViaje();
   },
@@ -186,6 +187,7 @@ const VER = {
     $('#manda').onclick = () => comparte(c.casa); $('#cambia').onclick = (e) => { if (confirm('El código actual deja de servir para todos los que lo tienen. ¿Lo cambiamos?')) haz(e.currentTarget, async () => { await api('codigo/cambiar', {}); await VER.visitas(mio); avisa('Listo. Este es tu código nuevo.'); }); };
     if ($('#borra')) $('#borra').onclick = (e) => { if (confirm('Se borra todo el registro de visitas. No se puede deshacer. ¿Lo borramos?')) haz(e.currentTarget, async () => { await api('visitas/borrar', {}); await VER.visitas(mio); }); };
   },
+  async consumos(mio) { const d = await api('consumos'); if (mio === sesion) pintaConsumos(V, d); },
   gimnasio: (mio) => aparta(mio, 'gimnasio'), oficina: (mio) => aparta(mio, 'oficina'), cine: (mio) => aparta(mio, 'cine'),
   async rooftop(mio) {
     const r = await api('rooftop'); if (mio !== sesion) return; const p = r.turnos.find((t) => t.estado === 'tuyo' && !t.cedido), otros = r.turnos.filter((t) => t !== p), quien = (t) => ({ dia: t.dia, de: t.de }), termina = D.turno.abre + D.turno.horas - 24, n = p && faltan(p.dia);
@@ -206,7 +208,7 @@ try {
   D = await api('mia');
   const abre = (k) => { vista = k; const mio = ++sesion; V.setAttribute('aria-busy', 'true'); VER[k](mio).catch((e) => { if (e.estado === 401) return location.reload(); if (mio === sesion) V.innerHTML = `<h1>No pudimos abrir esta parte</h1><p class="bajo">${esc(e.message)}</p>`; }).finally(() => V.removeAttribute('aria-busy')); };
   if (new URLSearchParams(location.search).has('elevador') && !location.hash) history.replaceState(null, '', location.pathname + location.search + '#elevador');
-  menu({ yo: D.yo, ver: abre, grupos: [{ l: [['inicio', 'Inicio', 'propuesta'], ['elevador', 'Elevador', 'elevador'], ['visitas', 'Visitas', 'accesos'], ['rooftop', 'Rooftop', 'amenidades'], ['gimnasio', 'Gimnasio', 'gimnasio'], ['oficina', 'Oficina', 'oficina'], ['cine', 'Cine', 'cine'], ['contrato', 'Mi contrato', 'meses']] }, ...(D.yo.admin ? [{ t: 'Administrador', l: [['cabina', 'Teclado del elevador', 'teclado', { href: '/cabina' }], ['tablero', 'Tablero', 'tablero', { href: '/admin' }]] }] : [])] });
+  menu({ yo: D.yo, ver: abre, grupos: [{ l: [['inicio', 'Inicio', 'propuesta'], ['elevador', 'Elevador', 'elevador'], ['visitas', 'Visitas', 'accesos'], ['rooftop', 'Rooftop', 'amenidades'], ['gimnasio', 'Gimnasio', 'gimnasio'], ['oficina', 'Oficina', 'oficina'], ['cine', 'Cine', 'cine'], ['consumos', 'Consumos', 'consumos'], ['contrato', 'Mi contrato', 'meses']] }, ...(D.yo.admin ? [{ t: 'Administrador', l: [['cabina', 'Teclado del elevador', 'teclado', { href: '/cabina' }], ['tablero', 'Tablero', 'tablero', { href: '/admin' }]] }] : [])] });
   // Si este equipo ya recibe avisos, se queda a nombre de quien entró
   suscrito().then((s) => s && api('avisos', { ...s.toJSON(), callado: true })).catch(() => {});
   // Al volver a la app se pregunta otra vez por el viaje: el teléfono pudo dormirse

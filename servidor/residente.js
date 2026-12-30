@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  RESIDENTE · lo que contesta la app: elevador, códigos, visitas, contrato y rooftop. Lo que se aparta por hora está en amenidades.js; los avisos, en avisos.js.
+//  RESIDENTE · lo que contesta la app: elevador, códigos, visitas, contrato y rooftop. Lo que se aparta por hora está en amenidades.js; los avisos, en avisos.js; luz, agua e internet, en consumos.js.
 //  Cada quien ve solo lo de su departamento.
 // ─────────────────────────────────────────────────────────────────────────────
 import { pedir, leLleva, ver, actual, cancelar, REAL } from './elevador.js';
@@ -8,6 +8,7 @@ import { ciclo, enCual, esInicio, siguiente } from '../publico/app/ciclos.js';
 import { estado as firmado } from './firma.js';
 import * as amenidades from './amenidades.js';
 import * as avisos from './avisos.js';
+import * as consumos from './consumos.js';
 import { DEMO, PRIMERO, lugar, unidad } from './edificios.js';
 import { partes, local, masDias, instante, esDia, leToca, terraza, proximos, ventana, cajon, GRADOS, TERRAZAS, ABRE, HORAS } from './turnos.js';
 
@@ -129,7 +130,7 @@ export async function app(ruta, post, req, env, url, quien) {
   if (ruta === 'visitas' && !post) { const { results } = await env.DB.prepare('SELECT id, nombre, tipo, cuando FROM visitas WHERE depto = ? ORDER BY cuando DESC LIMIT 200').bind(yo.k).all(); return json({ visitas: results }); }
   if (ruta === 'visitas/borrar' && post) { await env.DB.prepare('DELETE FROM visitas WHERE depto = ?').bind(yo.k).run(); return json({ ok: true }); }
 
-  const otra = await amenidades.app(ruta, post, c, env, url, yo, hoy) || await avisos.app(ruta, post, c, env, yo, hoy, turnos); if (otra) return otra;
+  const otra = await amenidades.app(ruta, post, c, env, url, yo, hoy) || await avisos.app(ruta, post, c, env, yo, hoy, turnos) || await consumos.app(ruta, post, env, yo, hoy); if (otra) return otra;
 
   if (ruta === 'rooftop' && !post) return json(await turnos(env, yo));
   if (ruta === 'rooftop' && post) {

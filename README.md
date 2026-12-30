@@ -15,7 +15,7 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/fideicomiso` | Administrador | Quién participa, banco y notaría, y los dos contratos (fideicomiso y renta) listos para Word o PDF |
 | `/constancia#…` | Quien recibe su liga | Sube su constancia de situación fiscal. La liga sirve una vez y vence en 30 días |
 | `/firma#…` | Quien recibe su liga | Lee su contrato de renta y lo firma con el dedo, sin entrar con su cuenta |
-| `/app` | Residente y administrador | Elevador, códigos y visitas, rooftop, gimnasio, oficina, cine y contrato de su departamento. El administrador ve uno de muestra |
+| `/app` | Residente y administrador | Elevador, códigos y visitas, rooftop, gimnasio, oficina, cine, consumos y contrato de su departamento. El administrador ve uno de muestra |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
 | `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures, los 24 anuncios y 6 clips, con texto, liga y descarga, y la maqueta de Instagram con sus 27 clips |
 | `/molde` | Administrador | El modelo 3D con planos, rayos X, cortes, capas y cuartos de máquinas |
@@ -240,6 +240,12 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 - **Que avise**: a las 18:00 del día anterior y a las 9:00 del día, al celular (Web Push cifrado, sin proveedor). La llave la crea el servidor y vive en D1. En iPhone la app tiene que estar en la pantalla de inicio. Además, una liga personal de calendario (`/calendario/<clave>.ics`) con un año de turnos y lo apartado.
 - **Lo que se aparta**: gimnasio (12), work space (18), tres salas de juntas (6) y cine (8). Un toque en la hora aparta y otro la quita. Por hora, hasta 7 días antes, 3 horas al día. Gimnasio y work space se comparten; las salas y el cine son de un solo departamento a la vez. Los lugares y los límites están en `publico/app/lugares.js`.
 - **El tablero** (`/admin#amenidades`): quién tiene cada terraza hoy, la vuelta completa de 11 días, los turnos de cualquier departamento, lo apartado de la semana y el registro de quién apartó y quién quitó.
+- **Consumos**: luz (kWh), agua (m³) e internet (GB bajados y subidos), por mes, contra el mes pasado, el mismo mes del año pasado y el promedio del edificio (solo con 5 departamentos o más). Lo que pasa de lo incluido va en rojo con su precio, al costo y con IVA. El internet no se cobra: el contrato lo incluye. La cuenta está en `publico/app/gasto.js` y la usan la app, el tablero y el servidor.
+- **De dónde salen las lecturas**: el equipo del edificio manda a `POST /api/lecturas` lo que marca cada medidor, con `Authorization: Bearer <llave>`. La llave se crea en `/admin#consumos`, es una por edificio y solo se guarda su huella.
+  ```json
+  { "lecturas": [{ "depto": "6A", "cual": "luz", "valor": 10432.7, "cuando": "2027-09-14T12:00:00Z" }] }
+  ```
+  `cual` es `luz` (kWh), `agua` (m³), `baja` o `sube` (GB). `valor` es lo acumulado del medidor, no lo del día: el servidor resta. Hasta 500 por envío; una vez por hora alcanza. Se puede reenviar sin miedo: lo repetido no suma. Si un medidor de luz o agua baja (lo cambiaron), se empieza de nuevo sin cobrar nada; si hubo días sin lectura, lo gastado se reparte entre ellos. Mientras no haya equipo, el administrador pega las lecturas del mes en el tablero.
 - **Privacidad**: el administrador da de alta residentes, pero no ve sus visitas ni sus códigos. De lo apartado ve el departamento, no la persona; los vecinos solo ven cuántos van. El registro se borra a los 90 días.
 - **Lista de espera**: ve las cuatro partes con candado y una captura con datos de ejemplo (`node herramientas/capturas.mjs`; con `revisa`, toma todas las pantallas en `out/app/`).
 
@@ -248,8 +254,8 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 | Medidas, velocidad y paradas | `publico/src/datos/elevador.js` |
 | Cabina y botón en 3D | `cabina` y `botonElevador` en `publico/src/motor/piezas.js` |
 | App · teclado | `publico/app/` · `publico/cabina/` |
-| Servidor | `servidor/residente.js`, `servidor/elevador.js`, `servidor/turnos.js`, `servidor/amenidades.js`, `servidor/avisos.js` |
-| Base de datos | `migraciones/0002_residentes.sql`, `migraciones/0013_amenidades.sql` |
+| Servidor | `servidor/residente.js`, `servidor/elevador.js`, `servidor/turnos.js`, `servidor/amenidades.js`, `servidor/avisos.js`, `servidor/consumos.js` |
+| Base de datos | `migraciones/0002_residentes.sql`, `migraciones/0013_amenidades.sql`, `migraciones/0014_consumos.sql` |
 
 ## La fachada: «Portales»
 

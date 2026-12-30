@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  TABLERO · selección, departamentos libres, comercialización, residentes, contratos, amenidades, brochures y anuncios. Solo lo recibe quien es administrador.
+//  TABLERO · selección, departamentos libres, comercialización, residentes, contratos, amenidades, consumos, brochures y anuncios. Solo lo recibe quien es administrador.
 // ─────────────────────────────────────────────────────────────────────────────
 import { pide, esc } from '/forma.js';
 import { menu } from '/menu.js';
@@ -11,6 +11,7 @@ import { anuncios } from '/admin-anuncios.js';
 import { instagram } from '/admin-instagram.js';
 import { planos } from '/admin-planos.js';
 import { amenidades } from '/admin-amenidades.js';
+import { consumos, olvida } from '/admin-consumos.js';
 import { productos } from '/admin-productos.js';
 const V = document.querySelector('#vista');
 let datos, filtro = null;
@@ -83,6 +84,7 @@ const VER = {
   },
   edificios: () => edificios(V, () => location.hash === '#edificios'),
   salida: () => salida(V, () => location.hash === '#salida'),
+  consumos: () => { olvida(); return consumos(V, datos.edificios, () => location.hash === '#consumos'); },
   amenidades: () => amenidades(V, datos.edificios, () => location.hash === '#amenidades'),
   planos: () => planos(V, () => location.hash === '#planos'),
   productos: () => productos(V),
@@ -146,5 +148,5 @@ V.addEventListener('click', async (e) => {
 });
 try {
   datos = await pide('admin/solicitudes');
-  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['lista', 'Departamentos libres', 'lista'], ['edificios', 'Edificios', 'propuesta'], ['salida', 'Lista de salida', 'estado'], ['comercial', 'Comercialización', 'camino'], ['planos', 'Planos', 'planos'], ['productos', 'Productos', 'muebles'], ['ubicacion', 'Ubicación', 'lugar'], ['constructores', 'Constructores', 'casco'], ['residentes', 'Residentes', 'llave'], ['amenidades', 'Amenidades', 'amenidades'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['instagram', 'Instagram', 'camara'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
+  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['lista', 'Departamentos libres', 'lista'], ['edificios', 'Edificios', 'propuesta'], ['salida', 'Lista de salida', 'estado'], ['comercial', 'Comercialización', 'camino'], ['planos', 'Planos', 'planos'], ['productos', 'Productos', 'muebles'], ['ubicacion', 'Ubicación', 'lugar'], ['constructores', 'Constructores', 'casco'], ['residentes', 'Residentes', 'llave'], ['amenidades', 'Amenidades', 'amenidades'], ['consumos', 'Consumos', 'consumos'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['instagram', 'Instagram', 'camara'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
 } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); else V.innerHTML = `<h1>No pudimos abrir el tablero</h1><p class="bajo">${esc(e.message)}</p>`; }
