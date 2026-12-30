@@ -17,6 +17,7 @@ import * as residente from './residente.js';
 import * as amenidades from './amenidades.js';
 import * as avisos from './avisos.js';
 import * as consumos from './consumos.js';
+import * as codigos from './codigos.js';
 import * as fideicomiso from './fideicomiso.js';
 import * as invitaciones from './invitaciones.js';
 import * as seleccion from './seleccion.js';
@@ -27,7 +28,7 @@ import * as salida from './salida.js';
 import { esDia } from './turnos.js';
 import { PASOS, CALIFICA } from '../publico/admin-avance.js';
 
-const AVISO = '2026-12-30.2', GALLETA = 'di_pase';
+const AVISO = '2026-12-30.3', GALLETA = 'di_pase';
 const SOLO_ADMIN = /^\/(molde|cuadros|estilos\.css|anuncios\/|admin|cabina|fideicomiso|plano)/;
 const DE_RESIDENTE = /^\/app(\/|$)/;
 const DE_INVERSION = /^\/(inversionista|inversion\/)/;
@@ -98,7 +99,7 @@ async function api(req, env, url) {
   const ruta = url.pathname.slice(5), post = req.method === 'POST';
   if (ruta === 'lecturas' && post) return consumos.lecturas(req, env);              // lo manda el equipo del edificio, no un navegador: entra con su llave
   if (post && req.headers.get('origin') !== url.origin) return mal('Origen no permitido.', 403);
-  if (post && ruta !== 'mia/archivo' && !(req.headers.get('content-type') || '').startsWith('application/json')) return mal('Formato no permitido.', 415);
+  if (post && ruta !== 'mia/archivo' && ruta !== 'cabina/foto' && !(req.headers.get('content-type') || '').startsWith('application/json')) return mal('Formato no permitido.', 415);
   if (post && !(await env.LIMITE.limit({ key: ruta + (req.headers.get('cf-connecting-ip') || '') })).success) return mal('Recibimos muchos envíos seguidos. Espera un minuto e inténtalo otra vez.', 429);
 
   if (ruta === 'sesion' && post) {
@@ -186,7 +187,7 @@ export default {
   // Cada noche, lo que promete el aviso de privacidad. A las 6 de la tarde y a las 9 de la mañana, a quién le toca el rooftop
   async scheduled(evento, env) {
     if (evento.cron === '0 0 * * *' || evento.cron === '0 15 * * *') return avisos.reparte(env, evento.cron === '0 0 * * *' ? 'mañana' : 'hoy', residente.residencia, residente.turnos);
-    await residente.limpieza(env); await consumos.limpieza(env); await fideicomiso.limpieza(env); await invitaciones.limpieza(env); await seleccion.limpieza(env);
+    await residente.limpieza(env); await codigos.limpieza(env); await consumos.limpieza(env); await fideicomiso.limpieza(env); await invitaciones.limpieza(env); await seleccion.limpieza(env);
   },
   async fetch(req, env) {
     const url = new URL(req.url); let ruta;

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  RESIDENTE · lo que contesta la app: elevador, códigos, visitas, contrato y rooftop. Lo que se aparta por hora está en amenidades.js; los avisos, en avisos.js; luz, agua e internet, en consumos.js.
+//  RESIDENTE · lo que contesta la app: elevador, contrato y rooftop. Los códigos y la bitácora con sus fotos están en codigos.js; lo que se aparta por hora, en amenidades.js; los avisos, en avisos.js; luz, agua e internet, en consumos.js.
 //  Cada quien ve solo lo de su departamento.
 // ─────────────────────────────────────────────────────────────────────────────
 import { pedir, leLleva, ver, actual, cancelar, REAL } from './elevador.js';
@@ -9,10 +9,11 @@ import { estado as firmado } from './firma.js';
 import * as amenidades from './amenidades.js';
 import * as avisos from './avisos.js';
 import * as consumos from './consumos.js';
+import * as codigos from './codigos.js';
 import { DEMO, PRIMERO, lugar, unidad } from './edificios.js';
-import { partes, local, masDias, instante, esDia, leToca, terraza, proximos, ventana, cajon, GRADOS, TERRAZAS, ABRE, HORAS } from './turnos.js';
+import { partes, local, masDias, esDia, leToca, terraza, proximos, ventana, cajon, GRADOS, TERRAZAS, ABRE, HORAS } from './turnos.js';
 
-const MAX_CODIGOS = 12, FALLAS = 3, CASTIGOS = [1, 5, 30];
+const FALLAS = 3, CASTIGOS = [1, 5, 30];
 const json = (d, estado = 200) => new Response(JSON.stringify(d), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const mal = (error, estado = 400) => json({ error }, estado);
 const texto = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -23,25 +24,6 @@ export async function residencia(env, yo) {
   const r = await env.DB.prepare('SELECT depto FROM residentes WHERE correo = ?').bind(yo.correo).first(), k = r?.depto || (yo.admin ? DEMO : ''), l = lugar(k); if (!l) return null;
   // `k` es la llave con la que se guarda lo suyo; `depto` es su lugar dentro del edificio
   return { k, ...l, nombreEdificio: (await env.DB.prepare('SELECT nombre FROM edificios WHERE clave = ?').bind(l.edificio).first())?.nombre || '', ...(r ? {} : { demo: true }) };
-}
-
-// ── Códigos ──────────────────────────────────────────────────────────────────
-const OBVIOS = /^(\d)\1{3}$|^(0123|1234|2345|3456|4567|5678|6789|9876|8765|7654|6543|5432|4321|3210|2580|0852|1212|6969)$|^(19|20)\d\d$/;
-const dado = () => { let n; do n = crypto.getRandomValues(new Uint32Array(1))[0]; while (n >= 4294960000); const c = String(n % 10000).padStart(4, '0'); return OBVIOS.test(c) ? dado() : c; };
-const vence = (env) => env.DB.prepare('UPDATE codigos SET activo = 0 WHERE activo = 1 AND hasta <= ?').bind(iso()).run();
-async function crea(env, k, tipo, nombre, desde, hasta, tope = null) {
-  for (let i = 0; i < 12; i++) {                                                             // si salió uno que ya está vivo, se tira otra vez
-    const c = { id: crypto.randomUUID(), tipo, nombre, codigo: dado(), desde: iso(desde), hasta: iso(hasta), usos: 0 };
-    const r = await env.DB.prepare('INSERT INTO codigos (id, depto, edificio, tipo, nombre, codigo, desde, hasta, tope, creado) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING').bind(c.id, k, lugar(k).edificio, tipo, nombre, c.codigo, c.desde, c.hasta, tope, iso()).run();
-    if (r.meta.changes) return c;
-  }
-  throw new Error('sin códigos libres');
-}
-const SIEMPRE = Date.parse('2099-01-01T00:00:00Z');
-async function codigos(env, k) {
-  await vence(env); const q = () => env.DB.prepare('SELECT id, tipo, nombre, codigo, desde, hasta, usos FROM codigos WHERE depto = ? AND activo = 1 ORDER BY creado DESC').bind(k).all();
-  let { results } = await q(); if (!results.some((c) => c.tipo === 'casa')) { await crea(env, k, 'casa', 'Tu código', Date.now(), SIEMPRE); ({ results } = await q()); }
-  return { casa: results.find((c) => c.tipo === 'casa'), otros: results.filter((c) => c.tipo !== 'casa') };
 }
 
 // ── Suscripción ──────────────────────────────────────────────────────────────
@@ -97,23 +79,7 @@ export async function app(ruta, post, req, env, url, quien) {
   }
   if (ruta === 'elevador/cancelar' && post) { await cancelar(env, yo.k); return json({ ok: true }); }
 
-  if (ruta === 'codigos' && !post) return json(await codigos(env, yo.k));
-  if (ruta === 'codigo' && post) {
-    const nombre = texto(c.nombre, 40), n = Date.now(); if (nombre.length < 2) return mal(c.tipo === 'entrega' ? 'Escribe qué te van a traer.' : 'Escribe quién viene.');
-    if ((await codigos(env, yo.k)).otros.length >= MAX_CODIGOS) return mal(`Puedes tener ${MAX_CODIGOS} códigos a la vez. Quita uno para crear otro.`, 409);
-    if (c.tipo === 'entrega') return json({ codigo: await crea(env, yo.k, 'entrega', nombre, n, n + 3600000, 1) });
-    if (c.tipo === 'visita') {
-      if (!esDia(c.dia) || c.dia < hoy.dia || c.dia > masDias(hoy.dia, 60)) return mal('Elige un día entre hoy y los próximos 60.');
-      return json({ codigo: await crea(env, yo.k, 'visita', nombre, instante(c.dia), instante(c.dia, 24)) });
-    }
-    if (c.tipo === 'rooftop') {
-      const t = (await turnos(env, yo)).turnos.find((x) => x.dia === c.dia && vigente(x)); if (!t) return mal('Ese día no tienes turno.', 409);
-      return json({ codigo: await crea(env, yo.k, 'rooftop', nombre, ...ventana(t.dia)) });
-    }
-    return mal('Elige si es visita o entrega.');
-  }
-  if (ruta === 'codigo/quitar' && post) { const x = await env.DB.prepare("UPDATE codigos SET activo = 0 WHERE id = ? AND depto = ? AND activo = 1 AND tipo <> 'casa'").bind(String(c.id), yo.k).run(); return x.meta.changes ? json({ ok: true }) : mal('Ese código ya no existe.', 404); }
-  if (ruta === 'codigo/cambiar' && post) { await env.DB.prepare("UPDATE codigos SET activo = 0 WHERE depto = ? AND tipo = 'casa' AND activo = 1").bind(yo.k).run(); return json(await codigos(env, yo.k)); }
+  const deCodigos = await codigos.app(ruta, post, c, env, yo, hoy, async (dia) => { const t = (await turnos(env, yo)).turnos.find((x) => x.dia === dia && vigente(x)); return t && ventana(t.dia); }); if (deCodigos) return deCodigos;
 
   if (ruta === 'contrato' && !post) return json({ hoy: hoy.dia, contrato: await contrato(env, yo, hoy), firma: await firmado(env, quien.correo) });
   if (ruta === 'contrato' && post) {
@@ -126,9 +92,6 @@ export async function app(ruta, post, req, env, url, quien) {
     if (x.hasta && x.hasta <= hoy.dia) return mal('Tu contrato ya terminó. Habla con recepción para volver a empezar.', 409);
     await env.DB.prepare('UPDATE contratos SET hasta = ?, aviso = ? WHERE depto = ?').bind(c.hasta, iso(), yo.k).run(); return json({ hoy: hoy.dia, contrato: await contrato(env, yo, hoy), firma: await firmado(env, quien.correo) });
   }
-
-  if (ruta === 'visitas' && !post) { const { results } = await env.DB.prepare('SELECT id, nombre, tipo, cuando FROM visitas WHERE depto = ? ORDER BY cuando DESC LIMIT 200').bind(yo.k).all(); return json({ visitas: results }); }
-  if (ruta === 'visitas/borrar' && post) { await env.DB.prepare('DELETE FROM visitas WHERE depto = ?').bind(yo.k).run(); return json({ ok: true }); }
 
   const otra = await amenidades.app(ruta, post, c, env, url, yo, hoy) || await avisos.app(ruta, post, c, env, yo, hoy, turnos) || await consumos.app(ruta, post, env, yo, hoy); if (otra) return otra;
 
@@ -159,24 +122,26 @@ export async function cabina(ruta, post, req, env, url) {
     if (!e) return mal('No existe ese elevador.', 404);
     return json({ edificio: e.nombre, viaje: v && { ...ver(v), viene: undefined, origen: v.origen, a: undefined, de: undefined, dice: v.a === 'L' ? 'Al lobby' : v.a === 'A' ? 'A amenidades' : v.a === 'PQ' ? 'Al parque' : v.a === 'RT' ? 'Al rooftop' : v.a.startsWith('E') ? 'A tu auto' : v.origen === 'app' ? 'A tu casa' : 'Vas en camino' }, fuera: !!e.fuera, bloqueado: e.bloqueo && Date.parse(e.bloqueo) > n ? Math.ceil((Date.parse(e.bloqueo) - n) / 1000) : 0 });
   }
+  if (ruta === 'foto' && post) return codigos.guardaFoto(req, env, url);
   if (ruta === 'codigo' && post) {
     const c = await req.json(), n = Date.now(), edificio = deCual(c.edificio), carro = Number(c.carro), e = await env.DB.prepare('SELECT id, fuera, bloqueo FROM elevadores WHERE edificio = ? AND carro = ?').bind(edificio, carro).first(); if (!e) return mal('No existe ese elevador.', 404);
     if (e.fuera) return mal('Este elevador está en mantenimiento. Usa el otro.', 503);
     if (e.bloqueo && Date.parse(e.bloqueo) > n) return mal(espera(Date.parse(e.bloqueo) - n), 429);
-    await vence(env);
+    await codigos.vence(env);
     // Un código solo abre en su edificio. Si su puerta es la del otro elevador, se le avisa sin gastar el código
-    const cual = /^\d{4}$/.test(c.codigo || '') ? await env.DB.prepare('SELECT depto, tipo FROM codigos WHERE edificio = ? AND codigo = ? AND activo = 1 AND desde <= ?').bind(edificio, c.codigo, iso()).first() : null;
+    const cual = /^(\d{4}|\d{6})$/.test(c.codigo || '') ? await env.DB.prepare('SELECT depto, tipo FROM codigos WHERE edificio = ? AND codigo = ? AND activo = 1 AND desde <= ?').bind(edificio, c.codigo, iso()).first() : null;
     if (cual && cual.tipo !== 'rooftop') { const suyo = await leLleva(env, edificio, lugar(cual.depto).depto); if (suyo !== carro) return json({ ok: true, tipo: cual.tipo, otro: suyo }); }
-    const x = cual ? await env.DB.prepare('UPDATE codigos SET usos = usos + 1, activo = CASE WHEN tope IS NOT NULL AND usos + 1 >= tope THEN 0 ELSE 1 END WHERE edificio = ? AND codigo = ? AND activo = 1 AND desde <= ? RETURNING depto, tipo, nombre').bind(edificio, c.codigo, iso()).first() : null;
+    const x = cual ? await env.DB.prepare('UPDATE codigos SET usos = usos + 1, activo = CASE WHEN tope IS NOT NULL AND usos + 1 >= tope THEN 0 ELSE 1 END WHERE edificio = ? AND codigo = ? AND activo = 1 AND desde <= ? RETURNING id, depto, tipo, nombre').bind(edificio, c.codigo, iso()).first() : null;
     if (!x) {
+      if (c.sigue === true && /^\d{4}$/.test(c.codigo || '')) return json({ falta: true });          // no es de casa: puede ser el principio de uno de 6. Si la persona se detiene aquí, el teclado lo manda otra vez sin `sigue` y cuenta como falla
       const f = await env.DB.prepare('UPDATE elevadores SET fallas = fallas + 1 WHERE id = ? RETURNING fallas').bind(e.id).first();
       if (f.fallas % FALLAS === 0) { const min = CASTIGOS[Math.min(f.fallas / FALLAS, CASTIGOS.length) - 1]; await env.DB.prepare('UPDATE elevadores SET bloqueo = ? WHERE id = ?').bind(iso(n + min * 60000), e.id).run(); return mal(espera(min * 60000), 429); }
       return mal('Ese código no abre. Revísalo con quien te lo dio.', 404);
     }
-    const geo = lugar(x.depto).depto, a = x.tipo === 'rooftop' ? 'RT' : 'P' + partes(geo).piso;
-    await env.DB.batch([env.DB.prepare('UPDATE elevadores SET fallas = 0 WHERE id = ?').bind(e.id), env.DB.prepare('INSERT INTO visitas (id, depto, nombre, tipo, cuando) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(), x.depto, x.nombre, x.tipo, iso())]);
+    const uso = crypto.randomUUID(), geo = lugar(x.depto).depto, a = x.tipo === 'rooftop' ? 'RT' : 'P' + partes(geo).piso;
+    await env.DB.batch([env.DB.prepare('UPDATE elevadores SET fallas = 0 WHERE id = ?').bind(e.id), env.DB.prepare('INSERT INTO visitas (id, depto, nombre, tipo, cuando, codigo, carro) VALUES (?,?,?,?,?,?,?)').bind(uso, x.depto, x.nombre, x.tipo, iso(), x.id, carro)]);
     const v = await pedir(env, { depto: x.depto, edificio, geo, de: 'L', a, origen: 'codigo', regresa: x.tipo === 'entrega', adentro: carro });
-    return json({ ok: true, tipo: x.tipo, segundos: v ? Math.max(1, v.destino - v.sale) : 0, otro: 0 });
+    return json({ ok: true, uso, tipo: x.tipo, segundos: v ? Math.max(1, v.destino - v.sale) : 0, otro: 0 });
   }
   return mal('No existe.', 404);
 }
@@ -205,8 +170,9 @@ export async function admin(ruta, post, req, env) {
     // Quien se va no deja nada abierto: si ya no queda nadie en ese departamento, se borran sus códigos, visitas, apartados y turnos
     if (antes && antes.depto !== depto) {
       const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM residentes WHERE depto = ?').bind(antes.depto).first(); await env.DB.batch(['apartados', 'avisos', 'calendarios'].map((x) => env.DB.prepare(`DELETE FROM ${x} WHERE correo = ?`).bind(correo)));
+      if (!n) await codigos.borraFotos(env, antes.depto);
       if (!n) await env.DB.batch(['DELETE FROM codigos WHERE depto = ?', 'DELETE FROM visitas WHERE depto = ?', 'DELETE FROM viajes WHERE depto = ?', 'DELETE FROM rooftop WHERE depto = ?', 'DELETE FROM contratos WHERE depto = ?', 'UPDATE rooftop SET tomo = NULL WHERE tomo = ?'].map((s) => env.DB.prepare(s).bind(antes.depto)));
-      else await env.DB.prepare("UPDATE codigos SET activo = 0 WHERE depto = ? AND tipo = 'casa'").bind(antes.depto).run();                      // quien se fue conocía el código de siempre: cambia solo
+      else await env.DB.prepare("UPDATE codigos SET activo = 0 WHERE depto = ? AND tipo IN ('casa', 'persona', 'familiar')").bind(antes.depto).run();       // quien se fue conocía los que no vencen: se apagan, y quien se queda crea los suyos
     }
     return json({ ok: true });
   }
@@ -216,6 +182,5 @@ export async function admin(ruta, post, req, env) {
 
 // Cada noche se borra lo que ya no sirve
 export const limpieza = (env) => env.DB.batch([
-  env.DB.prepare('DELETE FROM visitas WHERE cuando < ?').bind(iso(Date.now() - 90 * 86400000)), env.DB.prepare('DELETE FROM codigos WHERE hasta < ?1 OR (activo = 0 AND creado < ?1)').bind(iso(Date.now() - 7 * 86400000)),
   env.DB.prepare('DELETE FROM viajes WHERE fin < ?').bind(Date.now() - 86400000), env.DB.prepare('DELETE FROM apartados WHERE dia < ?').bind(masDias(local().dia, -90)), env.DB.prepare('DELETE FROM rooftop WHERE dia < ?').bind(masDias(local().dia, -2)),
 ]);

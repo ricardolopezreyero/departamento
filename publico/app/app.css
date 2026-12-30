@@ -15,6 +15,14 @@
 .codigo-g { font: 600 clamp(60px, 18vw, 92px)/1 var(--titulo); letter-spacing: .1em; margin-right: -.1em; font-variant-numeric: tabular-nums; } .caja .fila { margin-top: 20px; } .lista .cod { font: 600 28px/1 var(--titulo); letter-spacing: .08em; color: var(--texto); font-variant-numeric: tabular-nums; } .lista .acc { grid-column: 1 / -1; display: flex; gap: 22px; margin-top: 4px; } .lista .acc .liga { margin: 0; min-height: 44px; }
 .campos { display: grid; gap: 18px; } .app .boton { min-height: 56px; } .nuevo { border: 1.5px solid var(--naranja); }
 
+.codigo-g.seis { font-size: clamp(42px, 13vw, 84px); letter-spacing: .05em; white-space: nowrap; } .cifras { font-variant-numeric: tabular-nums; letter-spacing: .12em; } .cifras::placeholder { letter-spacing: 0; } .app .falla { color: #ffb4ab; margin-top: 14px; } .caja > .campos { margin-top: 18px; } .casa-c > b { font: 600 22px/1.25 var(--titulo); display: block; margin-bottom: 14px; } .casa-c .nota { margin-top: 12px; }
+.app .explica { color: var(--suave); margin: -6px 0 18px; max-width: 42em; } .personas { margin-top: 18px; } .personas form { grid-column: 1 / -1; padding: 6px 0 10px; }
+
+#tipo, #bitacora .chips { flex-wrap: wrap; overflow: visible; } .app .caja p.codigo-g { color: var(--tinta, #e9eaee); } .caja form[data-cambia] { margin-top: 26px; }
+
+/* Bitácora */
+.bitacora li { grid-template-columns: 76px minmax(0, 1fr); } .bitacora .cara { width: 76px; height: 76px; border-radius: 14px; overflow: hidden; border: 1px solid var(--linea); background: var(--tarjeta); padding: 0; display: grid; place-items: center; color: #6b7280; } button.cara { cursor: pointer; } button.cara:hover { border-color: var(--naranja); } .cara img { width: 100%; height: 100%; object-fit: cover; display: block; } .cara svg { width: 34px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; } .bitacora b { overflow-wrap: anywhere; }
+
 /* Lo que se aparta por hora */
 .graf { width: 100%; height: auto; display: block; } .graf text { fill: var(--suave); font: 500 15px Inter, sans-serif; } .graf .pico { fill: var(--texto); font-weight: 600; font-size: 16px; } .leyenda { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 16px; color: var(--suave); margin: 4px 0 12px; } .leyenda i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
 .horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; } .horas button { padding: 9px 6px; min-height: 60px; } .horas small { display: block; font: 400 15px/1.3 Inter, sans-serif; color: var(--suave); } .horas button[aria-pressed=true] small { color: #0b0c10; } .horas button:disabled { opacity: .42; cursor: default; } 

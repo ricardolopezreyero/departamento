@@ -6,6 +6,7 @@ import { menu } from '/menu.js';
 import { ciclo, enCual, conIva, antes } from '/app/ciclos.js';
 import { LUGARES, DIAS, MAX_PERSONAS } from '/app/lugares.js';
 import { pinta as pintaConsumos } from '/app/consumos.js';
+import { pinta as pintaVisitas, cifra } from '/app/visitas.js';
 const V = document.querySelector('#vista'), $ = (s, e = V) => e.querySelector(s);
 let D, viaje = null, reloj = null, vista = '', sesion = 0;
 const api = (r, d) => pide('app/' + r, d);
@@ -55,10 +56,10 @@ function pintaViaje() {
 const prueba = () => (D.real ? '' : '<p class="nota prueba">Modo de prueba: todavía no hay un elevador conectado. El tiempo se calcula con la velocidad que va a tener.</p>') + D.fuera.map((n) => `<p class="nota">El elevador ${n} está en mantenimiento.</p>`).join('');
 
 // ── Compartir un código ──────────────────────────────────────────────────────
-const vence = (c) => (c.tipo === 'casa' ? 'Sirve siempre.' : c.tipo === 'entrega' ? `Sirve una vez, hasta las ${cuando(c.hasta).split(', ')[1]}` : c.tipo === 'rooftop' ? `Sirve ${el(local(c.desde)[0])}, desde las ${hora(D.turno.abre)}` : `Sirve ${el(local(c.desde)[0])}, todo el día.`);
+const vence = (c) => (['casa', 'persona', 'familiar'].includes(c.tipo) ? 'Sirve siempre.' : c.tipo === 'entrega' ? `Sirve una vez, hasta las ${cuando(c.hasta).split(', ')[1]}` : c.tipo === 'rooftop' ? `Sirve ${el(local(c.desde)[0])}, desde las ${hora(D.turno.abre)}` : `Sirve ${el(local(c.desde)[0])}, todo el día.`);
 async function comparte(c) {
-  const text = `Tu código para el elevador${D.edificio ? ` de ${D.edificio}` : ''} es ${c.codigo}. ${vence(c)} ${c.tipo === 'rooftop' ? 'Entra a cualquier elevador' : `Entra al elevador ${D.carro || 1}`} y márcalo en el teclado: te lleva directo.${c.tipo === 'entrega' ? ' Deja el paquete junto a la puerta. El elevador te espera y te regresa al lobby.' : ''}`;
-  try { if (navigator.share) return await navigator.share({ text }); await navigator.clipboard.writeText(text); avisa('Copiado. Pégalo en un mensaje.'); } catch (e) { if (e.name !== 'AbortError') avisa(`El código es ${c.codigo}`); }
+  const text = `Tu código para el elevador${D.edificio ? ` de ${D.edificio}` : ''} es ${cifra(c.codigo)}. ${vence(c)} ${c.tipo === 'rooftop' ? 'Entra a cualquier elevador' : `Entra al elevador ${D.carro || 1}`} y márcalo en el teclado: te lleva directo y te avisa cuando llegues. Al marcarlo se toma una foto.${c.tipo === 'entrega' ? ' Deja el paquete junto a la puerta. El elevador te espera y te regresa al lobby.' : ''}`;
+  try { if (navigator.share) return await navigator.share({ text }); await navigator.clipboard.writeText(text); avisa('Copiado. Pégalo en un mensaje.'); } catch (e) { if (e.name !== 'AbortError') avisa(`El código es ${cifra(c.codigo)}`); }
 }
 const campo = (n, t, o = '') => `<label><span>${t}</span><input class="campo" name="${n}" maxlength="40" autocomplete="off" required ${o}></label>`;
 
@@ -169,24 +170,7 @@ const VER = {
     $('#de').onclick = (e) => { const k = e.target.dataset.k; if (!k) return; if (k === hasta) hasta = k === c.casa ? 'L' : c.casa; de = k; pon(); }; $('#a').onclick = (e) => { const k = e.target.dataset.k; if (k) { hasta = k; pon(); } };
     pon(); $('#pedir').onclick = (e) => haz(e.currentTarget, () => pide1(de, hasta, adentro)); if (r.viaje && !viaje) sigue(r.viaje); else pintaViaje();
   },
-  async visitas(mio) {
-    const [c, r] = await Promise.all([api('codigos'), api('visitas')]); if (mio !== sesion) return; let tipo = 'visita', d = D.hoy.dia; const TIPO = { casa: 'Con tu código', visita: 'Visita', entrega: 'Entrega', rooftop: 'Invitado al rooftop' };
-    V.innerHTML = `<h1>Visitas</h1><p class="bajo">Tu visita marca 4 dígitos adentro del elevador y llega a tu lobby privado. La pantalla no le dice en qué piso está.</p>
-      <h2>Crear un código</h2><form class="caja" id="nuevo"><div class="chips" id="tipo"></div><div class="campos"></div><button class="boton" style="width:100%;margin-top:20px">Crear código</button></form><div id="creado"></div>
-      ${c.otros.length ? `<h2>Códigos activos</h2><ul class="lista">${c.otros.map((x) => `<li><span><b>${esc(x.nombre)}</b>${vence(x)}</span><span class="cod">${x.codigo}</span><div class="acc"><button class="liga" type="button" data-manda="${x.id}">Compartir</button><button class="liga" type="button" data-quita="${x.id}">Quitar</button></div></li>`).join('')}</ul>` : ''}
-      <h2>El de siempre</h2><div class="caja"><p class="codigo-g">${c.casa.codigo}</p><p class="nota">Para ti y los de tu casa. No cambia hasta que tú quieras.</p><div class="fila"><button class="boton quieto" type="button" id="manda">Compartir</button><button class="boton quieto" type="button" id="cambia">Cambiar</button></div></div>
-      <h2>Quién ha venido</h2>${r.visitas.length ? `<ul class="lista">${r.visitas.map((x) => `<li><span><b>${esc(x.nombre)}</b>${TIPO[x.tipo]}</span><span>${cuando(x.cuando)}</span></li>`).join('')}</ul><p class="nota">Solo lo ven los de tu departamento. Se borra a los 90 días.</p><button class="liga" type="button" id="borra">Borrar el registro ahora</button>` : '<p class="nota">Aquí queda cada código que se use, con su día y su hora.</p>'}`;
-    const pon = () => {
-      $('#tipo').innerHTML = [['visita', 'Viene alguien'], ['entrega', 'Me traen algo']].map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === tipo}">${n}</button>`).join('');
-      $('.campos').innerHTML = tipo === 'visita' ? campo('nombre', '¿Quién viene?', 'placeholder="Mamá"') + `<label><span>¿Qué día?</span><input class="campo" type="date" name="dia" required min="${D.hoy.dia}" max="${suma(D.hoy.dia, 60)}" value="${d}" style="color-scheme:dark"></label>` : campo('nombre', '¿Qué te traen?', 'placeholder="La cena"') + '<p class="nota" style="margin:0">Sirve una sola vez, durante una hora. El elevador espera 45 segundos a que dejen el paquete en tu lobby privado y se regresa solo.</p>';
-    };
-    pon(); $('#tipo').onclick = (e) => { if (e.target.dataset.t) { d = $('[name=dia]')?.value || d; tipo = e.target.dataset.t; pon(); } };
-    $('#nuevo').onsubmit = (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); haz($('#nuevo > .boton'), async () => {
-      const n = (await api('codigo', { tipo, ...f })).codigo; await VER.visitas(mio); if (mio !== sesion) return; $('#creado').innerHTML = `<div class="caja nuevo" style="margin-top:16px"><p class="estado-t" style="font-size:22px">${esc(n.nombre)}</p><p class="codigo-g" style="margin-top:14px">${n.codigo}</p><p class="nota">${vence(n)}</p><div class="fila"><button class="boton" type="button">Compartir</button></div></div>`; $('#creado button').onclick = () => comparte(n); $('#creado').scrollIntoView({ block: 'center' }); }); };
-    V.querySelectorAll('[data-manda]').forEach((b) => { b.onclick = () => comparte(c.otros.find((x) => x.id === b.dataset.manda)); }); V.querySelectorAll('[data-quita]').forEach((b) => { b.onclick = () => haz(b, async () => { await api('codigo/quitar', { id: b.dataset.quita }); await VER.visitas(mio); avisa('Ese código ya no abre.'); }); });
-    $('#manda').onclick = () => comparte(c.casa); $('#cambia').onclick = (e) => { if (confirm('El código actual deja de servir para todos los que lo tienen. ¿Lo cambiamos?')) haz(e.currentTarget, async () => { await api('codigo/cambiar', {}); await VER.visitas(mio); avisa('Listo. Este es tu código nuevo.'); }); };
-    if ($('#borra')) $('#borra').onclick = (e) => { if (confirm('Se borra todo el registro de visitas. No se puede deshacer. ¿Lo borramos?')) haz(e.currentTarget, async () => { await api('visitas/borrar', {}); await VER.visitas(mio); }); };
-  },
+  visitas: (mio) => pintaVisitas(V, { D, api, haz, avisa, comparte, vence, cuando, suma, campo, sigo: () => mio === sesion }),
   async consumos(mio) { const d = await api('consumos'); if (mio === sesion) pintaConsumos(V, d); },
   gimnasio: (mio) => aparta(mio, 'gimnasio'), oficina: (mio) => aparta(mio, 'oficina'), cine: (mio) => aparta(mio, 'cine'),
   async rooftop(mio) {
@@ -200,7 +184,7 @@ const VER = {
     const accion = (q, k, dice) => V.querySelectorAll(`[data-${q}]`).forEach((b) => { b.onclick = () => haz(b, async () => { await api('rooftop', { accion: k, ...JSON.parse(b.dataset[q]) }); await VER.rooftop(mio); avisa(dice); }); });
     accion('suelta', 'soltar', 'Listo. Un vecino lo puede tomar.'); accion('recupera', 'recuperar', 'Listo. Es tuyo otra vez.'); accion('toma', 'tomar', 'Listo. Ese turno es tuyo.');
     V.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => haz(b, async () => { await api('rooftop', { accion: 'grados', ...quien(p), grados: p.grados + +b.dataset.g }); await VER.rooftop(mio); }); });
-    if ($('#invita')) $('#invita').onclick = (e) => haz(e.currentTarget, async () => { const n = (await api('codigo', { tipo: 'rooftop', nombre: 'Invitados al rooftop', dia: p.dia })).codigo; $('#creado').innerHTML = `<div class="caja nuevo" style="margin-top:16px"><p class="codigo-g">${n.codigo}</p><p class="nota">Los lleva directo al rooftop. ${vence(n)}</p><div class="fila"><button class="boton" type="button">Compartir</button></div></div>`; $('#creado button').onclick = () => comparte(n); });
+    if ($('#invita')) $('#invita').onclick = (e) => haz(e.currentTarget, async () => { const n = (await api('codigo', { tipo: 'rooftop', nombre: 'Invitados al rooftop', dia: p.dia })).codigo; $('#creado').innerHTML = `<div class="caja nuevo" style="margin-top:16px"><p class="codigo-g seis">${cifra(n.codigo)}</p><p class="nota">Los lleva directo al rooftop. ${vence(n)}</p><div class="fila"><button class="boton" type="button">Compartir</button></div></div>`; $('#creado button').onclick = () => comparte(n); });
   },
 };
 

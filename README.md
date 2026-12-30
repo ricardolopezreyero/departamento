@@ -229,12 +229,15 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 |---|---|
 | Equipo propuesto | 2 elevadores sin cuarto de máquinas, 630 kg / 8 personas, 1.75 m/s, freno regenerativo, dos puertas opuestas de 0.90 m |
 | Cabina | 1.10 × 1.40 × 2.40 m: banca plegable, espejo con luz, pasamanos, repisa, 3 ganchos para bolsas, uno para la correa y uno a 2 m para vestidos |
-| Requisito de compra | Interfaz oficial para pedir viajes desde la app, y lector de celular dentro de la cabina |
+| Requisito de compra | Interfaz oficial para pedir viajes desde la app, lector de celular dentro de la cabina, y pantalla del teclado con cámara al frente |
 | Espera en la mañana | 43 s en promedio; 9 de cada 10 en 101 s. Con uno en mantenimiento, 70 s y 141 s (`node herramientas/elevadores.mjs`) |
 
 - **El 1 abre en los lobbies privados A y B; el 2, en los C y D.** Si uno está en mantenimiento, la app manda el otro y se entra por el lobby de enfrente y el pasillo. Falta la chapa eléctrica en esas puertas.
-- **Códigos de 4 dígitos**: `casa` (el de siempre), `visita` (un día), `entrega` (una vez, una hora; la puerta espera 45 s y el elevador regresa solo) y `rooftop` (invitados, durante el turno).
-  Los elige el sistema, nunca se repiten entre los que están vivos y el teclado no dice el piso. Tres intentos malos lo cierran 1 minuto, luego 5 y luego 30. Salir nunca pide código.
+- **Códigos de 4 dígitos, para quien vive ahí**: `casa` (el de siempre, uno) y `persona` (hasta tres más, con nombre). La persona los escoge o los deja vacíos y se le da uno. No cambian hasta que ella quiera.
+- **Códigos de 6 dígitos, para visitas**: `visita` (un día), `familiar` (hasta que se quite; también se puede escoger), `entrega` (una vez, una hora; la puerta espera 45 s y el elevador regresa solo) y `rooftop` (invitados, durante el turno). Hasta 12 a la vez.
+- **Ninguno se repite ni empieza igual que otro**: el teclado prueba en cuanto hay 4 dígitos, y si ninguno de casa coincide espera los otros dos. La base no deja que uno de 6 empiece como uno de 4. Cuando un código no se puede usar, la app no dice si es de alguien o si es fácil, y solo deja proponer 10 al día: así nadie averigua el de un vecino.
+- **El teclado nunca dice el piso ni el departamento.** Lleva a la persona y, al llegar, le dice «Ya llegaste. Es aquí», en pantalla y en voz alta. Tres intentos malos lo cierran 1 minuto, luego 5 y luego 30. Salir nunca pide código.
+- **Bitácora con foto**: cuando un código abre, la cámara de la cabina toma una foto y la manda a `POST /api/cabina/foto?uso=<id>`. De un código que no abre no se toma nada. Las fotos viven en el almacén privado (`visitas/<depto>/<id>`), las ven solo los de ese departamento y se borran a los 90 días o cuando ellos borran la bitácora. Todo está en `servidor/codigos.js`.
 - **Celular**: la placa del teclado es una etiqueta NFC con la liga `/app?elevador=1` (o `2`); la app ofrece el viaje a casa con un toque.
 - **Rooftop**: es matemático. Cada departamento va cada 11 días, viva la gente que viva y caiga en el día que caiga (`leToca` y `turnoDe` en `servidor/turnos.js`; no hay tabla que mantener). Cada día le toca a un piso completo, una terraza por departamento, y en cada vuelta cambian de terraza: 3 de cada 4 con alberca. De 10:00 a 4:00. Quien no va lo suelta y otro lo toma; su siguiente turno no se mueve.
 - **Que avise**: a las 18:00 del día anterior y a las 9:00 del día, al celular (Web Push cifrado, sin proveedor). La llave la crea el servidor y vive en D1. En iPhone la app tiene que estar en la pantalla de inicio. Además, una liga personal de calendario (`/calendario/<clave>.ics`) con un año de turnos y lo apartado.
@@ -246,7 +249,7 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
   { "lecturas": [{ "depto": "6A", "cual": "luz", "valor": 10432.7, "cuando": "2027-09-14T12:00:00Z" }] }
   ```
   `cual` es `luz` (kWh), `agua` (m³), `baja` o `sube` (GB). `valor` es lo acumulado del medidor, no lo del día: el servidor resta. Hasta 500 por envío; una vez por hora alcanza. Se puede reenviar sin miedo: lo repetido no suma. Si un medidor de luz o agua baja (lo cambiaron), se empieza de nuevo sin cobrar nada; si hubo días sin lectura, lo gastado se reparte entre ellos. Mientras no haya equipo, el administrador pega las lecturas del mes en el tablero.
-- **Privacidad**: el administrador da de alta residentes, pero no ve sus visitas ni sus códigos. De lo apartado ve el departamento, no la persona; los vecinos solo ven cuántos van. El registro se borra a los 90 días.
+- **Privacidad**: el administrador da de alta residentes, pero no ve sus visitas, sus fotos ni sus códigos. De lo apartado ve el departamento, no la persona; los vecinos solo ven cuántos van. El registro se borra a los 90 días.
 - **Lista de espera**: ve las cuatro partes con candado y una captura con datos de ejemplo (`node herramientas/capturas.mjs`; con `revisa`, toma todas las pantallas en `out/app/`).
 
 | Qué | Dónde |
@@ -254,8 +257,8 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 | Medidas, velocidad y paradas | `publico/src/datos/elevador.js` |
 | Cabina y botón en 3D | `cabina` y `botonElevador` en `publico/src/motor/piezas.js` |
 | App · teclado | `publico/app/` · `publico/cabina/` |
-| Servidor | `servidor/residente.js`, `servidor/elevador.js`, `servidor/turnos.js`, `servidor/amenidades.js`, `servidor/avisos.js`, `servidor/consumos.js` |
-| Base de datos | `migraciones/0002_residentes.sql`, `migraciones/0013_amenidades.sql`, `migraciones/0014_consumos.sql` |
+| Servidor | `servidor/residente.js`, `servidor/codigos.js`, `servidor/elevador.js`, `servidor/turnos.js`, `servidor/amenidades.js`, `servidor/avisos.js`, `servidor/consumos.js` |
+| Base de datos | `migraciones/0002_residentes.sql`, `migraciones/0013_amenidades.sql`, `migraciones/0014_consumos.sql`, `migraciones/0015_codigos_y_fotos.sql` |
 
 ## La fachada: «Portales»
 
