@@ -611,7 +611,7 @@ function armarEtiquetas() {
       const y = yNivel(act) + 0.1;
       for (const c of cuartosDe(act)) {
         const [x1, y1, x2, y2] = c.r;
-        if ((x2 - x1) * (y2 - y1) < 1.6 || (PUBLICO && act.tipo === 'depto' && c.unidad !== 'A')) continue;       // para todos, solo el departamento A: los otros tres son su espejo
+        if ((x2 - x1) * (y2 - y1) < 1.6 || (PUBLICO && act.tipo === 'depto' && c.unidad !== (estado.unidad || 'A'))) continue;       // para todos, solo un departamento: el A, o el que se está viendo (/3d#3D-plano)
         etiqueta(c.nombre, 'cuarto', new THREE.Vector3((x1 + x2) / 2 - P.cx, y, (y1 + y2) / 2 - P.cy), { tam: Math.max(x2 - x1, y2 - y1) });
       }
       if (!PUBLICO && (act.tipo === 'depto' || act.tipo === 'rooftop')) for (const [u, x, z] of [['A', -4.2, -13.6], ['B', 4.2, -13.6], ['C', -4.2, 13.6], ['D', 4.2, 13.6]])

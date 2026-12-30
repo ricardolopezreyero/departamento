@@ -1,12 +1,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  SERVIDOR · quién entra a dónde, y las solicitudes
 //    Todos             /  ·  /3d  (el edificio en 3D, con el código del modelo)  ·  /privacidad  ·  /fotos  ·  /recorrido  (el video, desde R2)
-//    Con cuenta        /ingreso  (portal del solicitante: precalifica, manda su expediente, firma su contrato y aparta su lugar)  ·  /brochure
+//    Con cuenta        /ingreso  (portal del solicitante: precalifica, manda su expediente, paga su cuota de ingreso y escoge su departamento)  ·  /brochure
 //    Residente         /app  (elevador, códigos, gimnasio y rooftop de su departamento; quién vive dónde está en D1)  ·  también el administrador
 //    Inversionista     /inversionista  (la corrida; los montos viven en KV)  ·  también el administrador
 //    Con su liga       /constancia  (cada parte del fideicomiso sube la suya; la liga trae la clave)
 //    Con su liga       /plano/<id>  (un plano, para el proveedor que lo va a cotizar)  ·  también el administrador, que los ve todos en /admin#planos
 //    Con su liga       /invitacion  (el brochure del accionista o del dueño del terreno; ahí mismo contesta)
+//    Con su liga       /firma  (el contrato de renta de cada persona autorizada: lo lee y lo firma sin entrar con su cuenta)
 //    Administrador     /admin  ·  /fideicomiso  (quién participa y el contrato)  ·  /cabina (el teclado del elevador)  ·  /molde  (con planos, cortes y cuartos de máquinas)  ·  /anuncios
 //  Quién es quién vive en KV (ACCESO, llave rol:<correo> = dueno o inversionista), no aquí: el repo es público.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -108,13 +109,13 @@ async function api(req, env, url) {
   if (ruta === 'invitacion' && post) return invitaciones.invitacion(req, env);
   const yo = await quienEs(req, env, url);
   if (ruta === 'solicitud' && post) return solicitar(req, env, null);
+  if (ruta === 'firma' && post) return firma.porLiga(req, env, yo);                 // la liga personal de firma: quien la tiene lee y firma su contrato
   if (!yo) return mal('Entra con tu cuenta.', 401);
   // Quien borró su solicitud conserva su contrato firmado: por eso se dice aparte si tiene uno
   if (ruta === 'mia') { await seleccion.avanza(env); const s = await deQuien(env, yo.correo); return json({ yo, solicitud: await seleccion.publica(env, s), ...(s ? {} : { contrato: await firma.estado(env, yo.correo) }) }); }
   if (ruta === 'mia/solicitud' && post) return (await deQuien(env, yo.correo)) ? mal('Ya tienes una solicitud.', 409) : solicitar(req, env, yo);
   if (ruta === 'mia/borrar' && post) { const s = await deQuien(env, yo.correo); if (s) await seleccion.borra(env, s.id); return json({ ok: true }); }
-  if (ruta === 'mia/contrato' && !post) return firma.contrato(env, url, yo, await deQuien(env, yo.correo));
-  if (ruta === 'mia/firma' && post) return firma.firma(req, env, yo, await deQuien(env, yo.correo));
+  if (ruta === 'mia/contrato' && !post) return firma.contrato(env, yo, await deQuien(env, yo.correo));
   if (ruta.startsWith('mia/') && post) return seleccion.mia(ruta.slice(4), req, env, url, yo, deQuien);
   if (ruta.startsWith('archivo/') && !post) return seleccion.archivo(ruta.slice(8), env, yo, deQuien);
 
@@ -152,7 +153,7 @@ async function api(req, env, url) {
   return mal('No existe.', 404);
 }
 
-const PAGINAS = { '/': '/inicio.html', '/ingreso': '/ingreso.html', '/admin': '/admin.html', '/app': '/app.html', '/cabina': '/cabina.html', '/inversionista': '/inversionista.html', '/fideicomiso': '/fideicomiso.html', '/constancia': '/constancia.html', '/invitacion': '/invitacion.html', '/molde': '/molde.html', '/3d': '/tresde.html', '/privacidad': '/privacidad.html', '/cuadros': '/cuadros.html' };
+const PAGINAS = { '/': '/inicio.html', '/ingreso': '/ingreso.html', '/admin': '/admin.html', '/app': '/app.html', '/cabina': '/cabina.html', '/inversionista': '/inversionista.html', '/fideicomiso': '/fideicomiso.html', '/constancia': '/constancia.html', '/invitacion': '/invitacion.html', '/firma': '/firma.html', '/molde': '/molde.html', '/3d': '/tresde.html', '/privacidad': '/privacidad.html', '/cuadros': '/cuadros.html' };
 const pagina = (env, url, ruta) => env.ASSETS.fetch(new Request(url.origin + ruta));
 
 // El recorrido en video sale de R2 por partes: arranca rápido, deja adelantar y el iPhone lo acepta
@@ -185,7 +186,7 @@ export default {
       if (req.method !== 'GET' && req.method !== 'HEAD') return mal('Método no permitido.', 405);
       if (ruta.startsWith('/recorrido/') && ruta.endsWith('.mp4')) return await recorrido(req, env, ruta);
       if (ruta.length > 1 && ruta.endsWith('/')) return Response.redirect(url.origin + ruta.slice(0, -1) + url.search, 301);
-      if (/^\/(inicio|index|ingreso|admin|app|cabina|inversionista|fideicomiso|constancia|invitacion|molde|tresde|privacidad|cuadros)\.html$/.test(ruta)) return Response.redirect(url.origin + (/inicio|index/.test(ruta) ? '/' : /tresde/.test(ruta) ? '/3d' : ruta.slice(0, -5)) + url.search, 301);
+      if (/^\/(inicio|index|ingreso|admin|app|cabina|inversionista|fideicomiso|constancia|invitacion|firma|molde|tresde|privacidad|cuadros)\.html$/.test(ruta)) return Response.redirect(url.origin + (/inicio|index/.test(ruta) ? '/' : /tresde/.test(ruta) ? '/3d' : ruta.slice(0, -5)) + url.search, 301);
       if (ruta === '/puerta.html' || ruta === '/plano.html') return Response.redirect(url.origin + '/ingreso', 302);
 
       const admin = SOLO_ADMIN.test(ruta), socio = DE_INVERSION.test(ruta), cuenta = CON_CUENTA.test(ruta), vive = DE_RESIDENTE.test(ruta), esPlano = planos.RUTA.exec(ruta), destino = esPlano?.[1] ? '/plano.html' : PAGINAS[ruta], esPagina = !!destino;
@@ -205,7 +206,7 @@ export default {
       const h = new Headers(r.headers);
       h.set('x-content-type-options', 'nosniff'); h.set('referrer-policy', 'strict-origin-when-cross-origin'); h.set('x-frame-options', 'SAMEORIGIN');
       if (admin || socio || cuenta || vive) { h.set('cache-control', 'private, no-cache'); h.set('x-robots-tag', 'noindex'); h.set('vary', 'cookie'); if (esPlano) h.set('referrer-policy', 'no-referrer'); }
-      else if (ruta === '/constancia' || ruta === '/invitacion') { h.set('x-robots-tag', 'noindex'); h.set('referrer-policy', 'no-referrer'); h.set('x-frame-options', 'DENY'); }
+      else if (ruta === '/constancia' || ruta === '/invitacion' || ruta === '/firma') { h.set('x-robots-tag', 'noindex'); h.set('referrer-policy', 'no-referrer'); h.set('x-frame-options', 'DENY'); }
       else if (/^\/(src|vendor|arte)\//.test(ruta) && r.ok) h.set('cache-control', 'public, no-cache');          // se guarda, pero siempre pregunta si cambió: los módulos deben ir parejos
       else if (/^\/(fotos|giro|recorrido)\//.test(ruta) && r.ok) h.set('cache-control', 'public, max-age=604800');
       // El iPhone pide el video por partes y no lo reproduce si se le entrega completo

@@ -10,10 +10,11 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/` | Todos | La página de venta y el pre registro |
 | `/3d` | Todos | El edificio en 3D: se arma, se gira, se separan sus pisos y se entra a los lugares que se le enseñan a quien quiere vivir aquí |
 | `/invitacion` | Quien recibe la liga de un brochure | Los números que le tocan, y contesta si le interesa |
-| `/ingreso` | Quien entra con Google | Su solicitud, brochure, fotos y amenidades. Lo demás se ve cerrado |
+| `/ingreso` | Quien entra con Google | Su solicitud, el pago de su cuota de ingreso, la elección de su departamento, brochure, fotos y amenidades. Lo demás se ve cerrado |
 | `/inversionista` | Inversionista invitado y administrador | La propuesta, los 240 meses y las cuentas. El administrador también mueve los números y da acceso |
 | `/fideicomiso` | Administrador | Quién participa, banco y notaría, y los dos contratos (fideicomiso y renta) listos para Word o PDF |
 | `/constancia#…` | Quien recibe su liga | Sube su constancia de situación fiscal. La liga sirve una vez y vence en 30 días |
+| `/firma#…` | Quien recibe su liga | Lee su contrato de renta y lo firma con el dedo, sin entrar con su cuenta |
 | `/app` | Residente y administrador | Elevador, códigos y visitas, gimnasio, rooftop y contrato de su departamento. El administrador ve uno de muestra |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
 | `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures y los 12 anuncios, con texto, liga y descarga |
@@ -154,13 +155,15 @@ El brochure para quien quiere vivir ahí es otro y está en `publico/brochure/`.
 
 ## Selección y lista de espera
 
-Todo pasa en la aplicación: pre registro, precalificación, preaprobación, expediente (fotos, currículum y redes de cada adulto), autorización, firma del contrato de renta, pago de $3,333, lista por zona, oferta y entrega.
+Todo pasa en la aplicación: pre registro, precalificación, preaprobación, expediente (fotos, currículum y redes de cada adulto), autorización, firma del contrato de renta en su liga personal, pago de la cuota de ingreso, elección de departamento y entrega.
 
 - **Los pasos** están en `publico/etapas.js` y los cambios de estado en `servidor/seleccion.js`. Solo `pasa()` cambia un estado, y solo si nadie lo cambió antes; todo queda en `historial`.
-- **La fila** es por zona, en el orden en que pagaron. La oferta dura 72 horas desde que se marca «Ya le avisé». Quien la deja pasar conserva su lugar.
+- **La cuota de ingreso** son los meses de renta que dice el contrato (`CUOTA` en `publico/fideicomiso/renta.js`) más IVA. El monto lo calcula el servidor con la renta de la versión publicada (`cuota()` en `servidor/firma.js`). Solo se cobra con el contrato firmado y si hay un departamento libre en su zona: quien paga siempre escoge.
+- **Los departamentos** se abren en `/admin#lista`: uno, varios separados con comas, o «todos». Al pagar, la app aparta uno para esa persona, en el orden en que pagaron, y le deja escoger ese o cualquier otro que esté libre. Un departamento nunca queda con dos personas (índice `ofertas_viva`). Tiene 72 horas desde que se marca «Ya le avisé»; si no escoge, conserva su lugar.
+- **Cada departamento se ve como es** (`publico/ingreso-deptos/`): su plano amueblado, su altura, hacia dónde ve y su segunda recámara. Los cuatro planos salen del modelo con `npm run deptos`. En 3D cada uno tiene su liga: `/3d#6A` lo señala en la torre, y `/3d#6A-sala` (o `plano`, `cocina`, `recamara`, `noche`) entra a ese piso y de ese lado.
 - **Cerrar una solicitud** pide un motivo de una lista cerrada (`MOTIVOS`): solo razones que se pueden comprobar.
 - **Los archivos** van a R2 (`EXPEDIENTES`), solo los ven su dueño y el administrador, y a las fotos se les quita la ubicación. Se borran 30 días después de cerrar o 12 meses después de autorizar.
-- **El pago es una demostración** (`servidor/pago.js`, `PROVEEDOR = 'demo'`). Para cobrar de verdad se escribe el adaptador del proveedor con `abre` y `lee` y se cambia `PROVEEDOR`. Quien pagó en demostración conserva su lugar, pero se le pide el pago real antes de ofrecerle un departamento.
+- **El pago es una demostración** (`servidor/pago.js`, `PROVEEDOR = 'demo'`). Para cobrar de verdad se escribe el adaptador del proveedor con `abre` y `lee` y se cambia `PROVEEDOR`. Quien pagó en demostración conserva su lugar, pero se le pide el pago real antes de dejarle escoger.
 - **Los avisos** son mensajes de WhatsApp ya escritos: el administrador los manda con un toque.
 - **El documento interno** está en `/admin#comercial` y se guarda en PDF.
 
@@ -196,11 +199,12 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 - **Los dos diagramas** (cómo entras y el calendario del pago) están en `publico/fideicomiso/diagramas.js`, junto a los del fideicomiso.
 - **Se itera en el mismo tablero**, en «Contrato de renta». Observaciones e Historial muestran un documento a la vez y recuerdan cuál.
 - **Los topes de luz y agua y las personas por departamento** se escriben en «Banco y notaría» y viven en KV (`fideicomiso`).
-- **Se publica a mano** en `/fideicomiso#firmas`. Publicar guarda el texto exacto y su huella (SHA-256) en D1 (`renta_publicadas`). Una versión publicada no se edita: si el texto cambia, se publica otra. No se puede publicar mientras falten datos o haya cambios por revisar. Mientras no haya nada publicado, el alta funciona como antes.
-- **Se firma una sola vez**, en `/ingreso#contrato` («Mi contrato»), cuando la solicitud ya está autorizada y antes de pagar: iniciales junto a las reglas principales y a los dos diagramas, nombre completo y aceptación. El servidor es `servidor/firma.js`; las firmas viven en D1 (`firmas`, migración `0010`).
+- **Se publica a mano** en `/fideicomiso#firmas`. Publicar guarda el texto exacto y su huella (SHA-256) en D1 (`renta_publicadas`). Una versión publicada no se edita: si el texto cambia, se publica otra. No se puede publicar mientras falten datos o haya cambios por revisar. Mientras no haya nada publicado, nadie firma ni paga.
+- **Se firma una sola vez, en una liga personal** (`/firma#<solicitud>.<sello>`) que el administrador manda por WhatsApp cuando autoriza. No pide entrar con cuenta: se lee, se dibuja la firma con el dedo o se escribe el nombre, se marca una casilla y listo. La página está en `publico/firma/`, el servidor en `servidor/firma.js` y las firmas en D1 (`firmas`, migraciones `0010` y `0011`), con el trazo como imagen.
+- **El sello de la liga** es un HMAC con el secreto `firma:llave` de KV, que se crea solo. Cambiarlo cancela todas las ligas entregadas. La liga deja de servir si la solicitud se cierra o se borra. `/firma#muestra` enseña la página al administrador, sin poder firmar.
 - **La firma es de la cuenta, no de la solicitud:** sirve para todas las estancias y se queda aunque la persona borre su solicitud. Si se publica una versión nueva, ve qué cambió y la acepta antes de seguir.
-- **Sin firma en la versión de hoy** no se puede pagar, aceptar un departamento ni recibirlo. Las tres trancas están en `servidor/seleccion.js`.
-- **Es una firma electrónica simple:** nombre escrito, cuenta, fecha, hora, dirección de internet, navegador y huella del texto. No lleva sello de tiempo de un tercero. Si el abogado lo pide, el proveedor se conecta en `firma()`.
+- **Sin firma en la versión de hoy** no se puede pagar, escoger un departamento ni recibirlo. Las tres trancas están en `servidor/seleccion.js`.
+- **Es una firma electrónica simple:** trazo, nombre, liga personal, fecha, hora, dirección de internet, navegador y huella del texto. No lleva sello de tiempo de un tercero. Si el abogado lo pide, el proveedor se conecta en `porLiga()`.
 - **La hoja del contrato** se dibuja igual en el tablero y en la aplicación: `publico/hoja.js` y `publico/hoja.css`. La Carátula la llena el servidor al firmar; el orden de sus renglones está atado a `CARATULA` en `servidor/firma.js`.
 
 ## Elevadores y app del residente

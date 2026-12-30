@@ -10,6 +10,7 @@ import { EMPRESA, pesos } from './contrato.js';
 
 // Las reglas del dinero, en un solo lugar: de aquí salen el texto y los diagramas
 export const CUOTA = 2;                 // meses de renta que cuesta entrar. No se devuelven
+export const IVA = 0.16;                // el IVA que se suma a la renta y a la cuota de ingreso al cobrarlas
 export const LIMITE = 5;                // último día del mes para pagar sin recargo
 export const TRAMO = 10, RECARGOS = [100, 200, 300];   // pesos por día de atraso, en tramos de diez días
 export const REGALO = 20;               // por cada tantos meses pagados por adelantado, uno de regalo
@@ -71,7 +72,7 @@ export function renta(d, hoy) {
   B.push({ t: 'h', x: 'Diagrama 1. Cómo entras.' }, { t: 'diagrama', n: 1, ...entrada({ meses: CUOTA, dias: [1, LIMITE] }) });
   P(`**Firmas una vez y pagas dos cosas:** tu cuota de ingreso, que hoy es de ${hoyCuota}, y tu primer mes de renta, que hoy es de ${hoyRenta}. La cuota de ingreso es un pequeño filtro: queremos residentes que vengan a quedarse.`);
   B.push({ t: 'h', x: 'Diagrama 2. El calendario de tu pago.' }, { t: 'diagrama', n: 2, ...pagos({ recargos: RECARGOS, tramo: TRAMO, limite: LIMITE }) });
-  P(`**Nos gusta cobrar del día 1 al día ${LIMITE}** porque con tu renta se paga la operación del edificio y hay que tener tiempo para hacerlo bien. Con cargo automático no tienes que acordarte.`, 'Pon tus iniciales, en la aplicación, junto a estas reglas y a los dos diagramas: así consta que los leíste antes de firmar.');
+  P(`**Nos gusta cobrar del día 1 al día ${LIMITE}** porque con tu renta se paga la operación del edificio y hay que tener tiempo para hacerlo bien. Con cargo automático no tienes que acordarte.`, 'Al firmar confirmas que leíste estas reglas y los dos diagramas.');
 
   parte('Quiénes firman');
   P(`**Nosotros.** ${empresa}, a quien se llama **«Departamento Ideal»** o **«nosotros»**. Es dueña del concepto, de la marca y de la aplicación, y opera el edificio. **Quien te renta es el dueño del edificio de tu Carátula,** a quien se llama el **«Dueño»**: hoy, un fideicomiso cuyo fiduciario es ${banco}, o quien lo sustituya. Nosotros firmamos como su apoderada y, por cuenta propia, por la marca, la aplicación y el sistema. **Todo lo que este contrato dice a favor nuestro vale también a favor del Dueño.**`,
