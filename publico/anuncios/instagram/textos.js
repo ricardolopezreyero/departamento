@@ -19,7 +19,8 @@ export const LINEA = {
   reglas: [
     ['Fotos', 'Parecen foto, nunca dibujo. Luz de sol bajo o de lámpara, madera, ladrillo y algo que alguien acaba de usar. Sin texto encima.'],
     ['Diseños', 'Un color de fondo, una idea y un dibujo sencillo. El arco se repite, porque es del edificio. Títulos en Space Grotesk y lo demás en Inter.'],
-    ['Ritmo', 'Tres fotos y un diseño, siempre. Así los diseños hacen una diagonal en la cuadrícula.'],
+    ['Ritmo', 'Tres fotos y un diseño, siempre. Así los diseños hacen una diagonal en la cuadrícula. Los clips van de tres en tres, en su propio renglón.'],
+    ['Clips', 'De 3 a 5 segundos. Los cortes caen en la música y solo suena lo que se ve. Sin letras en el feed; en historias, una frase.'],
     ['Voz', 'Hablamos de tú, corto y con humor. Primero la vida, luego el dato. Una idea por publicación.'],
     ['Datos', 'Solo lo que está en el proyecto. Nada de «lujo», «exclusivo» ni «últimos lugares». No inventamos vecinos ni opiniones.'],
     ['Cierre', 'Una de cada cuatro invita a contestar. El precio y el pre registro salen poco: más o menos en una de cada quince.'],
@@ -245,3 +246,70 @@ export const PUBLICACIONES = [
   { titulo: 'Un columpio con vista', foto: { de: 'ig-columpio', mapa: true }, alt: 'Columpio de madera frente a un arco de ladrillo con la sierra al fondo y sol de mañana.',
     texto: '¿Hace cuánto que no te subes a un columpio?\n\nEste está en lo alto del edificio, es para dos y tiene la sierra enfrente.\n\nAquí te espera.', tags: [D, 'VistaALaMontaña', 'ParqueElevado', S, 'Monterrey'] },
 ].map((p, i) => ({ n: i + 1, id: String(i + 1).padStart(2, '0'), ...p }));
+
+// Los clips: 27, en nueve renglones de tres. «tras» dice después de qué publicación va cada renglón; así no mueven la diagonal de los diseños.
+// En el feed van sin letras (3:4). La historia es vertical (9:16) y lleva «frase». La edición de cada uno está en herramientas/clips-ig.mjs. s: segundos.
+export const CLIPS = [
+  { id: 'v01', tras: 6, s: 5, titulo: 'Ahí está tu casa', frase: 'Es la dorada.', mapa: true, alt: 'Vuelo sobre Valle Oriente que baja hacia el edificio, iluminado por el sol de la tarde.',
+    texto: 'Desde arriba, Monterrey parece infinito.\n\nHasta que encuentras tu casa. Es la dorada.', tags: [D, V, S, 'Monterrey', 'VistaAérea'] },
+  { id: 'v02', tras: 6, s: 3, titulo: 'Pásale', frase: 'Pásale. Estás en tu casa.', alt: 'La cámara recorre el lobby: sofá con cojines de colores, sillones verdes y lámparas redondas.',
+    texto: 'Pásale.\n\nAsí empieza llegar a casa: luz cálida, un sofá y nadie con prisa.', tags: [D, 'Lobby', 'DiseñoDeInteriores', S, 'Interiorismo'] },
+  { id: 'v03', tras: 6, s: 3, titulo: 'Vuelta por la alberca', frase: '¿Quién se mete primero?', mapa: true, alt: 'Vuelo sobre la alberca del rooftop, con pérgola de madera y la ciudad al fondo.',
+    texto: 'Tres segundos de alberca.\n\nLos otros 64,797 de tu turno te los dejamos a ti.\n\n¿A quién invitas?', tags: [D, 'AlbercaEnRooftop', 'Rooftop', S, 'Monterrey'] },
+
+  { id: 'v04', tras: 18, s: 5, titulo: 'Todo esto es tu casa', alt: 'Un arco sobre fondo ladrillo deja ver la alberca, la cocina, el gimnasio, el lobby, la recámara y la pérgola. Dice «Todo esto es tu casa».',
+    texto: 'La recámara, sí. Y la cocina.\n\nPero también la alberca, el gimnasio, el lobby y la pérgola. Todo viene en la misma renta.\n\n¿Por dónde empiezas?', tags: [D, 'TodoIncluido', S, 'DepartamentosEnRenta', 'VivirEnSanPedro'], mapa: true },
+  { id: 'v05', tras: 18, s: 5, titulo: 'Contraluz', frase: 'A esta hora, San\u00a0Pedro se pone así.', mapa: true, alt: 'La cámara rodea el edificio de ladrillo mientras el sol bajo ilumina la bruma detrás.',
+    texto: 'Dura poquito.\n\nPor eso conviene que te agarre en tu casa.', tags: [D, 'AtardecerEnMonterrey', 'Arquitectura', S, V] },
+  { id: 'v06', tras: 18, s: 3, titulo: 'Se abren las puertas', frase: 'Se acabaron los pretextos.', alt: 'Las puertas del elevador se abren y aparece el reloj de 18 estaciones del gimnasio.',
+    texto: '«Es que el gimnasio me queda muy lejos.»\n\nEstá a un elevador. Tres segundos y ya se abrieron las puertas.', tags: [D, 'GimnasioEnCasa', 'Rutina', S, 'VidaSana'] },
+
+  { id: 'v07', tras: 30, s: 5, titulo: 'Asómate', frase: 'Asómate a tu casa.', mapa: true, alt: 'La cámara llega a una terraza, cruza la ventana y entra a la recámara con sol.',
+    texto: 'Asómate.\n\nLa cama está tendida, la lámpara prendida y el sol ya se metió. Nada más faltas tú.', tags: [D, 'DepartamentoAmueblado', 'Recámara', S, 'LuzNatural'] },
+  { id: 'v08', tras: 30, s: 5, titulo: 'Un día en cinco segundos', frase: 'Un día aquí, en cinco segundos.', mapa: true, alt: 'Seis momentos seguidos: el sol en la recámara, la cocina, el gimnasio, la alberca, la pérgola y el edificio de noche.',
+    texto: 'Despiertas. Desayunas. Entrenas. Nadas. Cenas. Llegas.\n\nBueno, llegar no: ya estabas en tu casa.', tags: [D, 'VivirEnSanPedro', 'TodoIncluido', S, 'EstiloDeVida'] },
+  { id: 'v09', tras: 30, s: 5, titulo: 'Vuelta por la cocina', frase: '¿Qué vas a cocinar primero?', alt: 'La cámara rodea la barra de la cocina: frutero, parrilla, lámparas negras y bancos naranjas.',
+    texto: 'Una vuelta completa a la barra.\n\nEs el recorrido que vas a hacer cada vez que alguien pregunte «¿qué hay de cenar?».\n\n¿Qué vas a cocinar primero?', tags: [D, 'CocinaConIsla', 'Cocina', 'DiseñoDeInteriores', S] },
+
+  { id: 'v10', tras: 42, s: 3, titulo: 'Un paso atrás', frase: 'Y todo esto ya viene puesto.', alt: 'La cámara se aleja de la cocina y aparece la sala completa, con sofá, mesa de centro y sillón verde.',
+    texto: 'Da un paso atrás.\n\nEl sofá, la mesa, el tapete, las lámparas y los bancos. Todo ya estaba aquí cuando llegaste.', tags: [D, 'DepartamentoAmueblado', 'Sala', 'Interiorismo', S] },
+  { id: 'v11', tras: 42, s: 5, titulo: 'Todo lo naranja', frase: 'Nos gusta el naranja. ¿Se nota?', mapa: true, alt: 'Seis detalles naranjas del edificio: la manta de la cama, los bancos, el frutero, el reloj del gimnasio, un cojín del lobby y los arcos de arriba encendidos.',
+    texto: 'Nos gusta el naranja. ¿Se nota?\n\nLa manta, los bancos, la fruta, el reloj del gimnasio, el cojín del lobby y hasta los arcos de arriba.\n\n¿Cuál te llevas?', tags: [D, 'Detalles', 'DiseñoDeInteriores', 'Interiorismo', S] },
+  { id: 'v12', tras: 42, s: 3, titulo: 'De arco en terraza', frase: 'Alguien ya prendió la luz.', mapa: true, alt: 'La cámara baja por la fachada de ladrillo, de los arcos a las terrazas con celosías y luces encendidas.',
+    texto: 'Bajando despacito, terraza por terraza.\n\nEn cada una hay una lámpara prendida y una celosía a medio abrir.', tags: [D, 'Fachada', 'Celosía', 'Ladrillo', S] },
+
+  { id: 'v13', tras: 51, s: 3, titulo: 'Arco, arco, arco', frase: 'Cuenta los arcos.', mapa: true, alt: 'Tres tomas con arcos: los de arriba del edificio, el ventanal del gimnasio y los de la entrada de noche.',
+    texto: 'Arriba, en el gimnasio y en la entrada.\n\nNos dijeron que con uno bastaba. No hicimos caso.', tags: [D, 'Arcos', 'ArquitecturaMexicana', 'Ladrillo', S] },
+  { id: 'v14', tras: 51, s: 3, titulo: 'De las pesas a los anillos', frase: 'Empieza donde quieras.', alt: 'La cámara cruza el gimnasio, de las mancuernas a la pared de barras de madera y los anillos.',
+    texto: 'Mancuernas de un lado. Anillos del otro. En medio, el trineo y tu fuerza de voluntad.\n\n¿Por cuál empiezas?', tags: [D, 'Gimnasio', 'EntrenamientoFuncional', 'VidaSana', S] },
+  { id: 'v15', tras: 51, s: 5, titulo: 'Todo lo verde', frase: 'Y también nos gusta el verde.', mapa: true, alt: 'Seis detalles verdes: el jardín vertical de la fachada, un sillón, el pasto del gimnasio, los sillones del lobby, una planta y el rooftop.',
+    texto: 'También nos gusta el verde.\n\nEl de la fachada se riega con el agua que sueltan los climas. El del sillón no necesita agua.', tags: [D, 'JardínVertical', 'ArquitecturaSustentable', 'Detalles', S] },
+
+  { id: 'v16', tras: 60, s: 3, titulo: 'El sol dibuja', frase: 'Hoy no hay prisa.', alt: 'El sol entra por la celosía y dibuja rayas de luz en la pared y la cama.',
+    texto: 'Todos los días el sol pasa por la celosía y hace un dibujo distinto en tu pared.\n\nEs el único cuadro que cambia solo.', tags: [D, 'LuzNatural', 'Celosía', 'Recámara', S] },
+  { id: 'v17', tras: 60, s: 5, titulo: 'Arriba, en medio y abajo', frase: 'Todo pasa en el mismo edificio.', mapa: true, alt: 'Tres videos apilados: arriba el rooftop, en medio la sala de un departamento y abajo el gimnasio.',
+    texto: 'Arriba, la alberca.\nEn medio, tu casa.\nAbajo, el gimnasio.\n\nTodo pasa al mismo tiempo y en el mismo edificio. ¿En qué piso estarías ahorita?', tags: [D, 'TodoIncluido', 'Arquitectura', S, 'VivirEnSanPedro'] },
+  { id: 'v18', tras: 60, s: 3, titulo: 'Por encima de la mesa', frase: 'La mesa ya está puesta.', mapa: true, alt: 'Vuelo que pasa junto a la pérgola del rooftop, sobre una mesa larga puesta, con la sierra al fondo.',
+    texto: 'Los platos ya están. Los focos también.\n\nFalta que alguien diga «yo llevo el hielo».', tags: [D, 'Pérgola', 'TerrazaConVista', 'CenaConAmigos', S] },
+
+  { id: 'v19', tras: 69, s: 5, titulo: 'Tres repeticiones', frase: 'Una. Dos. Tres.', alt: 'La cámara avanza y regresa tres veces frente al trineo del gimnasio, como haciendo repeticiones.',
+    texto: 'Una.\nDos.\nTres.\n\nListo, ya entrenaste.', tags: [D, 'Rutina', 'EntrenamientoFuncional', 'GimnasioEnCasa', S] },
+  { id: 'v20', tras: 69, s: 5, titulo: 'Directo a la azotea', frase: 'Tu próximo sábado.', mapa: true, alt: 'Vuelo que se acerca al último piso y descubre las terrazas del rooftop con alberca y pérgola.',
+    texto: 'Hay gente que busca plan para el sábado.\n\nY hay gente que nada más sube.', tags: [D, 'Rooftop', 'AlbercaPrivada', S, 'NocheDeAmigos'] },
+  { id: 'v21', tras: 69, s: 5, titulo: 'De la sala a la calle', frase: 'Sales un rato.', mapa: true, alt: 'La cámara sale del lobby encendido, cruza la puerta de cristal y descubre los arcos de ladrillo al anochecer.',
+    texto: 'Sales un rato.\n\nNi siquiera has llegado a la banqueta y ya se te antojó regresar.', tags: [D, 'Lobby', 'Arcos', 'Arquitectura', S] },
+
+  { id: 'v22', tras: 78, s: 5, titulo: 'Piso por piso', frase: '¿En qué piso te ves?', mapa: true, alt: 'La cámara sube por la fachada encendida, de la entrada al último piso.',
+    texto: 'Once pisos de casas y un rooftop.\n\n¿En cuál te ves? Escríbenos el número.', tags: [D, 'MonterreyDeNoche', 'Fachada', V, S] },
+  { id: 'v23', tras: 78, s: 5, titulo: 'Por el arco', mapa: true, alt: 'Un arco sobre fondo crema deja ver el edificio encendido al anochecer. Dice «Estás en tu casa».',
+    texto: 'Es lo primero que uno dice cuando abre la puerta.\n\nAquí es literal.', tags: [D, S, 'VivirEnSanPedro', 'Arcos', 'Monterrey'] },
+  { id: 'v24', tras: 78, s: 3, titulo: 'Se prenden los faroles', frase: 'Buenas noches, San\u00a0Pedro.', mapa: true, alt: 'La cámara se aleja de la entrada de noche; aparecen los faroles, las bancas y las terrazas encendidas.',
+    texto: 'Buenas noches, San Pedro.\n\nTe dejamos la luz prendida.', tags: [D, 'BuenasNoches', 'MonterreyDeNoche', 'Iluminación', S] },
+
+  { id: 'v25', tras: 90, s: 5, titulo: 'Tu casa y tu ciudad', frase: 'Tu casa. Y tu ciudad.', mapa: true, alt: 'La cámara se aleja del edificio a toda velocidad hasta mostrar la ciudad y la sierra.',
+    texto: 'Esta es tu casa.\n\nY esta es tu ciudad.\n\nYa se conocían, ¿verdad?', tags: [D, 'Monterrey', V, 'SierraMadre', S] },
+  { id: 'v26', tras: 90, s: 5, titulo: 'De día y de noche', frase: '¿De día o de noche?', mapa: true, alt: 'El edificio con sol de tarde se transforma en el mismo edificio encendido al anochecer.',
+    texto: 'De día se pinta de dorado. De noche se prende.\n\n¿Con cuál te quedas?', tags: [D, 'Arquitectura', 'Fachada', 'AtardecerEnMonterrey', S] },
+  { id: 'v27', tras: 90, s: 5, titulo: 'De regreso a casa', frase: 'Ya llegaste.', mapa: true, alt: 'La cámara avanza rápido desde la calle hacia el edificio encendido hasta llegar a la puerta del lobby.',
+    texto: 'Doblas la esquina, ves la luz y ya te sientes mejor.\n\nYa llegaste.', tags: [D, 'VolverACasa', S, 'MonterreyDeNoche', V] },
+];

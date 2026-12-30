@@ -17,7 +17,7 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/firma#…` | Quien recibe su liga | Lee su contrato de renta y lo firma con el dedo, sin entrar con su cuenta |
 | `/app` | Residente y administrador | Elevador, códigos y visitas, gimnasio, rooftop y contrato de su departamento. El administrador ve uno de muestra |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
-| `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures, los 24 anuncios y 6 clips, con texto, liga y descarga, y la maqueta de Instagram |
+| `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures, los 24 anuncios y 6 clips, con texto, liga y descarga, y la maqueta de Instagram con sus 27 clips |
 | `/molde` | Administrador | El modelo 3D con planos, rayos X, cortes, capas y cuartos de máquinas |
 
 - El candado está en el servidor (`servidor/index.js`), no en la página: sin permiso, el archivo no se entrega.
@@ -660,12 +660,15 @@ La portada lleva el recorrido de dos minutos (`#recorrido`). No baja nada hasta 
 
 ## Instagram
 
-`/admin#instagram` es la maqueta de la cuenta: perfil, seis destacadas, la línea de imagen y 90 publicaciones con su texto, cinco hashtags y texto alternativo. No está conectada con Instagram y la cuenta todavía no existe; el nombre de usuario es una propuesta.
+`/admin#instagram` es la maqueta de la cuenta: perfil, seis destacadas, la línea de imagen, 90 imágenes y 27 clips, cada pieza con su texto, cinco hashtags y texto alternativo. No está conectada con Instagram y la cuenta todavía no existe; el nombre de usuario es una propuesta.
 
-- **Lo que dice** está en `publico/anuncios/instagram/textos.js`, en el orden en que se publica. Van de tres en tres para que cuadren los renglones y en seis capítulos (`CAPITULOS`). Las 13 a 15 y las 61 a 63 forman dos panorámicas. Desde la 31, cada cuarta publicación es un diseño: en la cuadrícula hacen una diagonal, así que no se inserta una sola.
+- **Lo que dice** está en `publico/anuncios/instagram/textos.js`, en el orden en que se publica. Van de tres en tres para que cuadren los renglones y en seis capítulos (`CAPITULOS`). Las 13 a 15 y las 61 a 63 forman dos panorámicas. Desde la 31, cada cuarta publicación es un diseño: en la cuadrícula hacen una diagonal, así que no se inserta una sola; los clips entran por renglones completos de tres y no la mueven.
 - **La línea de imagen** (`LINEA`: idea, colores, reglas de foto, diseño, voz y datos) es lo que hay que seguir para hacer las próximas.
 - **Las imágenes** miden 1080 × 1440 (3:4), la proporción de la cuadrícula. Se arman con `npm run instagram -- <maestro 4K> [01 02 … perfil destacadas]` (`herramientas/instagram.mjs`): 66 fotos sin texto y 24 diseños. Las fotos `ig-…` salen del modelo del edificio en Blender, que vive fuera del repositorio.
-- **«Descargar todo»** arma en el navegador un ZIP con las publicaciones numeradas, el perfil, las portadas y los textos. «Ya está publicada» se recuerda en ese navegador.
+- **Los 27 clips** (`CLIPS` en `textos.js`; la edición, en `herramientas/clips-ig.mjs`) duran de 3 a 5 segundos y salen del maestro con `npm run clips-ig -- <maestro 4K> <carpeta de sonidos> <camara.json> [v01 …]`. Con `PRUEBA=1` salen a la mitad de tamaño, para revisar rápido. Cada uno viene en publicación (3:4, sin letras) y en historia (9:16, con una frase), con música y solo ambiente.
+- **La edición va a compás:** cada toma dura un número entero de pulsos (.795 s), así los cortes caen en la música. `clips-ig.py` hace los cortes, las reversas, las idas y vueltas, el trío y los arcos; el ambiente sigue las reglas de `clips-sonido.py`: solo suena lo que se ve.
+- **Los mp4 van a R2**, no al repositorio: `wrangler r2 object put departamento-videos/clips/ig/<archivo> --file out/clips-ig/<archivo> --remote`. Se entregan en `/anuncios/clips/ig/<archivo>`, solo a administradores. Las portadas sí están en `publico/anuncios/instagram/`.
+- **«Descargar imágenes»** arma en el navegador un ZIP con las imágenes numeradas en el orden en que se suben, el perfil, las portadas y los textos. Los clips se bajan aparte, por medida y por sonido. «Ya está publicada» se recuerda en ese navegador.
 - Donde se ve la ciudad, el texto lleva los créditos de los mapas. Al cambiar el orden, cambiar también los números de `DESTACADAS`.
 
 ## Anuncios y clips

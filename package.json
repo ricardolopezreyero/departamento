@@ -12,6 +12,7 @@
     "instagram": "node herramientas/instagram.mjs",
     "anuncios": "node herramientas/anuncios.mjs",
     "clips": "node herramientas/clips.mjs",
+    "clips-ig": "node herramientas/clips-ig.mjs",
     "vendor": "cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js publico/vendor/ && cp node_modules/three/examples/jsm/controls/OrbitControls.js node_modules/three/examples/jsm/utils/BufferGeometryUtils.js node_modules/three/examples/jsm/environments/RoomEnvironment.js publico/vendor/"
   },
   "repository": {

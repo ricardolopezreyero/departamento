@@ -160,7 +160,7 @@ const pagina = (env, url, ruta) => env.ASSETS.fetch(new Request(url.origin + rut
 
 // El recorrido y los clips de los anuncios salen de R2 por partes: arrancan rápido, dejan adelantar y el iPhone los acepta
 async function video(req, env, ruta) {
-  const m = /^\/(?:recorrido\/(celular|hd|4k)|anuncios\/(clips\/c[1-9]-[a-z]+-(?:9x16|4x5)(?:-sin-musica)?))\.mp4$/.exec(ruta); if (!m) return new Response('No existe', { status: 404, headers: { 'cache-control': 'no-store' } });
+  const m = /^\/(?:recorrido\/(celular|hd|4k)|anuncios\/(clips\/(?:c[1-9]-[a-z]+-(?:9x16|4x5)|ig\/v\d\d-(?:3x4|9x16))(?:-sin-musica)?))\.mp4$/.exec(ruta); if (!m) return new Response('No existe', { status: 404, headers: { 'cache-control': 'no-store' } });
   const llave = (m[1] || m[2]) + '.mp4', h = new Headers({ 'accept-ranges': 'bytes', 'content-type': 'video/mp4', 'cache-control': m[1] ? 'public, max-age=86400' : 'private, no-cache', 'x-content-type-options': 'nosniff' });
   if (m[2]) { h.set('x-robots-tag', 'noindex'); h.set('vary', 'cookie'); }
   const cabeza = await env.VIDEOS.head(llave); if (!cabeza) return new Response('No existe', { status: 404, headers: { 'cache-control': 'no-store' } });
