@@ -663,7 +663,10 @@ La portada lleva el recorrido de dos minutos (`#recorrido`). No baja nada hasta 
 `/admin#anuncios` tiene 24 anuncios de imagen y 6 clips de video, cada uno en publicación (4:5) e historia (9:16). Todo lo que dicen está en `publico/anuncios/textos.js`.
 
 - **Los 12 con fotos del video** (`v1` a `v12`) usan un cuadro del maestro en 4K: `node herramientas/anuncios.mjs cuadros <maestro 4K>` saca los cuadros y `npm run anuncios` los dibuja. Hay tres estilos: foto, bloque de color y número grande.
-- **Los 6 clips** salen con `npm run clips -- <maestro 4K> <con música.wav> <solo ambiente.wav>`. El encuadre vertical sigue los puntos `x` de cada clip. Quedan en `out/clips/`, con música y sin ella.
+- **Los 6 clips** salen con `npm run clips -- <maestro 4K> <carpeta de sonidos> <camara.json>`. El encuadre vertical sigue los puntos `x` de cada clip. Quedan en `out/clips/`, con música y sin ella. Con `SONIDO=1` delante sólo se rehace el sonido, sin volver a codificar la imagen.
+- **El sonido se diseña por clip** en `herramientas/clips-sonido.py`: el viento sigue la velocidad de la cámara, la ciudad crece al bajar y se apaga al cruzar la ventana, el agua suena cuando la cámara está sobre la alberca, y la campana y las puertas del elevador van con las de la imagen. No se oye nada que no esté ahí: ni voces ni pesas en un gimnasio vacío.
+- **La música va a compás.** `cambio` (segunda frase) y `cierra` (tarjeta final) caen en un compás de la pieza, y el cierre lleva su último acorde. Si se mueven, hay que moverlos por compases: 0.795 s por pulso.
+- **Los sonidos sueltos no van aquí**: su licencia sólo permite usarlos ya mezclados. Viven en la carpeta privada del video.
 - **Se suben a R2**, no al repositorio: `wrangler r2 object put departamento-videos/clips/<archivo> --file out/clips/<archivo> --remote`. El servidor los entrega por partes en `/anuncios/clips/<archivo>`, solo a administradores.
 - **La música** tiene licencia aparte. Antes de usarla en un anuncio pagado se revisa que el plan cubra empresas; mientras tanto se usa la versión sin música.
 - **Los créditos de los mapas** van en cada imagen y clip donde se ve la ciudad.
