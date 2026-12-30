@@ -11,4 +11,4 @@ export const LUGARES = [
   { id: 'cine', grupo: 'cine', nombre: 'Sala de cine', cupo: 8 },
 ];
 export const lugarDe = (id) => LUGARES.find((x) => x.id === id);
-export const DIAS = 7, MAX_HORAS = 3, MAX_PERSONAS = 4;                            // hasta una semana antes · horas al día · lugares por persona
+export const DIAS = 15, MAX_HORAS = 3, MAX_PERSONAS = 4;                            // con cuántos días de anticipación, contando hoy · horas al día · lugares por persona

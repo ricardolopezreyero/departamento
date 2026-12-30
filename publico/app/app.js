@@ -4,7 +4,8 @@
 import { pide, esc } from '/forma.js';
 import { menu } from '/menu.js';
 import { ciclo, enCual, conIva, antes } from '/app/ciclos.js';
-import { LUGARES, DIAS, MAX_PERSONAS } from '/app/lugares.js';
+import { LUGARES } from '/app/lugares.js';
+import { aparta as pintaAparta, termina } from '/app/apartar.js';
 import { pinta as pintaConsumos } from '/app/consumos.js';
 import { pinta as pintaVisitas, cifra } from '/app/visitas.js';
 const V = document.querySelector('#vista'), $ = (s, e = V) => e.querySelector(s);
@@ -67,44 +68,8 @@ const campo = (n, t, o = '') => `<label><span>${t}</span><input class="campo" na
 const faltan = (d) => Math.round((Date.parse(d) - Date.parse(D.hoy.dia)) / 864e5);
 const cuantos = (x) => (LUGARES.find((l) => l.id === x.lugar)?.juntos ? (x.personas === 1 ? ', solo tú' : `, van ${x.personas}`) : '');
 const renglones = (l) => `<ul class="lista apartados">${l.map((x) => `<li><span><b>${dia(x.dia)}, ${hora(x.hora)}</b>${x.nombre}${cuantos(x)}<br>Registrado ${cuando(x.creado)}</span><button class="liga" type="button" data-fuera="${x.id}">Quitar</button></li>`).join('')}</ul>`;
-const quitables = (otra) => V.querySelectorAll('[data-fuera]').forEach((b) => { b.onclick = () => haz(b, async () => { await api('apartar/quitar', { id: b.dataset.fuera }); await otra(); avisa('Listo, ya lo quitamos.'); }); });
-// Un toque aparta y otro toque quita. Lo último que escogió cada quien se queda puesto: el lugar y cuántos van
-const queda = (k, v) => { try { if (v === undefined) return localStorage['di_' + k]; localStorage['di_' + k] = v; } catch {} };
-const DICE = {
-  gimnasio: ['Gimnasio', 'Abierto las 24 horas. Toca una hora y queda apartada. Tus vecinos ven cuántos van, nunca quién.'],
-  oficina: ['Oficina', 'Toca una hora y queda apartada. El work space se comparte; la sala de juntas es solo tuya.'],
-  cine: ['Cine', 'Toca una hora y la sala es solo tuya. Si la película es larga, toca dos o tres.'],
-};
-async function aparta(mio, grupo, d = D.hoy.dia) {
-  const suyos = LUGARES.filter((x) => x.grupo === grupo), l = suyos.find((x) => x.id === queda(grupo)) || suyos[0], g = await api(`apartar?lugar=${l.id}&dia=${d}`); if (mio !== sesion) return;
-  let n = l.juntos ? Math.min(MAX_PERSONAS, Math.max(1, +queda('van') || 1)) : 1; const otra = () => aparta(mio, grupo, d), lista = g.mios.filter((x) => suyos.some((y) => y.id === x.lugar));
-  V.innerHTML = `<h1>${DICE[grupo][0]}</h1><p class="bajo">${DICE[grupo][1]}</p>
-    ${suyos.length > 1 ? `<div class="chips dobla" id="lugares">${suyos.map((x) => `<button type="button" data-l="${x.id}" aria-pressed="${x === l}">${x.nombre}</button>`).join('')}</div>` : ''}
-    <div class="chips" id="dias">${Array.from({ length: DIAS }, (_, i) => suma(D.hoy.dia, i)).map((x, i) => `<button type="button" data-d="${x}" aria-pressed="${x === d}">${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : fecha(x, { weekday: 'short', day: 'numeric' })}</button>`).join('')}</div>
-    ${l.juntos ? '<div class="van"><span>¿Cuántos van?</span><div class="cuenta"></div></div>' : `<p class="nota" style="margin:10px 0 18px">Caben ${l.cupo} personas.</p>`}
-    <div class="horas">${g.horas.filter((x) => !x.paso).map((x) => `<button type="button" data-h="${x.hora}" aria-pressed="${!!x.mias}"${x.lleno && !x.mias ? ' disabled' : ''}>${hora(x.hora)}<small>${x.mias ? (l.juntos && x.mias > 1 ? `Van ${x.mias} tuyos` : 'Es tuya') : x.lleno ? (l.juntos ? 'Lleno' : 'Ocupada') : l.juntos && x.van ? `Van ${x.van} de ${l.cupo}` : 'Libre'}</small></button>`).join('')}</div>
-    <h2>Lo que apartaste</h2>${lista.length ? renglones(lista) : '<p class="nota">Aquí queda el registro de cada hora que apartes.</p>'}
-    ${lista.length ? `<div class="fila pide" style="margin-top:18px"><button class="boton quieto" type="button" id="baja">Pedir elevador a amenidades</button></div>` : ''}
-    ${l.juntos ? grafica(g, l, d) : ''}`;
-  const pon = () => { const c = $('.van .cuenta'); if (!c) return; c.innerHTML = `<button type="button" data-n="-1" aria-label="Una persona menos"${n <= 1 ? ' disabled' : ''}>−</button><output>${n === 1 ? 'Solo yo' : `Somos ${n}`}</output><button type="button" data-n="1" aria-label="Una persona más"${n >= MAX_PERSONAS ? ' disabled' : ''}>+</button>`; c.querySelectorAll('button').forEach((b) => { b.onclick = () => { n += +b.dataset.n; queda('van', n); pon(); }; }); };
-  pon(); quitables(otra);
-  if ($('#lugares')) $('#lugares').onclick = (e) => { const x = e.target.dataset.l; if (x) { queda(grupo, x); otra().catch(falla); } };
-  $('#dias').onclick = (e) => { const x = e.target.dataset.d; if (x) aparta(mio, grupo, x).catch(falla); };
-  if ($('#baja')) $('#baja').onclick = (e) => haz(e.currentTarget, async () => { await pide1(D.lugares.casa, 'A'); location.hash = '#elevador'; });
-  $('.horas').onclick = (e) => { const b = e.target.closest('[data-h]'); if (!b) return; const h = +b.dataset.h, ya = g.mios.find((x) => x.lugar === l.id && x.dia === d && x.hora === h);
-    haz(b, async () => { try { if (ya) await api('apartar/quitar', { id: ya.id }); else await api('apartar', { lugar: l.id, dia: d, hora: h, personas: n }); } catch (x) { if (x.estado !== 409 && x.estado !== 404) throw x; await otra(); return avisa(x.message); }        // alguien se adelantó: se ve cómo quedó
-      const y = scrollY; await otra(); scrollTo(0, y); $(`[data-h="${h}"]`)?.focus({ preventScroll: true }); avisa(ya ? 'Listo, ya lo quitamos.' : `Quedó apartado: ${l.nombre}, ${dia(d)} a las ${hora(h)}`); }); };
-}
-function grafica(g, l, d) {
-  const vivas = g.horas.filter((x) => !x.paso), pico = Math.max(...g.horas.map((x) => x.van)); if (!pico) return '';
-  const hp = g.horas.find((x) => x.van === pico), W = Math.max(280, Math.min(780, V.clientWidth - 2 * parseFloat(getComputedStyle(V).paddingLeft))), H = 210, hueco = W < 500 ? 3 : 8, base = 172, px = W / 24, alto = (v) => v / l.cupo * 140;
-  const libre = vivas.filter((x) => x.hora >= 6 && x.hora <= 22).sort((x, y) => x.van - y.van)[0], x0 = (h) => h * px + hueco / 2, barra = (h, y, v, col, tapa) => { const t = alto(v), x = x0(h), w = px - hueco, r = tapa ? Math.min(4, t) : 0; return v ? `<path fill="${col}" d="M${x} ${y}v${-(t - r)}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}v${t - r}z"/>` : ''; };
-  return `<h2>Lo más lleno: ${hora(hp.hora)}</h2>${libre ? `<p class="nota" style="margin:-6px 0 18px">Lo más tranquilo: ${hora(libre.hora)}, ${libre.van ? `van ${libre.van}` : 'no va nadie'}.</p>` : ''}
-      <div class="leyenda"><span><i style="background:#3987e5"></i>Los demás</span><span><i style="background:#d9801a"></i>Tú</span><span>Caben ${l.cupo}</span></div>
-      <svg class="graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Personas por hora, ${dia(d)}. ${g.horas.filter((x) => x.van).map((x) => `${hora(x.hora)}: ${x.van}`).join(', ')}"><line x1="0" x2="${W}" y1="${base - alto(l.cupo)}" y2="${base - alto(l.cupo)}" stroke="#4b5160" stroke-dasharray="3 5"/><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="#4b5160"/>
-        ${g.horas.map((x) => { const o = x.van - x.mias, y2 = base - (o ? alto(o) + 2 : 0); return `<g opacity="${x.paso ? 0.35 : 1}"><title>${hora(x.hora)}: van ${x.van} de ${l.cupo}</title><rect x="${x.hora * px}" y="20" width="${px}" height="${base - 20}" fill="transparent"/>${barra(x.hora, base, o, '#3987e5', !x.mias)}${barra(x.hora, y2, x.mias, '#d9801a', true)}</g>`; }).join('')}
-        <text class="pico" x="${x0(hp.hora) + (px - hueco) / 2}" y="${base - alto(pico) - 9}" text-anchor="middle">${pico}</text>${[0, 6, 12, 18].map((h) => `<text x="${h * px + 2}" y="${H - 14}">${hora(h)}</text>`).join('')}</svg>`;
-}
+const quitables = (otra) => V.querySelectorAll('[data-fuera]').forEach((b) => { b.onclick = () => haz(b, async () => { await api('apartar', { quita: [b.dataset.fuera] }); await otra(); avisa('Listo, ya lo quitamos.'); }); });
+const aparta = (mio, grupo) => pintaAparta(V, { D, api, haz, avisa, falla, fecha, hora, suma, cuando, sigo: () => mio === sesion, baja: async () => { await pide1(D.lugares.casa, 'A'); location.hash = '#elevador'; } }, grupo);
 
 // ── Que avise ────────────────────────────────────────────────────────────────
 // Las cuatro terrazas vistas desde arriba, con la suya encendida. A y B van del lado del amanecer; C y D, del atardecer
@@ -155,8 +120,8 @@ const VER = {
     V.innerHTML = `<h1>${D.yo.nombre ? 'Hola, ' + esc(D.yo.nombre.split(' ')[0]) : 'Hola'}</h1><p class="bajo">${D.edificio ? `${esc(D.edificio)}, departamento` : 'Departamento'} ${D.depto}${D.demo ? ', de muestra' : ''}</p><div id="viaje"></div>
       <div class="pide"><div class="fila"><button class="boton" data-de="${c.casa}" data-a="L">Bajar al lobby</button><button class="boton" data-de="${c.casa}" data-a="${c.auto}">Bajar a mi auto</button><button class="boton quieto" data-de="L" data-a="${c.casa}">Subir a casa</button></div>${prueba()}</div>
       ${p ? `<a class="toca${faltan(p.dia) < 2 ? ' ya' : ''}" href="#rooftop"><small>Tu rooftop</small><b>${faltan(p.dia) < 1 ? 'Te toca hoy' : faltan(p.dia) < 2 ? 'Te toca mañana' : `Te toca en ${faltan(p.dia)} días`}</b><span>${dia(p.dia)}. ${p.terraza}</span></a>${D.rooftop ? `<div class="fila" style="margin-top:14px"><button class="boton" data-de="${c.casa}" data-a="RT">Subir al rooftop</button></div>` : ''}` : ''}
-      ${D.apartados.length ? `<h2>Lo que apartaste</h2>${renglones(D.apartados)}` : ''}
-      <h2>Aparta con un toque</h2><div class="lista"><a href="#gimnasio"><span><b>Gimnasio</b>Mira a qué hora hay lugar</span></a><a href="#oficina"><span><b>Oficina</b>Work space y tres salas de juntas</span></a><a href="#cine"><span><b>Cine</b>La sala completa, para ti</span></a></div>
+      ${D.apartados.length ? `<h2>Lo que apartaste</h2>${renglones(D.apartados.slice(0, 4))}${D.apartados.length > 4 ? `<p class="nota">Y ${D.apartados.length - 4} más. Cada uno está en su página.</p>` : ''}` : ''}
+      <h2>Aparta con un toque</h2><div class="lista"><a href="#gimnasio"><span><b>Gimnasio</b>Tus próximos 15 días</span></a><a href="#oficina"><span><b>Oficina</b>Work space y tres salas de juntas</span></a><a href="#cine"><span><b>Cine</b>La sala completa, para ti</span></a></div>
       <h2>Tu departamento</h2><div class="lista"><a href="#visitas"><span><b>Dar un código</b>${D.ultima ? `Última visita: ${esc(D.ultima.nombre)}, ${cuando(D.ultima.cuando)}` : 'Para visitas y entregas'}</span></a><a href="#consumos"><span><b>Consumos</b>Tu luz, tu agua y tu internet, mes por mes</span></a><a href="#contrato"><span><b>Mi contrato</b>Tu siguiente cobro y hasta cuándo te quedas</span></a></div>`;
     quitables(() => VER.inicio(mio));
     V.querySelectorAll('[data-de]').forEach((b) => { b.onclick = () => haz(b, () => pide1(b.dataset.de, b.dataset.a)); }); if (D.viaje && !viaje) sigue(D.viaje); else pintaViaje();
@@ -190,7 +155,7 @@ const VER = {
 
 try {
   D = await api('mia');
-  const abre = (k) => { vista = k; const mio = ++sesion; V.setAttribute('aria-busy', 'true'); VER[k](mio).catch((e) => { if (e.estado === 401) return location.reload(); if (mio === sesion) V.innerHTML = `<h1>No pudimos abrir esta parte</h1><p class="bajo">${esc(e.message)}</p>`; }).finally(() => V.removeAttribute('aria-busy')); };
+  const abre = (k) => { vista = k; const mio = ++sesion; V.setAttribute('aria-busy', 'true'); termina().catch(() => {}).then(() => mio === sesion && VER[k](mio)).catch((e) => { if (e.estado === 401) return location.reload(); if (mio === sesion) V.innerHTML = `<h1>No pudimos abrir esta parte</h1><p class="bajo">${esc(e.message)}</p>`; }).finally(() => V.removeAttribute('aria-busy')); };
   if (new URLSearchParams(location.search).has('elevador') && !location.hash) history.replaceState(null, '', location.pathname + location.search + '#elevador');
   menu({ yo: D.yo, ver: abre, grupos: [{ l: [['inicio', 'Inicio', 'propuesta'], ['elevador', 'Elevador', 'elevador'], ['visitas', 'Visitas', 'accesos'], ['rooftop', 'Rooftop', 'amenidades'], ['gimnasio', 'Gimnasio', 'gimnasio'], ['oficina', 'Oficina', 'oficina'], ['cine', 'Cine', 'cine'], ['consumos', 'Consumos', 'consumos'], ['contrato', 'Mi contrato', 'meses']] }, ...(D.yo.admin ? [{ t: 'Administrador', l: [['cabina', 'Teclado del elevador', 'teclado', { href: '/cabina' }], ['tablero', 'Tablero', 'tablero', { href: '/admin' }]] }] : [])] });
   // Si este equipo ya recibe avisos, se queda a nombre de quien entró

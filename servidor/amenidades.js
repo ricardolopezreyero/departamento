@@ -8,7 +8,7 @@ import { PISOS, GRADOS, TERRAZAS, ABRE, HORAS, esDia, leToca, local, masDias, pr
 
 const json = (d, estado = 200) => new Response(JSON.stringify(d), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const mal = (error, estado = 400) => json({ error }, estado), iso = () => new Date().toISOString();
-const JUNTOS = LUGARES.filter((x) => x.juntos).map((x) => `'${x.id}'`).join(','), mundo = (yo) => (yo.k === DEMO ? DEMO : yo.edificio);
+const JUNTOS = LUGARES.filter((x) => x.juntos).map((x) => `'${x.id}'`).join(','), TOPE = 90, mundo = (yo) => (yo.k === DEMO ? DEMO : yo.edificio);
 
 // Lo que tiene apartado de hoy en adelante: lo suyo, y las salas que haya apartado alguien de su casa
 export async function mios(env, yo, hoy = local()) {
@@ -16,34 +16,39 @@ export async function mios(env, yo, hoy = local()) {
   return results.map((x) => ({ ...x, nombre: lugarDe(x.lugar)?.nombre || '' }));
 }
 
+// Los quince días de un lugar, hora por hora: cuántos van y cuántos de esos son míos
+async function vista(env, yo, hoy, l) {
+  const [{ results }, lista] = await Promise.all([env.DB.prepare(`SELECT dia, hora, SUM(personas) AS n, SUM(CASE WHEN ${l.juntos ? 'correo = ?5 AND ' : ''}depto = ?4 THEN personas ELSE 0 END) AS mias FROM apartados WHERE lugar = ?1 AND dia >= ?2 AND dia <= ?7 AND edificio IN (?3, ?6) AND quitado IS NULL AND ?5 <> '' GROUP BY dia, hora`).bind(l.id, hoy.dia, yo.edificio, yo.k, yo.correo, mundo(yo), masDias(hoy.dia, DIAS - 1)).all(), mios(env, yo, hoy)]);
+  const dias = Array.from({ length: DIAS }, (_, i) => ({ dia: masDias(hoy.dia, i), van: Array(24).fill(0), mias: Array(24).fill(0) }));
+  for (const x of results) { const d = dias.find((y) => y.dia === x.dia); d.van[x.hora] = l.juntos ? x.n : +!!x.n; d.mias[x.hora] = l.juntos ? x.mias : +!!x.mias; }
+  return { lugar: l.id, hoy: hoy.dia, ahora: hoy.hora, dias, mios: lista };
+}
+
 export async function app(ruta, post, c, env, url, yo, hoy) {
-  if (ruta === 'apartar' && !post) {
-    const l = lugarDe(url.searchParams.get('lugar')), dia = url.searchParams.get('dia') || hoy.dia; if (!l) return mal('Ese lugar no existe.', 404);
-    if (!esDia(dia) || dia < hoy.dia || dia > masDias(hoy.dia, DIAS - 1)) return mal('Elige un día de esta semana.');
-    const [{ results }, lista] = await Promise.all([env.DB.prepare(`SELECT hora, SUM(personas) AS n, SUM(CASE WHEN ${l.juntos ? 'correo = ?5 AND ' : ''}depto = ?4 THEN personas ELSE 0 END) AS mias FROM apartados WHERE lugar = ?1 AND dia = ?2 AND edificio IN (?3, ?6) AND quitado IS NULL AND ?5 <> '' GROUP BY hora`).bind(l.id, dia, yo.edificio, yo.k, yo.correo, mundo(yo)).all(), mios(env, yo, hoy)]);
-    const horas = Array.from({ length: 24 }, (_, h) => { const x = results.find((y) => y.hora === h), van = x?.n || 0, mias = x?.mias || 0; return { hora: h, van: l.juntos ? van : +!!van, mias, lleno: l.juntos ? van >= l.cupo : van > 0, paso: dia === hoy.dia && h < hoy.hora }; });
-    return json({ lugar: l.id, dia, hoy: hoy.dia, horas, mios: lista });
-  }
-  if (ruta === 'apartar' && post) {
-    const l = lugarDe(c.lugar), hora = Number(c.hora), personas = l?.juntos ? Number(c.personas ?? 1) : 1; if (!l) return mal('Ese lugar no existe.', 404);
-    if (!esDia(c.dia) || c.dia < hoy.dia || c.dia > masDias(hoy.dia, DIAS - 1) || !Number.isInteger(hora) || hora < 0 || hora > 23 || (c.dia === hoy.dia && hora < hoy.hora)) return mal('Elige una hora que no haya pasado.');
-    if (!Number.isInteger(personas) || personas < 1 || personas > MAX_PERSONAS) return mal(`Puedes apartar de 1 a ${MAX_PERSONAS} lugares.`);
-    const grupo = LUGARES.filter((x) => (l.juntos ? x === l : x.grupo === l.grupo && !x.juntos)).map((x) => `'${x.id}'`).join(','), quien = l.juntos ? 'correo = ?6 AND depto = ?7' : 'depto = ?7';
-    // La cuenta y el apartado van en una sola orden: dos personas no se quedan con el mismo lugar
-    const x = await env.DB.prepare(`INSERT INTO apartados (id, edificio, lugar, dia, hora, correo, depto, personas, creado) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+  if (ruta !== 'apartar') return null;
+  const l = lugarDe(post ? c.lugar : url.searchParams.get('lugar'));
+  if (!post) return l ? json(await vista(env, yo, hoy, l)) : mal('Ese lugar no existe.', 404);
+
+  // Todo lo que se tocó llega junto: `pon` son días con su hora y `quita` son apartados suyos
+  const { pon = [], quita = [] } = c; if (!Array.isArray(pon) || !Array.isArray(quita) || !(pon.length + quita.length) || pon.length + quita.length > TOPE) return mal('Revisa lo que quieres apartar.');
+  if (!l && (pon.length || c.lugar)) return mal('Ese lugar no existe.', 404);
+  const pide = pon.map((x) => ({ dia: x?.dia, hora: Number(x?.hora), personas: l.juntos ? Number(x?.personas ?? 1) : 1 }));
+  if (pide.some((x) => !esDia(x.dia) || x.dia < hoy.dia || x.dia > masDias(hoy.dia, DIAS - 1) || !Number.isInteger(x.hora) || x.hora < 0 || x.hora > 23 || (x.dia === hoy.dia && x.hora < hoy.hora))) return mal('Elige una hora que no haya pasado.');
+  if (pide.some((x) => !Number.isInteger(x.personas) || x.personas < 1 || x.personas > MAX_PERSONAS)) return mal(`Puedes apartar de 1 a ${MAX_PERSONAS} lugares.`);
+  const grupo = l && LUGARES.filter((x) => (l.juntos ? x === l : x.grupo === l.grupo && !x.juntos)).map((x) => `'${x.id}'`).join(','), ya = iso();
+  // La cuenta y el apartado van en una sola orden: dos personas no se quedan con el mismo lugar. Primero se quita, para que lo que se libera ya cuente
+  const r = await env.DB.batch([
+    ...quita.map((id) => env.DB.prepare(`UPDATE apartados SET quitado = ?1 WHERE id = ?2 AND depto = ?3 AND quitado IS NULL AND (correo = ?4 OR lugar NOT IN (${JUNTOS}))`).bind(ya, String(id), yo.k, yo.correo)),
+    ...pide.map((x) => env.DB.prepare(`INSERT INTO apartados (id, edificio, lugar, dia, hora, correo, depto, personas, creado) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
       WHERE (SELECT COALESCE(SUM(${l.juntos ? 'personas' : l.cupo}), 0) FROM apartados WHERE lugar = ?3 AND dia = ?4 AND hora = ?5 AND edificio IN (?2, ?10) AND quitado IS NULL AND NOT (correo = ?6 AND depto = ?7)) + ?8 <= ?11
-        AND (SELECT COUNT(*) FROM apartados WHERE lugar IN (${grupo}) AND dia = ?4 AND NOT (lugar = ?3 AND hora = ?5) AND quitado IS NULL AND ${quien}) < ${MAX_HORAS}
+        AND (SELECT COUNT(*) FROM apartados WHERE lugar IN (${grupo}) AND dia = ?4 AND NOT (lugar = ?3 AND hora = ?5) AND quitado IS NULL AND ${l.juntos ? 'correo = ?6 AND depto = ?7' : 'depto = ?7'}) < ${MAX_HORAS}
       ON CONFLICT (edificio, lugar, dia, hora, correo) WHERE quitado IS NULL DO UPDATE SET personas = excluded.personas RETURNING id, lugar, dia, hora, personas, creado`)
-      .bind(crypto.randomUUID(), mundo(yo), l.id, c.dia, hora, yo.correo, yo.k, personas, iso(), yo.edificio, l.cupo).first();
-    if (x) return json({ apartado: { ...x, nombre: l.nombre } });
-    const { n } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM apartados WHERE lugar IN (${grupo}) AND dia = ?1 AND NOT (lugar = ?2 AND hora = ?3) AND quitado IS NULL AND ${l.juntos ? 'correo = ?4 AND depto = ?5' : "depto = ?5 AND ?4 <> ''"}`).bind(c.dia, l.id, hora, yo.correo, yo.k).first();
-    return mal(n >= MAX_HORAS ? `Puedes apartar hasta ${MAX_HORAS} horas por día. Quita una para tomar otra.` : l.juntos ? 'Ya no caben a esa hora. Elige otra.' : 'Alguien más la acaba de apartar. Elige otra hora.', 409);
-  }
-  if (ruta === 'apartar/quitar' && post) {
-    const x = await env.DB.prepare(`UPDATE apartados SET quitado = ?1 WHERE id = ?2 AND depto = ?3 AND quitado IS NULL AND (correo = ?4 OR lugar NOT IN (${JUNTOS}))`).bind(iso(), String(c.id), yo.k, yo.correo).run();
-    return x.meta.changes ? json({ ok: true }) : mal('Eso ya no estaba apartado.', 404);
-  }
-  return null;
+      .bind(crypto.randomUUID(), mundo(yo), l.id, x.dia, x.hora, yo.correo, yo.k, x.personas, ya, yo.edificio, l.cupo)),
+  ]);
+  const quitados = r.slice(0, quita.length).reduce((n, x) => n + x.meta.changes, 0), puestos = r.slice(quita.length).map((x) => x.results[0]), no = pide.filter((_, i) => !puestos[i]);
+  const cuentas = no.length ? await env.DB.batch(no.map((x) => env.DB.prepare(`SELECT COUNT(*) AS n FROM apartados WHERE lugar IN (${grupo}) AND dia = ?1 AND NOT (lugar = ?2 AND hora = ?3) AND quitado IS NULL AND ${l.juntos ? 'correo = ?4 AND depto = ?5' : "depto = ?5 AND ?4 <> ''"}`).bind(x.dia, l.id, x.hora, yo.correo, yo.k))) : [];
+  const fallas = no.map((x, i) => ({ dia: x.dia, hora: x.hora, error: cuentas[i].results[0].n >= MAX_HORAS ? `Ya tienes ${MAX_HORAS} horas ese día.` : l.juntos ? 'Ya no caben a esa hora.' : 'Alguien más la acaba de apartar.' }));
+  return json({ quitados, apartados: puestos.filter(Boolean).map((x) => ({ ...x, nombre: l.nombre })), fallas, ...(l ? await vista(env, yo, hoy, l) : {}) });
 }
 
 // ── El tablero ──────────────────────────────────────────────────────────────
@@ -60,7 +65,7 @@ export async function admin(ruta, post, req, env, url) {
     env.DB.prepare('SELECT dia, depto, estado, tomo, grados FROM rooftop WHERE depto LIKE ?1 AND dia >= ?2 AND dia < ?3').bind(e.clave + '-%', desde, hasta),
     env.DB.prepare('SELECT DISTINCT depto FROM residentes WHERE depto LIKE ?').bind(e.clave + '-%'),
     env.DB.prepare('SELECT lugar, dia, hora, depto, SUM(personas) AS personas FROM apartados WHERE edificio = ?1 AND dia >= ?2 AND dia < ?3 AND quitado IS NULL GROUP BY lugar, dia, hora, depto ORDER BY dia, hora').bind(e.clave, hoy.dia, masDias(hoy.dia, DIAS)),
-    env.DB.prepare('SELECT lugar, dia, hora, depto, personas, creado, quitado FROM apartados WHERE edificio = ? ORDER BY creado DESC LIMIT 100').bind(e.clave),
+    env.DB.prepare('SELECT lugar, dia, hora, depto, personas, creado, quitado FROM apartados WHERE edificio = ? ORDER BY creado DESC LIMIT 300').bind(e.clave),
   ])).map((x) => x.results), viven = new Set(v.map((x) => x.depto)), corto = (k) => lugar(k)?.depto || '';
   const dias = Array.from({ length: PISOS }, (_, i) => masDias(desde, i)).map((dia) => ({ dia, turnos: DEPTOS.filter((d) => leToca(d, dia)).map((d) => {
     const k = `${e.clave}-${d}`, x = r.find((y) => y.dia === dia && y.depto === k), t = terraza(d, dia);
