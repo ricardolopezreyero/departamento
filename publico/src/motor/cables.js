@@ -392,6 +392,9 @@ export function cablesCentro(l, tipo, ctx, luces = [], cuartos = [], muros = [])
   if (CONTACTOS[tipo + 'Piso']) {                                               // mesas al centro: el tubo cruza bajo la losa, por el plafón de abajo, y sube en una caja de piso
     const pts = CONTACTOS[tipo + 'Piso']; peine(l, CONT, pts, [tab[0], tab[1] + 0.10, 1.05], -E.losa - 0.04, techo, { d: 0.12 }); for (const p of pts) placa(l, p, techo);
   }
+  if (CONTACTOS[tipo + 'Red']) {                                                // la red de las mesas va por el mismo camino, en su propio tubo
+    const pts = CONTACTOS[tipo + 'Red']; peine(l, RED, pts, [D.fibra[0], D.fibra[1], 0.30], -E.losa - 0.064, techo, { d: 0.17, r: R.dato }); for (const p of pts) placa(l, p, techo);
+  }
   if (sot && CONTACTOS[tipo]) { peine(l, CONT, CONTACTOS[tipo], [o[0], o[1] - 0.04, o[2]], zl - 0.05, alto, { d: 0.07 }); for (const p of CONTACTOS[tipo]) placa(l, p, alto); }
   if (plafon) { const pts = [...contactos(cuartos, muros), ...(CONTACTOS[tipo] || [])]; peine(l, CONT, pts, [o[0], o[1] + 0.05, o[2]], zc, techo, { d: 0.07 }); for (const p of pts) placa(l, p, techo); }
   if (tipo !== 'cisterna') wifi(l, tipo, zl - (sot ? 0.03 : 0), alto);

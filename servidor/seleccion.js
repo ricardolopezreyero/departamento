@@ -22,7 +22,7 @@ import { LUGARES, cual, enOrden, ofrecidos, uno } from './edificios.js';
 import { esDia } from './turnos.js';
 
 export const MOTIVOS = { ingresos: 'Los ingresos no alcanzan para la renta', datos: 'Los datos no coinciden o no se pudieron comprobar', falta: 'No mandó lo que le pedimos', uso: 'Lo quiere para algo que no es vivir ahí', caben: 'Son más personas de las que caben', rentas: 'Debe rentas o dañó un lugar anterior, comprobado', retiro: 'Ya no le interesa', zona: 'No vamos a abrir en su zona' };
-const AVISAR = ['preaprobada', 'autorizada', 'invitada'], EN_FILA = "('espera','invitada','acepta','vive')", AVISO = '2026-12-29.1';
+const AVISAR = ['preaprobada', 'autorizada', 'invitada'], EN_FILA = "('espera','invitada','acepta','vive')", AVISO = '2026-12-30.1';
 const json = (d, estado = 200) => new Response(JSON.stringify(d), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const mal = (error, estado = 400) => json({ error }, estado), YA = 'Esta solicitud ya cambió. Vuelve a cargar la página.', FIRMA = 'Primero firma tu contrato. La liga está en «Mi solicitud».', cuenta = (s) => s.cuenta || s.correo;
 const texto = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max), iso = (t = Date.now()) => new Date(t).toISOString(), lee = (t) => { try { return JSON.parse(t) || null; } catch { return null; } };

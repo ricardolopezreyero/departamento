@@ -198,7 +198,9 @@ export const CONTACTOS = {
   depto: [[8.90, 11.12, 0.40, 'c', false], [8.90, 13.56, 0.40, 'c', false], [1.95, 13.56, 1.10, 'c', false], [2.55, 13.56, 1.10, 'c', false]],   // corredor · bicis eléctricas
   lobby: [[8.53, 4.70, 0.40, 'c', true], [8.80, 9.13, 0.40, 'c', false], [9.25, 11.12, 0.40, 'c', false]],                                          // junto a los sofás · limpieza
   amenidades: [...caminadoras.map(y => [0.68, y, 0.40, 'c', true]), [9.25, 11.12, 0.40, 'c', false]],                                               // uno por caminadora, cada una en su pastilla
-  amenidadesPiso: [17.75, 20.15, 22.55].map(y => [8.42, y, 0.70, 'c', false]),                                                                      // bajo cada mesa del work space
+  amenidadesPiso: [...[17.75, 20.15, 22.55].map(y => [8.42, y, 0.70, 'c', false]), ...[[2.40, 15.35], [2.40, 21.95], [14.40, 15.35]].map(([x, y]) => [x, y, 0.70, 'c', false])],   // bajo cada mesa del work space y de las salas de juntas
+  // Red por cable: dos tomas en la misma caja de piso de cada mesa, y una atrás de la pantalla del cine
+  amenidadesRed: [...[17.75, 20.15, 22.55].map(y => [8.54, y, 0.70, 'd', false]), ...[[2.52, 15.35], [2.52, 21.95], [14.52, 15.35]].map(([x, y]) => [x, y, 0.70, 'd', false]), [14.60, 20.37, 0.40, 'd', false]],
   parque: [[4.53, 7.40, 0.45, 'g', true], [3.70, 10.91, 0.45, 'g', false]],                                                                         // intemperie, con tapa · se espeja
   estacionamiento: [[5.02, 2.95, 1.10, 'c', true], [5.02, 21.65, 1.10, 'c', true], [0.72, 9.55, 1.10, 'c', true], [0.72, 15.05, 1.10, 'c', true]],
 };

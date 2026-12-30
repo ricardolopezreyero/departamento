@@ -1,9 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  APP DEL RESIDENTE · elevador, visitas, gimnasio, rooftop y contrato
+//  APP DEL RESIDENTE · elevador, visitas, rooftop, gimnasio, oficina, cine y contrato
 // ─────────────────────────────────────────────────────────────────────────────
 import { pide, esc } from '/forma.js';
 import { menu } from '/menu.js';
 import { ciclo, enCual, conIva, antes } from '/app/ciclos.js';
+import { LUGARES, DIAS, MAX_PERSONAS } from '/app/lugares.js';
 const V = document.querySelector('#vista'), $ = (s, e = V) => e.querySelector(s);
 let D, viaje = null, reloj = null, vista = '', sesion = 0;
 const api = (r, d) => pide('app/' + r, d);
@@ -60,6 +61,71 @@ async function comparte(c) {
 }
 const campo = (n, t, o = '') => `<label><span>${t}</span><input class="campo" name="${n}" maxlength="40" autocomplete="off" required ${o}></label>`;
 
+// ── Lo que se aparta por hora ────────────────────────────────────────────────
+const faltan = (d) => Math.round((Date.parse(d) - Date.parse(D.hoy.dia)) / 864e5);
+const cuantos = (x) => (LUGARES.find((l) => l.id === x.lugar)?.juntos ? (x.personas === 1 ? ', solo tú' : `, van ${x.personas}`) : '');
+const renglones = (l) => `<ul class="lista apartados">${l.map((x) => `<li><span><b>${dia(x.dia)}, ${hora(x.hora)}</b>${x.nombre}${cuantos(x)}<br>Registrado ${cuando(x.creado)}</span><button class="liga" type="button" data-fuera="${x.id}">Quitar</button></li>`).join('')}</ul>`;
+const quitables = (otra) => V.querySelectorAll('[data-fuera]').forEach((b) => { b.onclick = () => haz(b, async () => { await api('apartar/quitar', { id: b.dataset.fuera }); await otra(); avisa('Listo, ya lo quitamos.'); }); });
+// Un toque aparta y otro toque quita. Lo último que escogió cada quien se queda puesto: el lugar y cuántos van
+const queda = (k, v) => { try { if (v === undefined) return localStorage['di_' + k]; localStorage['di_' + k] = v; } catch {} };
+const DICE = {
+  gimnasio: ['Gimnasio', 'Abierto las 24 horas. Toca una hora y queda apartada. Tus vecinos ven cuántos van, nunca quién.'],
+  oficina: ['Oficina', 'Toca una hora y queda apartada. El work space se comparte; la sala de juntas es solo tuya.'],
+  cine: ['Cine', 'Toca una hora y la sala es solo tuya. Si la película es larga, toca dos o tres.'],
+};
+async function aparta(mio, grupo, d = D.hoy.dia) {
+  const suyos = LUGARES.filter((x) => x.grupo === grupo), l = suyos.find((x) => x.id === queda(grupo)) || suyos[0], g = await api(`apartar?lugar=${l.id}&dia=${d}`); if (mio !== sesion) return;
+  let n = l.juntos ? Math.min(MAX_PERSONAS, Math.max(1, +queda('van') || 1)) : 1; const otra = () => aparta(mio, grupo, d), lista = g.mios.filter((x) => suyos.some((y) => y.id === x.lugar));
+  V.innerHTML = `<h1>${DICE[grupo][0]}</h1><p class="bajo">${DICE[grupo][1]}</p>
+    ${suyos.length > 1 ? `<div class="chips dobla" id="lugares">${suyos.map((x) => `<button type="button" data-l="${x.id}" aria-pressed="${x === l}">${x.nombre}</button>`).join('')}</div>` : ''}
+    <div class="chips" id="dias">${Array.from({ length: DIAS }, (_, i) => suma(D.hoy.dia, i)).map((x, i) => `<button type="button" data-d="${x}" aria-pressed="${x === d}">${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : fecha(x, { weekday: 'short', day: 'numeric' })}</button>`).join('')}</div>
+    ${l.juntos ? '<div class="van"><span>¿Cuántos van?</span><div class="cuenta"></div></div>' : `<p class="nota" style="margin:10px 0 18px">Caben ${l.cupo} personas.</p>`}
+    <div class="horas">${g.horas.filter((x) => !x.paso).map((x) => `<button type="button" data-h="${x.hora}" aria-pressed="${!!x.mias}"${x.lleno && !x.mias ? ' disabled' : ''}>${hora(x.hora)}<small>${x.mias ? (l.juntos && x.mias > 1 ? `Van ${x.mias} tuyos` : 'Es tuya') : x.lleno ? (l.juntos ? 'Lleno' : 'Ocupada') : l.juntos && x.van ? `Van ${x.van} de ${l.cupo}` : 'Libre'}</small></button>`).join('')}</div>
+    <h2>Lo que apartaste</h2>${lista.length ? renglones(lista) : '<p class="nota">Aquí queda el registro de cada hora que apartes.</p>'}
+    ${lista.length ? `<div class="fila pide" style="margin-top:18px"><button class="boton quieto" type="button" id="baja">Pedir elevador a amenidades</button></div>` : ''}
+    ${l.juntos ? grafica(g, l, d) : ''}`;
+  const pon = () => { const c = $('.van .cuenta'); if (!c) return; c.innerHTML = `<button type="button" data-n="-1" aria-label="Una persona menos"${n <= 1 ? ' disabled' : ''}>−</button><output>${n === 1 ? 'Solo yo' : `Somos ${n}`}</output><button type="button" data-n="1" aria-label="Una persona más"${n >= MAX_PERSONAS ? ' disabled' : ''}>+</button>`; c.querySelectorAll('button').forEach((b) => { b.onclick = () => { n += +b.dataset.n; queda('van', n); pon(); }; }); };
+  pon(); quitables(otra);
+  if ($('#lugares')) $('#lugares').onclick = (e) => { const x = e.target.dataset.l; if (x) { queda(grupo, x); otra().catch(falla); } };
+  $('#dias').onclick = (e) => { const x = e.target.dataset.d; if (x) aparta(mio, grupo, x).catch(falla); };
+  if ($('#baja')) $('#baja').onclick = (e) => haz(e.currentTarget, async () => { await pide1(D.lugares.casa, 'A'); location.hash = '#elevador'; });
+  $('.horas').onclick = (e) => { const b = e.target.closest('[data-h]'); if (!b) return; const h = +b.dataset.h, ya = g.mios.find((x) => x.lugar === l.id && x.dia === d && x.hora === h);
+    haz(b, async () => { try { if (ya) await api('apartar/quitar', { id: ya.id }); else await api('apartar', { lugar: l.id, dia: d, hora: h, personas: n }); } catch (x) { if (x.estado !== 409 && x.estado !== 404) throw x; await otra(); return avisa(x.message); }        // alguien se adelantó: se ve cómo quedó
+      const y = scrollY; await otra(); scrollTo(0, y); $(`[data-h="${h}"]`)?.focus({ preventScroll: true }); avisa(ya ? 'Listo, ya lo quitamos.' : `Quedó apartado: ${l.nombre}, ${dia(d)} a las ${hora(h)}`); }); };
+}
+function grafica(g, l, d) {
+  const vivas = g.horas.filter((x) => !x.paso), pico = Math.max(...g.horas.map((x) => x.van)); if (!pico) return '';
+  const hp = g.horas.find((x) => x.van === pico), W = Math.max(280, Math.min(780, V.clientWidth - 2 * parseFloat(getComputedStyle(V).paddingLeft))), H = 210, hueco = W < 500 ? 3 : 8, base = 172, px = W / 24, alto = (v) => v / l.cupo * 140;
+  const libre = vivas.filter((x) => x.hora >= 6 && x.hora <= 22).sort((x, y) => x.van - y.van)[0], x0 = (h) => h * px + hueco / 2, barra = (h, y, v, col, tapa) => { const t = alto(v), x = x0(h), w = px - hueco, r = tapa ? Math.min(4, t) : 0; return v ? `<path fill="${col}" d="M${x} ${y}v${-(t - r)}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}v${t - r}z"/>` : ''; };
+  return `<h2>Lo más lleno: ${hora(hp.hora)}</h2>${libre ? `<p class="nota" style="margin:-6px 0 18px">Lo más tranquilo: ${hora(libre.hora)}, ${libre.van ? `van ${libre.van}` : 'no va nadie'}.</p>` : ''}
+      <div class="leyenda"><span><i style="background:#3987e5"></i>Los demás</span><span><i style="background:#d9801a"></i>Tú</span><span>Caben ${l.cupo}</span></div>
+      <svg class="graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Personas por hora, ${dia(d)}. ${g.horas.filter((x) => x.van).map((x) => `${hora(x.hora)}: ${x.van}`).join(', ')}"><line x1="0" x2="${W}" y1="${base - alto(l.cupo)}" y2="${base - alto(l.cupo)}" stroke="#4b5160" stroke-dasharray="3 5"/><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="#4b5160"/>
+        ${g.horas.map((x) => { const o = x.van - x.mias, y2 = base - (o ? alto(o) + 2 : 0); return `<g opacity="${x.paso ? 0.35 : 1}"><title>${hora(x.hora)}: van ${x.van} de ${l.cupo}</title><rect x="${x.hora * px}" y="20" width="${px}" height="${base - 20}" fill="transparent"/>${barra(x.hora, base, o, '#3987e5', !x.mias)}${barra(x.hora, y2, x.mias, '#d9801a', true)}</g>`; }).join('')}
+        <text class="pico" x="${x0(hp.hora) + (px - hueco) / 2}" y="${base - alto(pico) - 9}" text-anchor="middle">${pico}</text>${[0, 6, 12, 18].map((h) => `<text x="${h * px + 2}" y="${H - 14}">${hora(h)}</text>`).join('')}</svg>`;
+}
+
+// ── Que avise ────────────────────────────────────────────────────────────────
+// Las cuatro terrazas vistas desde arriba, con la suya encendida. A y B van del lado del amanecer; C y D, del atardecer
+const mapa = (t) => `<div class="terrazas" role="img" aria-label="Te toca la ${['terraza A', 'terraza B', 'terraza C', 'terraza del atardecer'][t]}">${['Terraza A', 'Terraza B', 'Terraza C', 'Atardecer'].map((n, i) => `<span class="${i === t ? 'tuya' : ''}"><b>${n}</b>${i < 3 ? 'Con alberca' : 'Sin alberca'}</span>`).join('')}</div>`;
+const APPLE = /iPhone|iPad|Macintosh/.test(navigator.userAgent), IPHONE = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const bytes = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const puede = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const suscrito = async () => (puede() ? (await navigator.serviceWorker.getRegistration('/app/'))?.pushManager.getSubscription() : null);
+const activo = async (r) => { if (r.active) return r; const w = r.installing || r.waiting; await new Promise((si) => { w.onstatechange = () => w.state === 'activated' && si(); }); return r; };
+async function pintaAvisos() {
+  const e = $('#avisos'), s = await suscrito().catch(() => null); if (!e?.isConnected) return; const no = puede() && Notification.permission === 'denied';
+  e.innerHTML = `<p>${s ? '<b>Este equipo ya te avisa.</b> La tarde anterior y la mañana de tu día.' : no ? 'Los avisos de esta app están apagados en este equipo. Préndelos en los ajustes de tu navegador.' : puede() ? 'Te avisamos la tarde anterior y la mañana de tu día, aunque la app esté cerrada.' : IPHONE ? 'Para que tu iPhone te avise, toca Compartir y luego «Agregar a inicio». Abre la app desde ahí y vuelve a esta parte.' : 'Este navegador no recibe avisos. Pon tus turnos en tu calendario.'}</p>
+    <div class="fila">${s ? '<button class="boton quieto" type="button" data-a="no">Ya no me avises aquí</button>' : puede() && !no ? '<button class="boton" type="button" data-a="si">Avísame</button>' : ''}<button class="boton quieto" type="button" data-a="cal">Ponerlo en mi calendario</button></div>`;
+  const b = (k) => $(`[data-a="${k}"]`, e);
+  if (b('si')) b('si').onclick = (x) => haz(x.currentTarget, async () => {
+    if (await Notification.requestPermission() !== 'granted') return pintaAvisos();
+    const { llave } = await api('avisos'), r = await activo(await navigator.serviceWorker.register('/app/sw.js')), n = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(llave) }).catch(() => { throw new Error('Este navegador no pudo activar los avisos. Pon tus turnos en tu calendario.'); });
+    await api('avisos', { ...n.toJSON(), callado: true }); await pintaAvisos(); avisa('Listo. En unos segundos te llega el primero.'); api('avisos', n.toJSON()).catch(() => {});      // el primero tarda: no se le hace esperar
+  });
+  if (b('no')) b('no').onclick = (x) => haz(x.currentTarget, async () => { await api('avisos/quitar', { endpoint: s.endpoint }); await s.unsubscribe(); await pintaAvisos(); avisa('Listo. Ya no te avisamos aquí.'); });
+  b('cal').onclick = (x) => haz(x.currentTarget, async () => { const { ruta } = await api('calendario', {}), w = `webcal://${location.host}${ruta}`; location.href = APPLE ? w : 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(w); });
+}
+
 const VER = {
   // La renta es por mes. El residente marca el primer mes que ya no quiere y desde ese día no se cobra
   async contrato(mio, r = null, ve = 12) {
@@ -86,7 +152,11 @@ const VER = {
     D = await api('mia'); if (mio !== sesion) return; const c = D.lugares, p = D.proximo;
     V.innerHTML = `<h1>${D.yo.nombre ? 'Hola, ' + esc(D.yo.nombre.split(' ')[0]) : 'Hola'}</h1><p class="bajo">${D.edificio ? `${esc(D.edificio)}, departamento` : 'Departamento'} ${D.depto}${D.demo ? ', de muestra' : ''}</p><div id="viaje"></div>
       <div class="pide"><div class="fila"><button class="boton" data-de="${c.casa}" data-a="L">Bajar al lobby</button><button class="boton" data-de="${c.casa}" data-a="${c.auto}">Bajar a mi auto</button><button class="boton quieto" data-de="L" data-a="${c.casa}">Subir a casa</button></div>${prueba()}</div>
-      <h2>Tu departamento</h2><div class="lista"><a href="#visitas"><span><b>Dar un código</b>${D.ultima ? `Última visita: ${esc(D.ultima.nombre)}, ${cuando(D.ultima.cuando)}` : 'Para visitas y entregas'}</span></a><a href="#gimnasio"><span><b>Gimnasio</b>Mira a qué hora hay lugar</span></a><a href="#rooftop"><span><b>Rooftop</b>${p ? `Te toca ${el(p.dia)}` : 'Tus turnos'}</span></a><a href="#contrato"><span><b>Mi contrato</b>Tu siguiente cobro y hasta cuándo te quedas</span></a></div>`;
+      ${p ? `<a class="toca${faltan(p.dia) < 2 ? ' ya' : ''}" href="#rooftop"><small>Tu rooftop</small><b>${faltan(p.dia) < 1 ? 'Te toca hoy' : faltan(p.dia) < 2 ? 'Te toca mañana' : `Te toca en ${faltan(p.dia)} días`}</b><span>${dia(p.dia)}. ${p.terraza}</span></a>${D.rooftop ? `<div class="fila" style="margin-top:14px"><button class="boton" data-de="${c.casa}" data-a="RT">Subir al rooftop</button></div>` : ''}` : ''}
+      ${D.apartados.length ? `<h2>Lo que apartaste</h2>${renglones(D.apartados)}` : ''}
+      <h2>Aparta con un toque</h2><div class="lista"><a href="#gimnasio"><span><b>Gimnasio</b>Mira a qué hora hay lugar</span></a><a href="#oficina"><span><b>Oficina</b>Work space y tres salas de juntas</span></a><a href="#cine"><span><b>Cine</b>La sala completa, para ti</span></a></div>
+      <h2>Tu departamento</h2><div class="lista"><a href="#visitas"><span><b>Dar un código</b>${D.ultima ? `Última visita: ${esc(D.ultima.nombre)}, ${cuando(D.ultima.cuando)}` : 'Para visitas y entregas'}</span></a><a href="#contrato"><span><b>Mi contrato</b>Tu siguiente cobro y hasta cuándo te quedas</span></a></div>`;
+    quitables(() => VER.inicio(mio));
     V.querySelectorAll('[data-de]').forEach((b) => { b.onclick = () => haz(b, () => pide1(b.dataset.de, b.dataset.a)); }); if (D.viaje && !viaje) sigue(D.viaje); else pintaViaje();
   },
   async elevador(mio) {
@@ -116,31 +186,15 @@ const VER = {
     $('#manda').onclick = () => comparte(c.casa); $('#cambia').onclick = (e) => { if (confirm('El código actual deja de servir para todos los que lo tienen. ¿Lo cambiamos?')) haz(e.currentTarget, async () => { await api('codigo/cambiar', {}); await VER.visitas(mio); avisa('Listo. Este es tu código nuevo.'); }); };
     if ($('#borra')) $('#borra').onclick = (e) => { if (confirm('Se borra todo el registro de visitas. No se puede deshacer. ¿Lo borramos?')) haz(e.currentTarget, async () => { await api('visitas/borrar', {}); await VER.visitas(mio); }); };
   },
-  async gimnasio(mio, d = D.hoy.dia, elige = null, n = 1) {
-    const g = await api('gimnasio?dia=' + d); if (mio !== sesion) return; const van = (h) => g.horas[h].van, vivas = g.horas.filter((x) => !x.paso), pico = Math.max(...g.horas.map((x) => x.van)), hp = g.horas.find((x) => x.van === pico), W = Math.max(280, Math.min(780, V.clientWidth - 2 * parseFloat(getComputedStyle(V).paddingLeft))), H = 210, hueco = W < 500 ? 3 : 8, base = 172, px = W / 24, alto = (v) => v / g.aforo * 140;
-    const libre = vivas.filter((x) => x.hora >= 6 && x.hora <= 22).sort((x, y) => x.van - y.van)[0], x0 = (h) => h * px + hueco / 2, barra = (h, y, v, col, tapa) => { const t = alto(v), x = x0(h), w = px - hueco, r = tapa ? Math.min(4, t) : 0; return v ? `<path fill="${col}" d="M${x} ${y}v${-(t - r)}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}v${t - r}z"/>` : ''; };
-    V.innerHTML = `<h1>Gimnasio</h1><p class="bajo">Está abierto las 24 horas. Di a qué hora vas y todos ven cuánta gente va a haber. Nadie ve quién.</p><div class="chips" id="dias">${Array.from({ length: 7 }, (_, i) => suma(D.hoy.dia, i)).map((x, i) => `<button type="button" data-d="${x}" aria-pressed="${x === d}">${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : fecha(x, { weekday: 'short', day: 'numeric' })}</button>`).join('')}</div>
-      <h2 style="margin-top:24px">${pico ? `Lo más lleno: ${hora(hp.hora)}` : 'Todavía nadie aparta'}</h2>${pico && libre ? `<p class="nota" style="margin:-6px 0 18px">Lo más tranquilo: ${hora(libre.hora)}, ${libre.van ? `van ${libre.van}` : 'no va nadie'}.</p>` : ''}
-      <div class="leyenda"><span><i style="background:#3987e5"></i>Los demás</span><span><i style="background:#d9801a"></i>Tú</span><span>Caben ${g.aforo}</span></div>
-      <svg class="graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Personas por hora, ${dia(d)}. ${g.horas.filter((x) => x.van).map((x) => `${hora(x.hora)}: ${x.van}`).join(', ') || 'Nadie ha apartado'}"><line x1="0" x2="${W}" y1="${base - alto(g.aforo)}" y2="${base - alto(g.aforo)}" stroke="#4b5160" stroke-dasharray="3 5"/><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="#4b5160"/>
-        ${g.horas.map((x) => { const o = x.van - x.mias, y2 = base - (o ? alto(o) + 2 : 0); return `<g opacity="${x.paso ? 0.35 : 1}"><title>${hora(x.hora)}: van ${x.van} de ${g.aforo}</title><rect x="${x.hora * px}" y="20" width="${px}" height="${base - 20}" fill="transparent"/>${barra(x.hora, base, o, '#3987e5', !x.mias)}${barra(x.hora, y2, x.mias, '#d9801a', true)}</g>`; }).join('')}
-        ${pico ? `<text class="pico" x="${x0(hp.hora) + (px - hueco) / 2}" y="${base - alto(pico) - 9}" text-anchor="middle">${pico}</text>` : ''}${[0, 6, 12, 18].map((h) => `<text x="${h * px + 2}" y="${H - 14}">${hora(h)}</text>`).join('')}</svg>
-      <h2>¿A qué hora vas?</h2><div class="horas">${vivas.map((x) => `<button type="button" data-h="${x.hora}" aria-pressed="${x.hora === elige}" class="${x.mias ? 'mia' : ''}"${x.van >= g.aforo && !x.mias ? ' disabled' : ''}>${hora(x.hora)}<small>${x.mias ? 'Vas tú' : x.van >= g.aforo ? 'Lleno' : x.van ? `Van ${x.van}` : 'Libre'}</small></button>`).join('')}</div><div class="aparta" hidden></div>`;
-    $('#dias').onclick = (e) => { const x = e.target.dataset.d; if (x) VER.gimnasio(mio, x).catch(falla); };
-    const abajo = () => {
-      const p = $('.aparta'); p.hidden = elige === null; if (elige === null) return; const mia = g.horas[elige].mias, caben = Math.min(4, g.aforo - van(elige) + mia); n = Math.min(n, Math.max(1, caben));
-      p.innerHTML = mia ? `<button class="boton quieto" type="button" data-q>Ya no voy a las ${hora(elige)}</button>` : `<div class="cuenta"><button type="button" data-n="-1" aria-label="Una persona menos"${n <= 1 ? ' disabled' : ''}>−</button><output>${n === 1 ? 'Solo yo' : `Somos ${n}`}</output><button type="button" data-n="1" aria-label="Una persona más"${n >= caben ? ' disabled' : ''}>+</button></div><button class="boton" type="button" data-ok>Voy a las ${hora(elige)}</button>`;
-      p.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { n += +b.dataset.n; abajo(); }; }); const ok = $('[data-ok]', p), q = $('[data-q]', p);
-      if (ok) ok.onclick = () => haz(ok, async () => { await api('gimnasio', { dia: d, hora: elige, personas: n }); await VER.gimnasio(mio, d); avisa(`Listo. Te esperamos a las ${hora(elige)}`); }); if (q) q.onclick = () => haz(q, async () => { await api('gimnasio', { dia: d, hora: elige, quitar: true }); await VER.gimnasio(mio, d); avisa('Quitamos tu lugar.'); });
-    };
-    $('.horas').onclick = (e) => { const b = e.target.closest('[data-h]'); if (!b) return; elige = +b.dataset.h; V.querySelectorAll('.horas button').forEach((x) => x.setAttribute('aria-pressed', x === b)); abajo(); }; abajo();
-  },
+  gimnasio: (mio) => aparta(mio, 'gimnasio'), oficina: (mio) => aparta(mio, 'oficina'), cine: (mio) => aparta(mio, 'cine'),
   async rooftop(mio) {
-    const r = await api('rooftop'); if (mio !== sesion) return; const p = r.turnos.find((t) => t.estado === 'tuyo' && !t.cedido), otros = r.turnos.filter((t) => t !== p), quien = (t) => ({ dia: t.dia, de: t.de }), termina = D.turno.abre + D.turno.horas - 24;
-    V.innerHTML = `<h1>Rooftop</h1><p class="bajo">Cada 11 días una terraza es solo tuya, ${D.turno.horas} horas. Tres de cada cuatro turnos son con alberca.</p>
-      ${p ? `<article class="turno"><img src="/fotos/${p.alberca ? 'alberca' : 'terraza-atardecer'}-800.webp" alt=""><div><h2>${dia(p.dia)}</h2><p>${p.terraza}. De ${hora(D.turno.abre)} a ${hora(termina)} del día siguiente.</p>${p.alberca ? `<div class="cuenta"><button type="button" data-g="-1" aria-label="Un grado menos"${p.grados <= D.grados.min ? ' disabled' : ''}>−</button><output>${p.grados} °C</output><button type="button" data-g="1" aria-label="Un grado más"${p.grados >= D.grados.max ? ' disabled' : ''}>+</button></div><p>Así va a estar el agua cuando llegues.</p>` : ''}<div class="fila" style="margin-top:22px"><button class="boton" type="button" id="invita">Código para invitados</button><button class="boton quieto" type="button" data-suelta='${JSON.stringify(quien(p))}'>No voy a ir</button></div></div></article><div id="creado"></div>` : ''}
-      <h2>Los que siguen</h2><ul class="lista">${otros.map((t) => `<li><span><b>${dia(t.dia)}</b>${t.terraza}</span>${t.cedido ? '<span>Lo tomó un vecino</span>' : `<button class="liga" style="margin:0;min-height:44px" type="button" data-${t.estado === 'libre' ? 'recupera' : 'suelta'}='${JSON.stringify(quien(t))}'>${t.estado === 'libre' ? 'Sí voy a ir' : 'No voy a ir'}</button>`}</li>`).join('')}</ul>
-      <h2>Turnos libres</h2>${r.libres.length ? `<ul class="lista">${r.libres.map((t) => `<li><span><b>${dia(t.dia)}</b>${t.terraza}</span><button class="boton quieto" style="min-height:48px" type="button" data-toma='${JSON.stringify(quien(t))}'>Tomar</button></li>`).join('')}</ul>` : '<p class="nota">Cuando un vecino no puede ir a su turno, aparece aquí y lo puedes tomar.</p>'}`;
+    const r = await api('rooftop'); if (mio !== sesion) return; const p = r.turnos.find((t) => t.estado === 'tuyo' && !t.cedido), otros = r.turnos.filter((t) => t !== p), quien = (t) => ({ dia: t.dia, de: t.de }), termina = D.turno.abre + D.turno.horas - 24, n = p && faltan(p.dia);
+    V.innerHTML = `<h1>Rooftop</h1><p class="bajo">Cada 11 días te toca una terraza, solo para ti, ${D.turno.horas} horas. No tienes que apartarla.</p>
+      ${p ? `<article class="turno"><img src="/fotos/${p.alberca ? 'alberca' : 'terraza-atardecer'}-800.webp" alt=""><div><p class="falta">${n < 1 ? 'Te toca hoy' : n < 2 ? 'Te toca mañana' : `Te toca en ${n} días`}</p><h2>${dia(p.dia)}</h2><p>De ${hora(D.turno.abre)} a ${hora(termina)} del día siguiente.</p>${mapa(p.t)}${p.alberca ? `<div class="cuenta"><button type="button" data-g="-1" aria-label="Un grado menos"${p.grados <= D.grados.min ? ' disabled' : ''}>−</button><output>${p.grados} °C</output><button type="button" data-g="1" aria-label="Un grado más"${p.grados >= D.grados.max ? ' disabled' : ''}>+</button></div><p>Así va a estar el agua cuando llegues.</p>` : ''}<div class="fila" style="margin-top:22px">${D.rooftop ? `<button class="boton" type="button" id="sube">Subir al rooftop</button>` : ''}<button class="boton${D.rooftop ? ' quieto' : ''}" type="button" id="invita">Código para invitados</button><button class="boton quieto" type="button" data-suelta='${JSON.stringify(quien(p))}'>No voy a ir</button></div></div></article><div id="creado"></div>` : ''}
+      <h2>Que te avise</h2><div class="caja" id="avisos"></div>
+      <h2>Los que siguen</h2><p class="nota" style="margin:-6px 0 14px">Siempre son 11 días, caiga en el día que caiga. Cada vuelta te toca otra terraza: tres con alberca y luego la del atardecer.</p><ul class="lista">${otros.map((t) => `<li><span><b>${dia(t.dia)}</b>${t.terraza}</span>${t.cedido ? '<span>Lo tomó un vecino</span>' : `<button class="liga" style="margin:0;min-height:44px" type="button" data-${t.estado === 'libre' ? 'recupera' : 'suelta'}='${JSON.stringify(quien(t))}'>${t.estado === 'libre' ? 'Sí voy a ir' : 'No voy a ir'}</button>`}</li>`).join('')}</ul>
+      <h2>Turnos libres</h2>${r.libres.length ? `<ul class="lista">${r.libres.map((t) => `<li><span><b>${dia(t.dia)}</b>${t.terraza}</span><button class="boton quieto" style="min-height:48px" type="button" data-toma='${JSON.stringify(quien(t))}'>Tomar</button></li>`).join('')}</ul>` : '<p class="nota">Cuando un vecino no puede ir a su turno, aparece aquí y lo puedes tomar. El tuyo no se mueve.</p>'}`;
+    pintaAvisos(); if ($('#sube')) $('#sube').onclick = (e) => haz(e.currentTarget, async () => { await pide1(D.lugares.casa, 'RT'); location.hash = '#elevador'; });
     const accion = (q, k, dice) => V.querySelectorAll(`[data-${q}]`).forEach((b) => { b.onclick = () => haz(b, async () => { await api('rooftop', { accion: k, ...JSON.parse(b.dataset[q]) }); await VER.rooftop(mio); avisa(dice); }); });
     accion('suelta', 'soltar', 'Listo. Un vecino lo puede tomar.'); accion('recupera', 'recuperar', 'Listo. Es tuyo otra vez.'); accion('toma', 'tomar', 'Listo. Ese turno es tuyo.');
     V.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => haz(b, async () => { await api('rooftop', { accion: 'grados', ...quien(p), grados: p.grados + +b.dataset.g }); await VER.rooftop(mio); }); });
@@ -152,7 +206,9 @@ try {
   D = await api('mia');
   const abre = (k) => { vista = k; const mio = ++sesion; V.setAttribute('aria-busy', 'true'); VER[k](mio).catch((e) => { if (e.estado === 401) return location.reload(); if (mio === sesion) V.innerHTML = `<h1>No pudimos abrir esta parte</h1><p class="bajo">${esc(e.message)}</p>`; }).finally(() => V.removeAttribute('aria-busy')); };
   if (new URLSearchParams(location.search).has('elevador') && !location.hash) history.replaceState(null, '', location.pathname + location.search + '#elevador');
-  menu({ yo: D.yo, ver: abre, grupos: [{ l: [['inicio', 'Inicio', 'propuesta'], ['elevador', 'Elevador', 'elevador'], ['visitas', 'Visitas', 'accesos'], ['gimnasio', 'Gimnasio', 'gimnasio'], ['rooftop', 'Rooftop', 'amenidades'], ['contrato', 'Mi contrato', 'meses']] }, ...(D.yo.admin ? [{ t: 'Administrador', l: [['cabina', 'Teclado del elevador', 'teclado', { href: '/cabina' }], ['tablero', 'Tablero', 'tablero', { href: '/admin' }]] }] : [])] });
+  menu({ yo: D.yo, ver: abre, grupos: [{ l: [['inicio', 'Inicio', 'propuesta'], ['elevador', 'Elevador', 'elevador'], ['visitas', 'Visitas', 'accesos'], ['rooftop', 'Rooftop', 'amenidades'], ['gimnasio', 'Gimnasio', 'gimnasio'], ['oficina', 'Oficina', 'oficina'], ['cine', 'Cine', 'cine'], ['contrato', 'Mi contrato', 'meses']] }, ...(D.yo.admin ? [{ t: 'Administrador', l: [['cabina', 'Teclado del elevador', 'teclado', { href: '/cabina' }], ['tablero', 'Tablero', 'tablero', { href: '/admin' }]] }] : [])] });
+  // Si este equipo ya recibe avisos, se queda a nombre de quien entró
+  suscrito().then((s) => s && api('avisos', { ...s.toJSON(), callado: true })).catch(() => {});
   // Al volver a la app se pregunta otra vez por el viaje: el teléfono pudo dormirse
   document.addEventListener('visibilitychange', async () => { if (!document.hidden && viaje) try { sigue((await api('elevador')).viaje); } catch {} });
 } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); else V.innerHTML = `<h1>No pudimos abrir tu departamento</h1><p class="bajo">${esc(e.message)}</p>`; }

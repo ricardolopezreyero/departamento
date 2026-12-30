@@ -1,15 +1,17 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  RESIDENTE · lo que contesta la app: elevador, códigos, visitas, gimnasio y rooftop.
-//  Cada quien ve solo lo de su departamento. Del gimnasio se dice cuántos van, nunca quiénes.
+//  RESIDENTE · lo que contesta la app: elevador, códigos, visitas, contrato y rooftop. Lo que se aparta por hora está en amenidades.js; los avisos, en avisos.js.
+//  Cada quien ve solo lo de su departamento.
 // ─────────────────────────────────────────────────────────────────────────────
 import { pedir, leLleva, ver, actual, cancelar, REAL } from './elevador.js';
 import { existe } from '../publico/src/datos/elevador.js';
 import { ciclo, enCual, esInicio, siguiente } from '../publico/app/ciclos.js';
 import { estado as firmado } from './firma.js';
+import * as amenidades from './amenidades.js';
+import * as avisos from './avisos.js';
 import { DEMO, PRIMERO, lugar, unidad } from './edificios.js';
 import { partes, local, masDias, instante, esDia, leToca, terraza, proximos, ventana, cajon, GRADOS, TERRAZAS, ABRE, HORAS } from './turnos.js';
 
-const AFORO = 12, MAX_CODIGOS = 12, FALLAS = 3, CASTIGOS = [1, 5, 30];
+const MAX_CODIGOS = 12, FALLAS = 3, CASTIGOS = [1, 5, 30];
 const json = (d, estado = 200) => new Response(JSON.stringify(d), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const mal = (error, estado = 400) => json({ error }, estado);
 const texto = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -53,10 +55,12 @@ async function contrato(env, yo, hoy) {
 }
 
 // ── Rooftop ──────────────────────────────────────────────────────────────────
-async function turnos(env, yo) {
-  const hoy = local(Date.now() - 4 * 3600000).dia, mios = proximos(yo.depto, hoy, 5);       // un turno de ayer sigue vivo hasta las 4:00
-  const { results } = await env.DB.prepare('SELECT * FROM rooftop WHERE dia >= ? AND (depto = ? OR tomo = ? OR (estado = ? AND depto LIKE ?))').bind(hoy, yo.k, yo.k, 'libre', yo.edificio + '-%').all();
-  const fila = (dia, dueno, r) => ({ dia, de: dueno, terraza: TERRAZAS[terraza(lugar(dueno).depto, dia)], alberca: terraza(lugar(dueno).depto, dia) < 3, estado: r?.estado || 'tuyo', cedido: !!r?.tomo && r.tomo !== yo.k, grados: r?.grados || GRADOS.base });
+// Cada 11 días, sin excepción: no cambia con cuánta gente viva en el edificio. Solo cuentan los días en que esa persona vive aquí
+export async function turnos(env, yo, cuantos = 5) {
+  const hoy = local(Date.now() - 4 * 3600000).dia, [{ results }, { results: [c] }] = await env.DB.batch([        // un turno de ayer sigue vivo hasta las 4:00
+    env.DB.prepare('SELECT * FROM rooftop WHERE dia >= ? AND (depto = ? OR tomo = ? OR (estado = ? AND depto LIKE ?))').bind(hoy, yo.k, yo.k, 'libre', yo.edificio + '-%'), env.DB.prepare('SELECT inicio, hasta FROM contratos WHERE depto = ?').bind(yo.k)]);
+  const mios = proximos(yo.depto, c?.inicio > hoy ? c.inicio : hoy, cuantos).filter((d) => !c?.hasta || d < c.hasta);
+  const fila = (dia, dueno, r) => ({ dia, de: dueno, terraza: TERRAZAS[terraza(lugar(dueno).depto, dia)], t: terraza(lugar(dueno).depto, dia), alberca: terraza(lugar(dueno).depto, dia) < 3, estado: r?.estado || 'tuyo', cedido: !!r?.tomo && r.tomo !== yo.k, grados: r?.grados || GRADOS.base });
   const propios = mios.map((d) => fila(d, yo.k, results.find((r) => r.dia === d && r.depto === yo.k)));
   const tomados = results.filter((r) => r.tomo === yo.k).map((r) => ({ ...fila(r.dia, r.depto, r), estado: 'tuyo', tomado: true }));
   const libres = results.filter((r) => r.estado === 'libre' && !r.tomo && r.depto !== yo.k && r.depto !== DEMO && yo.k !== DEMO).map((r) => fila(r.dia, r.depto, r));
@@ -64,7 +68,7 @@ async function turnos(env, yo) {
   return { turnos: [...propios, ...tomados].sort(orden), libres: libres.sort(orden) };
 }
 const vigente = (t) => t.estado === 'tuyo' && !t.cedido;
-const ahoraEnRooftop = async (env, yo) => (await turnos(env, yo)).turnos.some((t) => { const [a, b] = ventana(t.dia), n = Date.now(); return vigente(t) && n >= a && n < b; });
+const ahora = (t) => t.turnos.some((x) => { const [a, b] = ventana(x.dia), n = Date.now(); return vigente(x) && n >= a && n < b; }), ahoraEnRooftop = async (env, yo) => ahora(await turnos(env, yo));
 
 // ── Elevador ─────────────────────────────────────────────────────────────────
 const lugares = (yo) => ({ casa: 'P' + partes(yo.depto).piso, auto: cajon(yo.depto) });
@@ -78,8 +82,8 @@ export async function app(ruta, post, req, env, url, quien) {
   const yo = { ...quien, ...r }, hoy = local(), c = post ? await req.json() : null;
 
   if (ruta === 'mia') {
-    const [t, u, fuera] = await Promise.all([turnos(env, yo), env.DB.prepare('SELECT nombre, tipo, cuando FROM visitas WHERE depto = ? ORDER BY cuando DESC LIMIT 1').bind(yo.k).first(), env.DB.prepare('SELECT carro FROM elevadores WHERE edificio = ? AND fuera = 1 ORDER BY carro').bind(yo.edificio).all()]);
-    return json({ yo: { correo: yo.correo, nombre: yo.nombre, foto: yo.foto, admin: yo.admin }, depto: yo.depto, edificio: yo.nombreEdificio, demo: !!yo.demo, real: REAL, lugares: lugares(yo), carro: await leLleva(env, yo.edificio, yo.depto), hoy, aforo: AFORO, grados: GRADOS, turno: { abre: ABRE, horas: HORAS }, proximo: t.turnos.find(vigente) || null, ultima: u, fuera: fuera.results.map((x) => x.carro), viaje: await actual(env, yo.k) });
+    const [t, a, u, fuera] = await Promise.all([turnos(env, yo), amenidades.mios(env, yo, hoy), env.DB.prepare('SELECT nombre, tipo, cuando FROM visitas WHERE depto = ? ORDER BY cuando DESC LIMIT 1').bind(yo.k).first(), env.DB.prepare('SELECT carro FROM elevadores WHERE edificio = ? AND fuera = 1 ORDER BY carro').bind(yo.edificio).all()]);
+    return json({ yo: { correo: yo.correo, nombre: yo.nombre, foto: yo.foto, admin: yo.admin }, depto: yo.depto, edificio: yo.nombreEdificio, demo: !!yo.demo, real: REAL, lugares: lugares(yo), carro: await leLleva(env, yo.edificio, yo.depto), hoy, grados: GRADOS, turno: { abre: ABRE, horas: HORAS }, proximo: t.turnos.find(vigente) || null, rooftop: ahora(t), apartados: a, ultima: u, fuera: fuera.results.map((x) => x.carro), viaje: await actual(env, yo.k) });
   }
   if (ruta === 'elevador' && !post) return json({ viaje: await actual(env, yo.k), rooftop: await ahoraEnRooftop(env, yo) });
   if (ruta === 'elevador/pedir' && post) {
@@ -125,25 +129,7 @@ export async function app(ruta, post, req, env, url, quien) {
   if (ruta === 'visitas' && !post) { const { results } = await env.DB.prepare('SELECT id, nombre, tipo, cuando FROM visitas WHERE depto = ? ORDER BY cuando DESC LIMIT 200').bind(yo.k).all(); return json({ visitas: results }); }
   if (ruta === 'visitas/borrar' && post) { await env.DB.prepare('DELETE FROM visitas WHERE depto = ?').bind(yo.k).run(); return json({ ok: true }); }
 
-  if (ruta === 'gimnasio' && !post) {
-    const dia = url.searchParams.get('dia') || hoy.dia; if (!esDia(dia) || dia < hoy.dia || dia > masDias(hoy.dia, 6)) return mal('Elige un día de esta semana.');
-    const { results } = await env.DB.prepare('SELECT hora, SUM(personas) AS n, SUM(CASE WHEN correo = ?2 THEN personas ELSE 0 END) AS mias FROM gimnasio WHERE dia = ?1 AND (depto LIKE ?3 OR correo = ?2) GROUP BY hora').bind(dia, yo.correo, yo.edificio + '-%').all();
-    const horas = Array.from({ length: 24 }, (_, h) => { const x = results.find((y) => y.hora === h); return { hora: h, van: x?.n || 0, mias: x?.mias || 0, paso: dia === hoy.dia && h < hoy.hora }; });
-    return json({ dia, hoy: hoy.dia, ahora: hoy.hora, aforo: AFORO, horas });
-  }
-  if (ruta === 'gimnasio' && post) {
-    const hora = Number(c.hora), personas = Number(c.personas ?? 1);
-    if (!esDia(c.dia) || c.dia < hoy.dia || c.dia > masDias(hoy.dia, 6) || !Number.isInteger(hora) || hora < 0 || hora > 23 || (c.dia === hoy.dia && hora < hoy.hora)) return mal('Elige una hora que no haya pasado.');
-    if (c.quitar === true) { await env.DB.prepare('DELETE FROM gimnasio WHERE dia = ? AND hora = ? AND correo = ?').bind(c.dia, hora, yo.correo).run(); return json({ ok: true }); }
-    if (!Number.isInteger(personas) || personas < 1 || personas > 4) return mal('Puedes apartar de 1 a 4 lugares.');
-    // La cuenta y el apartado van en una sola orden: dos personas no se quedan con el mismo lugar
-    const x = await env.DB.prepare(`INSERT INTO gimnasio (dia, hora, correo, depto, personas) SELECT ?1, ?2, ?3, ?4, ?5
-      WHERE (SELECT COALESCE(SUM(personas), 0) FROM gimnasio WHERE dia = ?1 AND hora = ?2 AND correo <> ?3 AND depto LIKE ?7) + ?5 <= ?6 AND (SELECT COUNT(*) FROM gimnasio WHERE dia = ?1 AND correo = ?3 AND hora <> ?2) < 3
-      ON CONFLICT (dia, hora, correo) DO UPDATE SET personas = excluded.personas`).bind(c.dia, hora, yo.correo, yo.k, personas, AFORO, yo.edificio + '-%').run();
-    if (x.meta.changes) return json({ ok: true });
-    const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM gimnasio WHERE dia = ? AND correo = ? AND hora <> ?').bind(c.dia, yo.correo, hora).first();
-    return mal(n >= 3 ? 'Puedes apartar hasta tres horas por día.' : 'Esa hora ya se llenó. Elige otra.', 409);
-  }
+  const otra = await amenidades.app(ruta, post, c, env, url, yo, hoy) || await avisos.app(ruta, post, c, env, yo, hoy, turnos); if (otra) return otra;
 
   if (ruta === 'rooftop' && !post) return json(await turnos(env, yo));
   if (ruta === 'rooftop' && post) {
@@ -217,7 +203,7 @@ export async function admin(ruta, post, req, env) {
     else { if (!depto) return mal(NOHAY); await env.DB.prepare('INSERT INTO residentes (correo, depto, alta) VALUES (?,?,?) ON CONFLICT (correo) DO UPDATE SET depto = excluded.depto, alta = excluded.alta').bind(correo, depto, iso()).run(); await abreContrato(env, depto, c.inicio || local().dia); }
     // Quien se va no deja nada abierto: si ya no queda nadie en ese departamento, se borran sus códigos, visitas, apartados y turnos
     if (antes && antes.depto !== depto) {
-      const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM residentes WHERE depto = ?').bind(antes.depto).first(); await env.DB.prepare('DELETE FROM gimnasio WHERE correo = ?').bind(correo).run();
+      const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM residentes WHERE depto = ?').bind(antes.depto).first(); await env.DB.batch(['apartados', 'avisos', 'calendarios'].map((x) => env.DB.prepare(`DELETE FROM ${x} WHERE correo = ?`).bind(correo)));
       if (!n) await env.DB.batch(['DELETE FROM codigos WHERE depto = ?', 'DELETE FROM visitas WHERE depto = ?', 'DELETE FROM viajes WHERE depto = ?', 'DELETE FROM rooftop WHERE depto = ?', 'DELETE FROM contratos WHERE depto = ?', 'UPDATE rooftop SET tomo = NULL WHERE tomo = ?'].map((s) => env.DB.prepare(s).bind(antes.depto)));
       else await env.DB.prepare("UPDATE codigos SET activo = 0 WHERE depto = ? AND tipo = 'casa'").bind(antes.depto).run();                      // quien se fue conocía el código de siempre: cambia solo
     }
@@ -230,5 +216,5 @@ export async function admin(ruta, post, req, env) {
 // Cada noche se borra lo que ya no sirve
 export const limpieza = (env) => env.DB.batch([
   env.DB.prepare('DELETE FROM visitas WHERE cuando < ?').bind(iso(Date.now() - 90 * 86400000)), env.DB.prepare('DELETE FROM codigos WHERE hasta < ?1 OR (activo = 0 AND creado < ?1)').bind(iso(Date.now() - 7 * 86400000)),
-  env.DB.prepare('DELETE FROM viajes WHERE fin < ?').bind(Date.now() - 86400000), env.DB.prepare('DELETE FROM gimnasio WHERE dia < ?').bind(masDias(local().dia, -1)), env.DB.prepare('DELETE FROM rooftop WHERE dia < ?').bind(masDias(local().dia, -2)),
+  env.DB.prepare('DELETE FROM viajes WHERE fin < ?').bind(Date.now() - 86400000), env.DB.prepare('DELETE FROM apartados WHERE dia < ?').bind(masDias(local().dia, -90)), env.DB.prepare('DELETE FROM rooftop WHERE dia < ?').bind(masDias(local().dia, -2)),
 ]);

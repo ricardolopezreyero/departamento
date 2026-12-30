@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  TABLERO · selección, departamentos libres, comercialización, residentes, contratos, brochures y anuncios. Solo lo recibe quien es administrador.
+//  TABLERO · selección, departamentos libres, comercialización, residentes, contratos, amenidades, brochures y anuncios. Solo lo recibe quien es administrador.
 // ─────────────────────────────────────────────────────────────────────────────
 import { pide, esc } from '/forma.js';
 import { menu } from '/menu.js';
@@ -10,6 +10,7 @@ import { edificios, salida } from '/admin-edificios.js';
 import { anuncios } from '/admin-anuncios.js';
 import { instagram } from '/admin-instagram.js';
 import { planos } from '/admin-planos.js';
+import { amenidades } from '/admin-amenidades.js';
 import { productos } from '/admin-productos.js';
 const V = document.querySelector('#vista');
 let datos, filtro = null;
@@ -82,6 +83,7 @@ const VER = {
   },
   edificios: () => edificios(V, () => location.hash === '#edificios'),
   salida: () => salida(V, () => location.hash === '#salida'),
+  amenidades: () => amenidades(V, datos.edificios, () => location.hash === '#amenidades'),
   planos: () => planos(V, () => location.hash === '#planos'),
   productos: () => productos(V),
   comercial: () => comercial(V, () => location.hash === '#comercial'),
@@ -96,7 +98,7 @@ const VER = {
       <h2>Elevadores</h2>${r.elevadores.map((x) => `<div class="soli" style="grid-template-columns:1fr auto;align-items:center"><div><h3>Elevador ${x.carro}</h3><p>${unE(x.edificio)}. ${x.carro === 1 ? 'Departamentos A y B' : 'Departamentos C y D'}. ${x.fuera ? 'En mantenimiento: el otro cubre sus viajes' : 'En servicio'}</p></div><button class="boton quieto" type="button" data-elevador="${x.id}" data-fuera="${x.fuera ? '' : 1}">${x.fuera ? 'Regresar a servicio' : 'Mandar a mantenimiento'}</button></div>`).join('')}<p class="bajo" style="margin-top:22px">Hoy son de prueba: no hay elevador conectado. ${datos.edificios.map((e) => `<a href="/cabina?edificio=${e.clave}">Probar el teclado de ${esc(e.nombre)}</a>`).join('. ')}</p>`;
     const f = V.querySelector('#alta'), falla = f.querySelector('.falla'); f.onsubmit = async (e) => { e.preventDefault(); falla.hidden = true; try { await pide('admin/residente', Object.fromEntries(new FormData(f))); await VER.residentes(); } catch (x) { falla.textContent = x.message; falla.hidden = false; } };
     V.querySelectorAll('[data-contrato]').forEach((f) => { f.onsubmit = async (e) => { e.preventDefault(); const c = r.contratos.find((x) => x.depto === f.dataset.contrato); if (c.hasta && c.inicio !== f.inicio.value && !confirm('Al cambiar el día en que entró cambian sus meses, y se borra la fecha en que se va. ¿Lo cambiamos?')) return; try { await pide('admin/contrato', { depto: c.depto, inicio: f.inicio.value, renta: +f.renta.value }); await VER.residentes(); } catch (x) { alert(x.message); } }; });
-    V.querySelectorAll('[data-saca]').forEach((b) => { b.onclick = async () => { if (!confirm(`${b.dataset.saca} pierde el acceso. Si nadie más vive en ese departamento, se borran su contrato, sus códigos, visitas y turnos. ¿Quitamos el acceso?`)) return; try { await pide('admin/residente', { correo: b.dataset.saca, quitar: true }); await VER.residentes(); } catch (x) { alert(x.message); } }; });
+    V.querySelectorAll('[data-saca]').forEach((b) => { b.onclick = async () => { if (!confirm(`${b.dataset.saca} pierde el acceso. Si nadie más vive en ese departamento, se borran su contrato, sus códigos, visitas, apartados y turnos. ¿Quitamos el acceso?`)) return; try { await pide('admin/residente', { correo: b.dataset.saca, quitar: true }); await VER.residentes(); } catch (x) { alert(x.message); } }; });
     V.querySelectorAll('[data-elevador]').forEach((b) => { b.onclick = async () => { b.disabled = true; try { await pide('admin/elevador', { id: +b.dataset.elevador, fuera: !!b.dataset.fuera }); await VER.residentes(); } catch (x) { b.disabled = false; alert(x.message); } }; });
   },
   async brochures() {
@@ -144,5 +146,5 @@ V.addEventListener('click', async (e) => {
 });
 try {
   datos = await pide('admin/solicitudes');
-  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['lista', 'Departamentos libres', 'lista'], ['edificios', 'Edificios', 'propuesta'], ['salida', 'Lista de salida', 'estado'], ['comercial', 'Comercialización', 'camino'], ['planos', 'Planos', 'planos'], ['productos', 'Productos', 'muebles'], ['ubicacion', 'Ubicación', 'lugar'], ['constructores', 'Constructores', 'casco'], ['residentes', 'Residentes', 'llave'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['instagram', 'Instagram', 'camara'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
+  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['lista', 'Departamentos libres', 'lista'], ['edificios', 'Edificios', 'propuesta'], ['salida', 'Lista de salida', 'estado'], ['comercial', 'Comercialización', 'camino'], ['planos', 'Planos', 'planos'], ['productos', 'Productos', 'muebles'], ['ubicacion', 'Ubicación', 'lugar'], ['constructores', 'Constructores', 'casco'], ['residentes', 'Residentes', 'llave'], ['amenidades', 'Amenidades', 'amenidades'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['instagram', 'Instagram', 'camara'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
 } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); else V.innerHTML = `<h1>No pudimos abrir el tablero</h1><p class="bajo">${esc(e.message)}</p>`; }

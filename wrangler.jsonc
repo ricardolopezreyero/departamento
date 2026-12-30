@@ -18,6 +18,7 @@
     // El video del recorrido, en tres tamaños. Público: se sirve por partes en /recorrido/<tamaño>.mp4
     { "binding": "VIDEOS", "bucket_name": "departamento-videos" }],
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "4801", "simple": { "limit": 20, "period": 60 } }],
-  "triggers": { "crons": ["0 9 * * *"] },
+  // Hora del centro: 3:00 limpia · 18:00 avisa a quien le toca el rooftop mañana · 9:00 avisa a quien le toca hoy
+  "triggers": { "crons": ["0 9 * * *", "0 0 * * *", "0 15 * * *"] },
   "observability": { "enabled": true }
 }

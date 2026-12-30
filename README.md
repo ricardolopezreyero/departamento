@@ -15,7 +15,7 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/fideicomiso` | Administrador | Quién participa, banco y notaría, y los dos contratos (fideicomiso y renta) listos para Word o PDF |
 | `/constancia#…` | Quien recibe su liga | Sube su constancia de situación fiscal. La liga sirve una vez y vence en 30 días |
 | `/firma#…` | Quien recibe su liga | Lee su contrato de renta y lo firma con el dedo, sin entrar con su cuenta |
-| `/app` | Residente y administrador | Elevador, códigos y visitas, gimnasio, rooftop y contrato de su departamento. El administrador ve uno de muestra |
+| `/app` | Residente y administrador | Elevador, códigos y visitas, rooftop, gimnasio, oficina, cine y contrato de su departamento. El administrador ve uno de muestra |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
 | `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures, los 24 anuncios y 6 clips, con texto, liga y descarga, y la maqueta de Instagram con sus 27 clips |
 | `/molde` | Administrador | El modelo 3D con planos, rayos X, cortes, capas y cuartos de máquinas |
@@ -158,8 +158,8 @@ El brochure para quien quiere vivir ahí es otro y está en `publico/brochure/`.
 El sistema maneja los edificios que haga falta. Todos son el mismo molde: 11 pisos, cuatro departamentos por piso y dos elevadores. Agregar uno no pide programar.
 
 - **Se agregan y se editan en `/admin#edificios`** (`servidor/edificios.js`, `publico/admin-edificios.js`). Al agregarlo se crean sus 44 departamentos y sus dos elevadores, y nace cerrado: nadie lo ve hasta marcar «Se ofrece a quien solicita».
-- **La clave de un departamento es `<edificio>-<departamento>`**, por ejemplo `SL01-6A`. El número es el piso y la letra es su lugar: A y B ven al amanecer, C y D al atardecer. Esa clave se guarda en residentes, contratos, códigos, visitas, gimnasio, rooftop y viajes. `DEMO` es el departamento de muestra.
-- **Nada se cruza entre edificios**: códigos, elevadores, gimnasio y rooftop son de cada uno. El teclado de la cabina dice de cuál es: `/cabina?edificio=SL01&carro=1`.
+- **La clave de un departamento es `<edificio>-<departamento>`**, por ejemplo `SL01-6A`. El número es el piso y la letra es su lugar: A y B ven al amanecer, C y D al atardecer. Esa clave se guarda en residentes, contratos, códigos, visitas, apartados, rooftop y viajes. `DEMO` es el departamento de muestra.
+- **Nada se cruza entre edificios**: códigos, elevadores, apartados y rooftop son de cada uno. El teclado de la cabina dice de cuál es: `/cabina?edificio=SL01&carro=1`.
 - **La fila es por zona.** Quien paga escoge entre los departamentos libres de todos los edificios de su zona.
 - **La renta** sale de la corrida, o de la que se escriba en el edificio. La cuota de ingreso sale del contrato publicado, que es uno para todos.
 - **El nombre y la dirección de cada edificio viven en D1**, no en este repositorio. La dirección solo la ve el administrador y quien ya escogió departamento.
@@ -236,9 +236,11 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 - **Códigos de 4 dígitos**: `casa` (el de siempre), `visita` (un día), `entrega` (una vez, una hora; la puerta espera 45 s y el elevador regresa solo) y `rooftop` (invitados, durante el turno).
   Los elige el sistema, nunca se repiten entre los que están vivos y el teclado no dice el piso. Tres intentos malos lo cierran 1 minuto, luego 5 y luego 30. Salir nunca pide código.
 - **Celular**: la placa del teclado es una etiqueta NFC con la liga `/app?elevador=1` (o `2`); la app ofrece el viaje a casa con un toque.
-- **Gimnasio**: 12 personas por hora, hasta 7 días antes, 3 horas al día por persona. Se dice cuántos van, nunca quiénes.
-- **Rooftop**: cada día le toca a un piso completo; las terrazas giran, así que 3 de cada 4 turnos son con alberca. De 10:00 a 4:00. Quien no va lo suelta y otro lo toma.
-- **Privacidad**: el administrador da de alta residentes, pero no ve sus visitas ni sus códigos. El registro se borra a los 90 días.
+- **Rooftop**: es matemático. Cada departamento va cada 11 días, viva la gente que viva y caiga en el día que caiga (`leToca` y `turnoDe` en `servidor/turnos.js`; no hay tabla que mantener). Cada día le toca a un piso completo, una terraza por departamento, y en cada vuelta cambian de terraza: 3 de cada 4 con alberca. De 10:00 a 4:00. Quien no va lo suelta y otro lo toma; su siguiente turno no se mueve.
+- **Que avise**: a las 18:00 del día anterior y a las 9:00 del día, al celular (Web Push cifrado, sin proveedor). La llave la crea el servidor y vive en D1. En iPhone la app tiene que estar en la pantalla de inicio. Además, una liga personal de calendario (`/calendario/<clave>.ics`) con un año de turnos y lo apartado.
+- **Lo que se aparta**: gimnasio (12), work space (18), tres salas de juntas (6) y cine (8). Un toque en la hora aparta y otro la quita. Por hora, hasta 7 días antes, 3 horas al día. Gimnasio y work space se comparten; las salas y el cine son de un solo departamento a la vez. Los lugares y los límites están en `publico/app/lugares.js`.
+- **El tablero** (`/admin#amenidades`): quién tiene cada terraza hoy, la vuelta completa de 11 días, los turnos de cualquier departamento, lo apartado de la semana y el registro de quién apartó y quién quitó.
+- **Privacidad**: el administrador da de alta residentes, pero no ve sus visitas ni sus códigos. De lo apartado ve el departamento, no la persona; los vecinos solo ven cuántos van. El registro se borra a los 90 días.
 - **Lista de espera**: ve las cuatro partes con candado y una captura con datos de ejemplo (`node herramientas/capturas.mjs`; con `revisa`, toma todas las pantallas en `out/app/`).
 
 | Qué | Dónde |
@@ -246,8 +248,8 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 | Medidas, velocidad y paradas | `publico/src/datos/elevador.js` |
 | Cabina y botón en 3D | `cabina` y `botonElevador` en `publico/src/motor/piezas.js` |
 | App · teclado | `publico/app/` · `publico/cabina/` |
-| Servidor | `servidor/residente.js`, `servidor/elevador.js`, `servidor/turnos.js` |
-| Base de datos | `migraciones/0002_residentes.sql` |
+| Servidor | `servidor/residente.js`, `servidor/elevador.js`, `servidor/turnos.js`, `servidor/amenidades.js`, `servidor/avisos.js` |
+| Base de datos | `migraciones/0002_residentes.sql`, `migraciones/0013_amenidades.sql` |
 
 ## La fachada: «Portales»
 
