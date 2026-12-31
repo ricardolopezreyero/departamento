@@ -312,7 +312,7 @@ En el 3D: `/molde#monitores`.
 
 ## Galería
 
-`/galeria` tiene 60 fotos en cinco temas. Solo la ve el administrador hasta que toca «Publicar»; «Quitar de la vista» la cierra otra vez. La lista está en `publico/galeria/fotos.json` y las imágenes las hace `herramientas/galeria.py`. Cuando haya versiones mejoradas, el mismo programa las pone en su lugar, con el mismo nombre.
+`/galeria` tiene 60 fotos en cinco temas. Solo la ve el administrador hasta que toca «Publicar»; «Quitar de la vista» la cierra otra vez. La lista está en `publico/galeria/fotos.json` y las imágenes las hace `herramientas/galeria.py`. Usa la toma hecha para la galería (`out/renders/g-<id>.jpg`) y, si no hay, la original. Nunca agranda una foto.
 
 ## Iteraciones
 

@@ -5,8 +5,8 @@
 .gal-t nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 99px; font-weight: 600; font-size: 16px; text-decoration: none; white-space: nowrap; } .gal-t nav a:hover { background: #ffffff14; } .gal-t nav a[aria-current] { background: #ffffff1f; }
 .gal main { padding: clamp(24px, 4vw, 52px) clamp(18px, 4vw, 56px) 40px; } .gal h1 { font-size: clamp(40px, 5.4vw, 76px); letter-spacing: -.03em; }
 .gal section.tema { padding-top: clamp(34px, 4vw, 60px); scroll-margin-top: 56px; } .gal section.tema h2 { font-size: clamp(25px, 2.4vw, 34px); margin-bottom: 18px; }
-.hilera { display: flex; flex-wrap: wrap; gap: 10px; } .hilera::after { content: ""; flex: 1e4 1 0; }
-.hilera button { flex: calc(var(--r) * 100) 1 calc(var(--r) * var(--alto)); aspect-ratio: var(--r); min-width: 0; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--tarjeta); cursor: zoom-in; }
+.hilera, .fila { display: flex; gap: 10px; } .hilera { flex-direction: column; }
+.hilera button { flex: calc(var(--r) * 100) 1 0; aspect-ratio: var(--r); min-width: 0; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--tarjeta); cursor: zoom-in; }
 .hilera img { width: 100%; height: 100%; object-fit: cover; transition: opacity .3s; } .hilera button:hover img { opacity: .86; }
 .gal-p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 40px; margin-top: 26px; padding: 22px 26px; border-radius: 16px; background: var(--tarjeta); } .gal-p h2 { font-size: 25px; margin-bottom: 6px; } .gal-p p { color: var(--suave); max-width: 44em; }
 #visor { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #050608; color: var(--texto); } #visor[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
@@ -14,7 +14,7 @@
 .gal-v p { flex: 1; min-width: 0; line-height: 1.35; } .gal-v b { display: block; font: 600 20px/1.2 var(--titulo); margin-bottom: 3px; } .gal-v span { color: var(--suave); font-size: 16px; } .gal-v i { font-style: normal; color: var(--suave); font-variant-numeric: tabular-nums; padding: 0 12px; white-space: nowrap; }
 .gal-v button { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: #ffffff17; color: #fff; cursor: pointer; } .gal-v button:hover { background: #ffffff30; } .gal-v svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 720px) {
-  .gal { --alto: 58vw; } .gal-t { flex-direction: column; align-items: stretch; gap: 4px; padding-bottom: 6px; } .gal-t nav { margin: 0 -18px; padding: 0 12px; } .gal section.tema { scroll-margin-top: 104px; } .hilera { gap: 8px; }
+  .gal { --alto: 58vw; } .gal-t { flex-direction: column; align-items: stretch; gap: 4px; padding-bottom: 6px; } .gal-t nav { margin: 0 -18px; padding: 0 12px; } .gal section.tema { scroll-margin-top: 104px; } .hilera, .fila { gap: 8px; }
   .gal-v { flex-wrap: wrap; } .gal-v p { flex-basis: 100%; } .gal-v i { margin-right: auto; padding: 0; } .gal-p .boton { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .hilera img { transition: none; } }

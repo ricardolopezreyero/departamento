@@ -8,6 +8,19 @@ const fotos = await fetch('/galeria/fotos.json').then((r) => r.json()), orden = 
 
 $('#temas').innerHTML = TEMAS.map(([k, n]) => `<a href="#${k}">${n}</a>`).join('');
 $('#fotos').innerHTML = TEMAS.map(([k, n], t) => `<section class="tema" id="${k}"><h2>${n}</h2><div class="hilera">${orden.map((f, i) => f.tema === k ? `<button type="button" data-i="${i}" style="--r:${(f.w / f.h).toFixed(4)}" aria-label="${esc(f.titulo)}"><img src="/galeria/m/${f.id}.webp" width="${f.w}" height="${f.h}" alt="${esc(f.alt)}"${t || i > 5 ? ' loading="lazy"' : ''} decoding="async"></button>` : '').join('')}</div></section>`).join('');
+// Filas parejas: de todas las formas de partir la sección, la que deja las alturas más cerca de --alto y ninguna foto suelta al final
+const alto = document.createElement('i'); alto.style.cssText = 'position:absolute;visibility:hidden;height:var(--alto)'; $('#fotos').append(alto);
+let ancho = 0;
+function acomoda() {
+  const W = $('.hilera').clientWidth, H = alto.offsetHeight, g = innerWidth <= 720 ? 8 : 10; if (!W || W === ancho) return; ancho = W;
+  document.querySelectorAll('.hilera').forEach((h) => {
+    const b = [...h.querySelectorAll('button')], r = b.map((x) => +x.style.getPropertyValue('--r')), mejor = [[0, 0]];
+    for (let j = 1; j <= b.length; j++) { mejor[j] = [Infinity, 0]; for (let i = j - 1, s = 0; i >= 0 && j - i < 9; i--) { s += r[i]; const c = mejor[i][0] + Math.log((W - g * (j - i - 1)) / s / H) ** 2; if (c < mejor[j][0]) mejor[j] = [c, i]; } }
+    const filas = []; for (let j = b.length; j; j = mejor[j][1]) { const f = document.createElement('div'); f.className = 'fila'; f.append(...b.slice(mejor[j][1], j)); filas.unshift(f); }
+    h.replaceChildren(...filas);
+  });
+}
+acomoda(); new ResizeObserver(acomoda).observe($('#fotos'));
 if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 const marca = new IntersectionObserver((l) => l.forEach((x) => { if (!x.isIntersecting) return; document.querySelectorAll('#temas a').forEach((a) => a.hash === '#' + x.target.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }), { rootMargin: '-30% 0px -65%' });
 document.querySelectorAll('.tema').forEach((s) => marca.observe(s));
@@ -27,10 +40,10 @@ v.onclose = () => document.querySelector(`[data-i="${en}"]`)?.focus();
 let x0 = null; img.onpointerdown = (e) => { x0 = e.isPrimary ? e.clientX : null; }; img.onpointerup = (e) => { const d = x0 === null ? 0 : e.clientX - x0; x0 = null; if (Math.abs(d) > 50) pon(en + (d < 0 ? 1 : -1)); }; img.ondragstart = () => false; img.onpointercancel = () => { x0 = null; };
 
 // ── Publicar ────────────────────────────────────────────────────────────────
-const P = $('#publica'), listas = fotos.filter((f) => f.mejorada).length, n = fotos.length;
+const P = $('#publica'), n = fotos.length;
 function panel({ publica, admin }) {
   P.hidden = !admin; if (!admin) return;
-  P.innerHTML = `<div><h2>${publica ? 'Ya la ve todo el mundo' : 'Por ahora solo la ves tú'}</h2><p>${listas === n ? `Las ${n} fotos ya están mejoradas.` : listas ? `${listas} de ${n} fotos ya están mejoradas.` : `Son ${n} fotos. Ninguna ha pasado todavía por Unreal.`}</p><p role="alert"></p></div><button type="button" class="boton${publica ? ' quieto' : ''}">${publica ? 'Quitar de la vista' : 'Publicar'}</button>`;
+  P.innerHTML = `<div><h2>${publica ? 'Ya la ve todo el mundo' : 'Por ahora solo la ves tú'}</h2><p>${publica ? `Son ${n} fotos, en departamento.capitaltorreon.com/galeria.` : `Las ${n} fotos están listas. Al publicar, cualquiera con la dirección puede verlas.`}</p><p role="alert"></p></div><button type="button" class="boton${publica ? ' quieto' : ''}">${publica ? 'Quitar de la vista' : 'Publicar'}</button>`;
   const b = P.querySelector('button'); b.onclick = async () => { b.disabled = true; try { panel(await pide('admin/galeria', { publica: !publica })); P.querySelector('[role=alert]').textContent = 'Listo. Puede tardar un minuto en notarse.'; } catch (e) { b.disabled = false; P.querySelector('[role=alert]').textContent = e.message; } };
 }
 pide('galeria').then(panel).catch(() => {});
