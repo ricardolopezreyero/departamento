@@ -706,10 +706,11 @@ Todo esto es una línea en `edificio.js`.
 
 ## Centro de planos
 
-`/admin#planos` reúne 105 planos en 10 grupos. Cada uno se ve, se baja en PDF y tiene su liga para compartir.
+`/admin#planos` reúne 111 planos en 11 grupos. Cada uno se ve, se baja en PDF y tiene su liga para compartir.
 
 - **De dónde salen:** del mismo modelo 3D. `npm run planos` los dibuja en `publico/planos/` (SVG, PDF y miniatura). No van en el repositorio: **se corre antes de publicar**, porque si el modelo cambia, los planos cambian.
 - **La liga** (`/plano#…`) abre un solo plano sin cuenta. El servidor la firma y se puede cancelar.
+- **Cámaras (K-01 a K-06):** 38, solo alrededor del edificio y en lo común; ninguna dentro de un departamento ni en sus pisos. Se mueven en `publico/src/datos/camaras.js` y el plano vuelve a calcular lo que ven.
 - **Los que faltan** (estructura, mecánica de suelos y demás) los tiene que firmar un especialista. La lista está al final de la página.
 - Código: `herramientas/laminas/` (dibujo), `herramientas/planos.mjs` (archivo), `servidor/planos.js` (ligas), `publico/admin-planos.js` y `publico/plano.html`.
 

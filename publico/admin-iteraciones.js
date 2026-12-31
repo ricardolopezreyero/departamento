@@ -5,6 +5,7 @@
 const PARTES = [['tres', '3D', 'El modelo del edificio'], ['diseno', 'Página de diseño', 'Lo que se manda a hacer: planos, productos, uniformes y cuadros'], ['externa', 'Página externa', 'Lo que ve cualquiera'], ['interna', 'Página interna', 'La app, el tablero del personal y este tablero']];
 // Al terminar una vuelta se agrega arriba: [número, día, qué se hizo, { parte: qué cambió ahí }]. `visto`: lo del 3D ya salió en publicidad y fotos
 export const ITERACIONES = [
+  [49, '2026-12-31', 'Planos de las cámaras de seguridad', { diseno: 'Seis planos nuevos con 38 cámaras, y la cantidad corregida en productos' }],
   [48, '2026-12-31', 'Galería de 60 fotos y los tres monitores del administrador', { tres: 'Tres monitores en la oficina del administrador, con sus tableros', externa: 'Galería, cuando la publiques', interna: 'Monitores, rol de gerente, metas y resultado de cada mes' }],
   [47, '2026-12-31', 'Ayuda con código QR, mudanzas y uniformes', { tres: 'Cuadro con código QR en los 20 pasillos de servicio', diseno: 'Uniformes y cuadro, con sus archivos para mandar a hacer', externa: 'Aviso de privacidad y la liga del código QR', interna: 'Ayuda y Mudanza en la app, tablero del personal e iteraciones' }],
   [46, '2026-12-30', 'Apartar quince días con un toque por día', { interna: 'Gimnasio, oficina y cine' }],
