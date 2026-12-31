@@ -9,7 +9,7 @@
 //  Para agregar un mueble nuevo: una función aquí y un renglón en los datos.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { HALO, galeria, escena } from './lote.js';
+import { HALO, galeria, escena, tablero } from './lote.js';
 import { CUADRO } from './qr.js';
 import { GYM_LEJOS } from './gimnasio.js';
 import { MUEBLE, HERRAJE, modulosCloset } from '../datos/guardado.js';
@@ -273,15 +273,22 @@ export const PIEZAS = {
     p.charco('haloCalido', L / 2, D * 0.42, 0.53, 0.42); p.charco('haloCalido', L / 2, D + 0.25, 0.03, 0.85);
     p.c('telaAzul', 0.05, D * 0.70, 0.26, D - 0.05, 0.525, 0.555);                // un libro
   },
-  escritorio(p, L, D) {
+  escritorio(p, L, D, m = {}) {
     p.c('roble', 0, 0, L, D, 0.72, 0.76);
     p.c('roble', 0.02, 0.02, 0.46, D - 0.04, 0.42, 0.72);                         // cajonera
     for (const z of [0.52, 0.62]) p.c('marco', 0.14, D - 0.04, 0.34, D - 0.03, z, z + 0.012);
-    for (const [u, v] of [[L - 0.08, 0.04], [L - 0.08, D - 0.08], [0.04, 0.04], [0.04, D - 0.08]]) p.c('negro', u, v, u + 0.04, v + 0.04, 0, 0.72);
+    for (const [u, v] of [[L - 0.08, 0.04], [L - 0.08, D - 0.075], [0.04, 0.04], [0.04, D - 0.075]]) p.c('negro', u, v, u + 0.04, v + 0.04, 0, 0.72);
+    p.c('inox', L / 2 - 0.20, 0.32, L / 2 + 0.20, 0.46, 0.76, 0.772);             // teclado
+    if (m.monitores) {                                                            // tres de 27″ en un solo brazo, con sus tableros: tickets, edificio y negocio
+      for (const u of [L / 2 - 0.62, L / 2 + 0.62]) { p.c('negro', u - 0.13, 0.05, u + 0.13, 0.21, 0.76, 0.772); p.c('negro', u - 0.02, 0.07, u + 0.02, 0.09, 0.772, 1.10); }
+      p.c('negro', L / 2 - 0.80, 0.07, L / 2 + 0.80, 0.09, 1.06, 1.10);
+      for (let i = 0; i < 3; i++) { const a = L / 2 - 0.935 + i * 0.63; p.c('negro', a, 0.10, a + 0.61, 0.13, 0.90, 1.255); p.lam('monitores', [a + 0.006, 0.1315, 0.909], [0.598, 0, 0], [0, 0, 0.3364], tablero(i)); }
+      p.charco('haloTele', L / 2, 0.34, 0.765, 0.9, 0.28);
+      return silla(p, L / 2, D + 0.30, 'telaGris', 0);
+    }
     p.c('negro', L / 2 - 0.11, 0.08, L / 2 + 0.11, 0.22, 0.76, 0.775);            // monitor
     p.c('negro', L / 2 - 0.02, 0.13, L / 2 + 0.02, 0.17, 0.775, 0.90);
     p.c('pantalla', L / 2 - 0.30, 0.13, L / 2 + 0.30, 0.155, 0.88, 1.24);
-    p.c('inox', L / 2 - 0.20, 0.32, L / 2 + 0.20, 0.46, 0.76, 0.772);             // teclado
     p.cil('marco', L - 0.20, 0.16, 0.06, 0.76, 0.775, 12);                        // lámpara de escritorio
     p.cil('marco', L - 0.20, 0.16, 0.010, 0.775, 1.12, 6);
     p.capa('luces').cil('luz', L - 0.20, 0.16, 0.09, 1.08, 1.17, 12, 0.05);

@@ -434,8 +434,11 @@ export function crearTexturas(alCargar) {
   // El cuadro de ayuda: se pinta otra vez cuando llega la letra de la marca
   const cuadro = document.createElement('canvas'); cuadro.width = 1000; cuadro.height = 1400; cartel(cuadro.getContext('2d'), 1000); out._ayuda = suelta(cuadro, true);
   document.fonts?.load('700 20px "Space Grotesk"').then((l) => { if (!l.length) return; cartel(cuadro.getContext('2d'), 1000); out._ayuda.needsUpdate = true; alCargar?.(); }).catch(() => {});
-  // La galería de cuadros es la única imagen del modelo: las portadas de los escritos, en una sola hoja
+  // La galería de cuadros y los tableros son las únicas imágenes del modelo: las portadas de los escritos, en una sola hoja
   out._arte = new THREE.TextureLoader().load('/arte/portadas.jpg', () => alCargar && alCargar());
   out._arte.colorSpace = THREE.SRGBColorSpace; out._arte.anisotropy = 8;
+  // Los tres tableros del administrador, tomados de /monitores con números de ejemplo (herramientas/monitores.mjs)
+  out._monitores = new THREE.TextureLoader().load('/arte/monitores.webp', () => alCargar && alCargar());
+  out._monitores.colorSpace = THREE.SRGBColorSpace; out._monitores.anisotropy = 8;
   return out;
 }

@@ -46,7 +46,7 @@ export async function aPersona(env, correo, aviso) { if (!correo) return; await 
 // Al personal que lo pidió desde su tablero. Lo del departamento de muestra solo le llega al administrador
 export async function alEquipo(env, aviso, muestra = false) {
   const { results } = await env.DB.prepare('SELECT * FROM avisos WHERE equipo = 1').all(), roles = new Map(await Promise.all([...new Set(results.map((s) => s.correo))].map(async (c) => [c, await env.ACCESO.get('rol:' + c)])));
-  await reparteA(env, results.filter((s) => roles.get(s.correo) === 'dueno' || (!muestra && roles.get(s.correo) === 'personal')), aviso);
+  await reparteA(env, results.filter((s) => roles.get(s.correo) === 'dueno' || (!muestra && ['personal', 'gerente'].includes(roles.get(s.correo)))), aviso);
 }
 
 const leeSub = (c) => { const s = { endpoint: String(c.endpoint), p256dh: String(c.keys?.p256dh), auth: String(c.keys?.auth) }; try { return sirve(s.endpoint) && de64(s.p256dh).length === 65 && de64(s.auth).length === 16 ? s : null; } catch { return null; } };

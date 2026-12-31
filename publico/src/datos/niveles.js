@@ -55,7 +55,7 @@ export const LOBBY = {
     { t: 'mostrador', r: [14.30, 8.40, 14.85, 10.30], cara: 'E' },
     // Recepción, administración, repartidores
     { t: 'mostrador', r: [13.90, 1.30, 14.40, 3.55], cara: 'E' },
-    { t: 'escritorio', r: [14.30, 14.00, 15.90, 14.62], cara: 'N' },
+    { t: 'escritorio', r: [13.60, 13.80, 16.00, 14.45], cara: 'N', monitores: true },
     { t: 'banca',   r: [0.70, 1.30, 3.20, 1.75], cara: 'N' },
     { t: 'mesaCafe', c: [2.55, 22.40], tam: [0.8, 0.8] },
     // Café (8 mesas, como en el plano)

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  TABLERO · selección, departamentos libres, comercialización, residentes, contratos, amenidades, consumos, brochures y anuncios. Solo lo recibe quien es administrador.
+//  TABLERO · selección, departamentos libres, comercialización, residentes, contratos, amenidades, consumos, monitores, brochures y anuncios. Solo lo recibe quien es administrador.
 // ─────────────────────────────────────────────────────────────────────────────
 import { pide, esc } from '/forma.js';
 import { menu } from '/menu.js';
@@ -14,6 +14,7 @@ import { amenidades } from '/admin-amenidades.js';
 import { consumos, olvida } from '/admin-consumos.js';
 import { productos } from '/admin-productos.js';
 import { iteraciones } from '/admin-iteraciones.js';
+import { monitores, olvidaLiga } from '/admin-monitores.js';
 const V = document.querySelector('#vista');
 let datos, filtro = null;
 const fecha = (f) => new Date(f).toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -86,6 +87,7 @@ const VER = {
   },
   edificios: () => edificios(V, () => location.hash === '#edificios'),
   salida: () => salida(V, () => location.hash === '#salida'),
+  monitores: () => { olvidaLiga(); return monitores(V, datos.edificios, () => location.hash === '#monitores'); },
   consumos: () => { olvida(); return consumos(V, datos.edificios, () => location.hash === '#consumos'); },
   amenidades: () => amenidades(V, datos.edificios, () => location.hash === '#amenidades'),
   planos: () => planos(V, () => location.hash === '#planos'),
@@ -150,5 +152,5 @@ V.addEventListener('click', async (e) => {
 });
 try {
   datos = await pide('admin/solicitudes');
-  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['lista', 'Departamentos libres', 'lista'], ['edificios', 'Edificios', 'propuesta'], ['salida', 'Lista de salida', 'estado'], ['comercial', 'Comercialización', 'camino'], ['planos', 'Planos', 'planos'], ['productos', 'Productos', 'muebles'], ['ubicacion', 'Ubicación', 'lugar'], ['constructores', 'Constructores', 'casco'], ['residentes', 'Residentes', 'llave'], ['amenidades', 'Amenidades', 'amenidades'], ['consumos', 'Consumos', 'consumos'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['instagram', 'Instagram', 'camara'], ['iteraciones', 'Iteraciones', 'vueltas'], ['equipo', 'Tablero del personal', 'ayuda', { href: '/equipo' }], ['uniformes', 'Uniformes', 'uniforme', { href: '/equipo#uniformes' }], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
+  menu({ yo: datos.yo, ver: (k) => VER[k](), grupos: [{ l: [['solicitudes', 'Solicitudes', 'solicitudes'], ['lista', 'Departamentos libres', 'lista'], ['edificios', 'Edificios', 'propuesta'], ['salida', 'Lista de salida', 'estado'], ['comercial', 'Comercialización', 'camino'], ['planos', 'Planos', 'planos'], ['productos', 'Productos', 'muebles'], ['ubicacion', 'Ubicación', 'lugar'], ['constructores', 'Constructores', 'casco'], ['residentes', 'Residentes', 'llave'], ['amenidades', 'Amenidades', 'amenidades'], ['consumos', 'Consumos', 'consumos'], ['monitores', 'Monitores', 'monitores'], ['brochures', 'Brochures', 'brochure'], ['anuncios', 'Anuncios', 'anuncios'], ['instagram', 'Instagram', 'camara'], ['galeria', 'Galería', 'fotos', { href: '/galeria' }], ['iteraciones', 'Iteraciones', 'vueltas'], ['equipo', 'Tablero del personal', 'ayuda', { href: '/equipo' }], ['uniformes', 'Uniformes', 'uniforme', { href: '/equipo#uniformes' }], ['app', 'App del residente', 'elevador', { href: '/app' }], ['inversionista', 'Inversionista', 'propuesta', { href: '/inversionista' }], ['fideicomiso', 'Fideicomiso', 'banco', { href: '/fideicomiso' }], ['molde', 'Modelo 3D', 'molde', { href: '/molde' }], ['portal', 'Portal del solicitante', 'solicitud', { href: '/ingreso' }], ['sitio', 'Página pública', 'sitio', { href: '/' }]] }] });
 } catch (e) { if (e.estado === 401 || e.estado === 403) location.reload(); else V.innerHTML = `<h1>No pudimos abrir el tablero</h1><p class="bajo">${esc(e.message)}</p>`; }

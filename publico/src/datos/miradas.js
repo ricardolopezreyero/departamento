@@ -31,6 +31,7 @@ export const MIRADAS = {
   'elevador-banca':   { titulo: 'La banca y el espejo',      adentro: 'L', cortes: { z: [10.40] }, de: ['L', 8.42, 13.6, 1.35], a: ['L', 8.42, 9.6, 1.20], fov: 34, hora: 18.4 },
   'elevador-teclado': { titulo: 'El teclado y los ganchos',  adentro: 'L', personas: true, cortes: { z: [9.85, true] }, de: ['L', 8.42, 6.7, 1.35], a: ['L', 8.42, 10.6, 1.20], fov: 34, hora: 18.4 },
   ayuda:        { titulo: 'El cuadro para pedir ayuda',      adentro: 'P6', cerca: true, de: ['P6', 8.05, 13.05, 1.6], a: ['P6', 9.00, 11.10, 1.45], fov: 54, hora: 18.4 },
+  monitores:    { titulo: 'La oficina del administrador',    adentro: 'L', de: ['L', 14.05, 16.55, 1.62], a: ['L', 14.80, 14.00, 1.02], fov: 56, hora: 10.5 },
   atardecer:    { titulo: 'El mirador del atardecer',        adentro: 'PQ', de: ['PQ', 8.4, 19.3, 1.9], a: ['PQ', 7.4, 24.5, 1.45], fov: 64, hora: 18.4 },
   amanecer:     { titulo: 'El mirador del amanecer',         adentro: 'PQ', de: ['PQ', 2.9, 5.3, 1.65], a: ['PQ', 1.7, 0, 1.45], fov: 62, hora: 6.7 },
   alberca:      { titulo: 'La alberca del rooftop',          de: ['RT', 15.7, 4.5, 1.7], a: ['RT', 9.6, 2.1, 0.95], fov: 62, hora: 18.4 },

@@ -34,6 +34,7 @@ function voltear(g) {
 export const HALO = { charco: [0.004, 0.004, 0.496, 0.996], cono: [0.504, 0.004, 0.996, 0.996] };   // la textura de halos trae dos dibujos
 export const galeria = i => { const c = ((i % 48) + 48) % 48, x = c % 8, y = Math.floor(c / 8); return [(x + 0.02) / 8, 1 - (y + 0.97) / 6, (x + 0.98) / 8, 1 - (y + 0.03) / 6]; };   // 8 × 6 portadas
 export const escena = i => [0.004, 1 - (i + 0.995) / 3, 0.996, 1 - (i + 0.005) / 3];                    // 3 escenas de tele, una sobre otra
+export const tablero = i => [0, 1 - (i + 1) / 3, 1, 1 - i / 3];                                          // los 3 tableros del administrador, uno sobre otro
 
 export class Lote {
   // `fino` = se dibuja la versión de cerca. `lejos` = lo que se agregue ahora se esconde cuando ya se ve la de cerca.

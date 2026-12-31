@@ -18,6 +18,8 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/app` | Residente y administrador | Elevador, códigos y visitas, ayuda, rooftop, gimnasio, oficina, cine, consumos, contrato y mudanza de su departamento. El administrador ve uno de muestra |
 | `/ayuda` | Residente | La liga del código QR. Abre su app en «Ayuda». También sirve en mayúsculas, como va en el código |
 | `/equipo` | Personal y administrador | Tickets en cuadros, mudanzas y uniformes. Solo el administrador ve «Quién entra» |
+| `/monitores` | Gerente, administrador y cada pantalla con su liga | Tres tableros de pared: Tickets, Edificio y Negocio |
+| `/galeria` | Administrador; cualquiera, cuando se publica | 60 fotos por tema, en grande |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
 | `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures, los 24 anuncios y 6 clips, con texto, liga y descarga, y la maqueta de Instagram con sus 27 clips |
 | `/molde` | Administrador | El modelo 3D con planos, rayos X, cortes, capas y cuartos de máquinas |
@@ -25,6 +27,7 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 - El candado está en el servidor (`servidor/index.js`), no en la página: sin permiso, el archivo no se entrega.
 - Quién es administrador se guarda en KV (`rol:<correo>` = `dueno`), nunca en este repositorio.
 - El personal se guarda igual (`rol:<correo>` = `personal`) y se da de alta en `/equipo#accesos`. No ve solicitudes, contratos, visitas ni números.
+- El gerente (`rol:<correo>` = `gerente`) ve lo del personal y además `/monitores`. Se da de alta en el mismo lugar. No captura resultados ni metas: con esos números se le mide.
 - Las solicitudes viven en D1 (`migraciones/`) y se borran solas a los 24 meses.
 - La primera ubicación es Valle Oriente, San Pedro Garza García. En lo público se dice solo la zona: el lote, sus fotos aéreas y los constructores están en KV
   (`proyecto`, `imagen:<nombre>`) y se ven en `/admin#ubicacion` y `/admin#constructores`. La corrida y el contrato de la ubicación anterior quedaron en `inversion-torreon` y `fideicomiso-torreon`.
@@ -284,6 +287,32 @@ El pedido completo, ya ordenado, está en `pedidos/47-ayuda-mudanzas-uniformes.m
 | Tablero del personal | `publico/equipo.html`, `publico/equipo/` |
 | Servidor | `servidor/ayuda.js`, `servidor/mudanzas.js`, `servidor/equipo.js` |
 | Base de datos | `migraciones/0016_ayuda_y_mudanzas.sql` |
+
+## Monitores del administrador
+
+Tres pantallas en su oficina, siempre encendidas. Cada una abre con una sola frase, en verde, ámbar o rojo, y con palabra: nunca solo color.
+
+- **Tickets**: lo que falta, de lo más urgente a lo menos, y las mudanzas de hoy y mañana.
+- **Edificio**: agua de la cisterna y para cuántos días, luz de las últimas 24 horas, baterías y cuánto duran, y ocho cosas más.
+- **Negocio**: rentabilidad contra su meta, ocupación con los 44 departamentos, y lista de espera. La rentabilidad es lo que queda de cada $100 de renta. Nunca salen pesos, nombres ni correos.
+- **Cada pantalla entra con su liga** (`/monitores#k=<clave>`), creada en `/admin#monitores`. La clave se cambia por una galleta que no se puede leer desde la página, y en D1 solo queda su huella. Solo ve su tablero.
+- **Un dato viejo nunca se queda en la pared**: si un sensor pasa 15 minutos callado, su número se quita y dice «Sin señal». Si se cae el internet, la pantalla lo dice.
+- **Sin sensores, o sin contratos, salen números de ejemplo** y el tablero lo dice. `?muestra` los enseña siempre.
+- **Sensores**: `POST /api/sensores` con `Authorization: Bearer <llave>` (la misma de los medidores) y `{"sensores":[{"id":"agua1","valor":86}]}`. La lista de los doce, con su unidad, está en `/admin#monitores`.
+
+| Qué | Dónde |
+|---|---|
+| Tableros | `publico/monitores.html`, `publico/monitores/` |
+| Lo que calcula cada uno, y sus límites | `servidor/monitores.js` |
+| Metas, resultados, pantallas y sensores | `publico/admin-monitores.js` |
+| Tablas | `migraciones/0017_monitores.sql` |
+| La imagen de los monitores del 3D | `herramientas/monitores.mjs` → `publico/arte/monitores.webp` |
+
+En el 3D: `/molde#monitores`.
+
+## Galería
+
+`/galeria` tiene 60 fotos en cinco temas. Solo la ve el administrador hasta que toca «Publicar»; «Quitar de la vista» la cierra otra vez. La lista está en `publico/galeria/fotos.json` y las imágenes las hace `herramientas/galeria.py`. Cuando haya versiones mejoradas, el mismo programa las pone en su lugar, con el mismo nombre.
 
 ## Iteraciones
 

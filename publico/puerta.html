@@ -37,6 +37,8 @@ const T = {
   sinayuda: ['Esta cuenta no vive aquí', 'La ayuda se pide con la cuenta de quien vive en el departamento. Si vienes de visita, habla con recepción.'],
   equipo: ['Personal del edificio', 'Tus tickets y las mudanzas. Entra con la cuenta de Google que diste.'],
   sinequipo: ['Esta cuenta no es del personal', 'Entra con el correo que diste, o pide que lo agreguen.'],
+  monitores: ['Monitores', 'Los tableros de la oficina del administrador. Entra con tu cuenta de Google.'],
+  sinmonitores: ['Esta cuenta no ve los monitores', 'Son para quien administra el edificio. Entra con el correo que diste, o pide que te agreguen.'],
   inversionista: ['Inversionista', 'La propuesta es privada. Entra con la cuenta de Google del correo al que te invitamos.'],
   sininvitacion: ['Esta cuenta no tiene invitación', 'Entra con el correo al que te invitamos, o pide que agreguen este.'],
   plano: ['Esta liga ya no sirve', 'Pídele una nueva a quien te la mandó. Si eres administrador, entra con tu cuenta.'],
@@ -44,8 +46,11 @@ const T = {
 }[motivo] || ['Ingreso', ''];
 $('#t').textContent = T[0]; $('#d').textContent = T[1];
 const fuera = motivo.startsWith('sin');
-if (['admin', 'inversionista', 'ayuda', 'sinayuda', 'equipo', 'sinequipo'].includes(motivo)) $('#v').parentElement.hidden = true;
+if (['admin', 'inversionista', 'ayuda', 'sinayuda', 'equipo', 'sinequipo', 'monitores', 'sinmonitores'].includes(motivo)) $('#v').parentElement.hidden = true;
 if (fuera) { $('.entra').hidden = true; $('#otra').hidden = false; $('#v').textContent = 'Ir a mi solicitud'; $('#v').href = '/ingreso'; $('#otra').onclick = async () => { await pide('salir', {}).catch(() => {}); window.LoginCT?.entrar(true); }; }
+// La pantalla de pared llega con su clave en la liga: se cambia por su acceso y la clave se borra de la dirección
+const clave = motivo.endsWith('monitores') && /^#k=([\w-]{43})$/.exec(location.hash)?.[1];
+if (clave) pide('monitores/entrar', { clave }).then((r) => { location.replace('/monitores#' + r.tablero); location.reload(); }).catch((e) => { $('#f').textContent = e.message; $('#f').hidden = false; });
 let yendo = false;
 async function pasar() {
   if (yendo || fuera || !window.LoginCT?.quien()) return; yendo = true;

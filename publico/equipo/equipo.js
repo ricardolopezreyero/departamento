@@ -66,10 +66,10 @@ const VER = {
   uniformes: () => pintaUniformes(V),
   async accesos() {
     const mio = sesion, r = await api('accesos'); if (mio !== sesion) return;
-    V.innerHTML = `<h1>Quién entra</h1><p class="bajo">El personal entra con su cuenta de Google en esta misma página. Ve tickets, mudanzas y uniformes. No ve rentas, códigos ni correos de los vecinos.</p>
-      <form class="alta-e"><label class="campos"><span>Correo de Google de la persona</span><input class="campo" type="email" name="correo" maxlength="120" autocomplete="off" required></label><button class="boton">Agregar</button></form><p class="falla" role="alert" hidden></p>
-      ${r.accesos.length ? `<ul class="lista">${r.accesos.map((c) => `<li><span><b style="overflow-wrap:anywhere">${esc(c)}</b>Personal</span><button class="liga" type="button" data-q="${esc(c)}">Quitar</button></li>`).join('')}</ul>` : '<p class="vacio">Todavía no agregas a nadie. Por lo pronto, solo entra el administrador.</p>'}`;
-    const f = $('form'), x = $('.falla'); f.onsubmit = async (e) => { e.preventDefault(); x.hidden = true; try { await api('acceso', { correo: f.correo.value }); await VER.accesos(); avisa('Listo. Ya puede entrar.'); } catch (z) { x.textContent = z.message; x.hidden = false; } };
+    V.innerHTML = `<h1>Quién entra</h1><p class="bajo">El personal entra con su cuenta de Google en esta misma página. Ve tickets, mudanzas y uniformes. El gerente ve lo mismo y además los monitores de su oficina. Ninguno ve rentas, códigos ni correos de los vecinos.</p>
+      <form class="alta-e"><label class="campos"><span>Correo de Google de la persona</span><input class="campo" type="email" name="correo" maxlength="120" autocomplete="off" required></label><label class="campos"><span>Qué puede ver</span><select class="campo" name="rol"><option value="personal">Personal</option><option value="gerente">Gerente, con monitores</option></select></label><button class="boton">Agregar</button></form><p class="falla" role="alert" hidden></p>
+      ${r.accesos.length ? `<ul class="lista">${r.accesos.map(({ correo: c, rol }) => `<li><span><b style="overflow-wrap:anywhere">${esc(c)}</b>${rol === 'gerente' ? 'Gerente' : 'Personal'}</span><button class="liga" type="button" data-q="${esc(c)}">Quitar</button></li>`).join('')}</ul>` : '<p class="vacio">Todavía no agregas a nadie. Por lo pronto, solo entra el administrador.</p>'}`;
+    const f = $('form'), x = $('.falla'); f.onsubmit = async (e) => { e.preventDefault(); x.hidden = true; try { await api('acceso', { correo: f.correo.value, rol: f.rol.value }); await VER.accesos(); avisa('Listo. Ya puede entrar.'); } catch (z) { x.textContent = z.message; x.hidden = false; } };
     V.querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => { if (confirm(`${b.dataset.q} ya no va a poder entrar. ¿Lo quitamos?`)) haz(b, async () => { await api('acceso', { correo: b.dataset.q, quitar: true }); await VER.accesos(); avisa('Listo. Ya no entra.'); }); }; });
   },
 };
@@ -86,7 +86,7 @@ async function avisos(e) {
 
 try {
   await trae(); const abre = (k) => { vista = k; sesion++; Promise.resolve().then(() => VER[k]()).catch((e) => { V.innerHTML = `<h1>No pudimos abrir esta parte</h1><p class="bajo">${esc(e.message)}</p>`; }); };
-  menu({ casa: 'Personal', yo: D.yo, ver: abre, grupos: [{ l: [['tickets', 'Tickets', 'ayuda'], ['mudanzas', 'Mudanzas', 'mudanza'], ['uniformes', 'Uniformes', 'uniforme']] }, ...(D.yo.admin ? [{ t: 'Administrador', l: [['accesos', 'Quién entra', 'accesos'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['tablero', 'Tablero', 'tablero', { href: '/admin' }]] }] : [])] });
+  menu({ casa: 'Personal', yo: D.yo, ver: abre, grupos: [{ l: [['tickets', 'Tickets', 'ayuda'], ['mudanzas', 'Mudanzas', 'mudanza'], ['uniformes', 'Uniformes', 'uniforme']] }, ...(D.yo.gerente ? [{ t: 'Oficina', l: [['monitores', 'Monitores', 'monitores', { href: '/monitores' }]] }] : []), ...(D.yo.admin ? [{ t: 'Administrador', l: [['accesos', 'Quién entra', 'accesos'], ['app', 'App del residente', 'elevador', { href: '/app' }], ['tablero', 'Tablero', 'tablero', { href: '/admin' }]] }] : [])] });
   alTocar('/equipo');
   // Se pone al día solo, sin quitarle a nadie lo que está haciendo
   const ocupa = () => arrastra || V.contains(document.activeElement) && /SELECT|INPUT|BUTTON/.test(document.activeElement.tagName) && document.activeElement.matches('select, input, :active') || V.querySelector('.tk-h:not([hidden])');

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Galería · Departamento Ideal</title>
+<meta name="description" content="El edificio, los departamentos, el rooftop y las amenidades de Departamento Ideal, foto por foto.">
+<link rel="canonical" href="https://departamento.capitaltorreon.com/galeria">
+<meta property="og:type" content="website"><meta property="og:title" content="Galería · Departamento Ideal"><meta property="og:image" content="https://departamento.capitaltorreon.com/fotos/og-real.jpg">
+<meta name="theme-color" content="#0b0c10"><link rel="icon" href="/torre.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/sitio.css"><link rel="stylesheet" href="/galeria/galeria.css">
+</head>
+<body class="gal">
+<header class="gal-t"><a class="marca" href="/"><img src="/torre.svg" alt="">Departamento Ideal</a><nav id="temas" aria-label="Lugares"></nav></header>
+<main>
+  <h1>Galería</h1>
+  <section id="publica" class="gal-p" hidden></section>
+  <div id="fotos"></div>
+</main>
+<footer class="pie"><p>Imágenes ilustrativas. Proyecto en diseño.</p><p>Mapas: © OpenStreetMap, Overture, Google Open Buildings, Meta y WRI, Copernicus Sentinel-2, AWS Terrain Tiles.</p><p><a href="/privacidad">Aviso de privacidad</a></p></footer>
+<dialog id="visor" aria-label="Foto en grande">
+  <img alt="">
+  <div class="gal-v"><p><b></b><span></span></p><i></i>
+    <button type="button" data-v="-1" aria-label="Foto anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" data-v="1" aria-label="Foto siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" data-v="0" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+</dialog>
+<script type="module" src="/galeria/galeria.js"></script>
+</body></html>
