@@ -14,7 +14,7 @@ import { AGUA, COLUMNAS, calculo as agua, CELDAS, riego } from '../../publico/sr
 import { ALBERCA, alturas, CALOR, agua as aguaAlberca } from '../../publico/src/datos/alberca.js';
 import { ELEVADOR } from '../../publico/src/datos/elevador.js';
 import { ESTACIONAMIENTO, ROOFTOP } from '../../publico/src/datos/niveles.js';
-import { CAMARAS, SOTANOS, CUANTAS, LENTE } from '../../publico/src/datos/camaras.js';
+import { CAMARAS, SOTANOS, CUANTAS, LENTE } from './camaras-datos.mjs';
 import { vista as alcanceDe } from './camaras.mjs';
 import { HERRAJE, TECHO } from '../../publico/src/datos/guardado.js';
 
