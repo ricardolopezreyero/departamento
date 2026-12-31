@@ -15,13 +15,16 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/fideicomiso` | Administrador | Quién participa, banco y notaría, y los dos contratos (fideicomiso y renta) listos para Word o PDF |
 | `/constancia#…` | Quien recibe su liga | Sube su constancia de situación fiscal. La liga sirve una vez y vence en 30 días |
 | `/firma#…` | Quien recibe su liga | Lee su contrato de renta y lo firma con el dedo, sin entrar con su cuenta |
-| `/app` | Residente y administrador | Elevador, códigos y visitas, rooftop, gimnasio, oficina, cine, consumos y contrato de su departamento. El administrador ve uno de muestra |
+| `/app` | Residente y administrador | Elevador, códigos y visitas, ayuda, rooftop, gimnasio, oficina, cine, consumos, contrato y mudanza de su departamento. El administrador ve uno de muestra |
+| `/ayuda` | Residente | La liga del código QR. Abre su app en «Ayuda». También sirve en mayúsculas, como va en el código |
+| `/equipo` | Personal y administrador | Tickets en cuadros, mudanzas y uniformes. Solo el administrador ve «Quién entra» |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
 | `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures, los 24 anuncios y 6 clips, con texto, liga y descarga, y la maqueta de Instagram con sus 27 clips |
 | `/molde` | Administrador | El modelo 3D con planos, rayos X, cortes, capas y cuartos de máquinas |
 
 - El candado está en el servidor (`servidor/index.js`), no en la página: sin permiso, el archivo no se entrega.
 - Quién es administrador se guarda en KV (`rol:<correo>` = `dueno`), nunca en este repositorio.
+- El personal se guarda igual (`rol:<correo>` = `personal`) y se da de alta en `/equipo#accesos`. No ve solicitudes, contratos, visitas ni números.
 - Las solicitudes viven en D1 (`migraciones/`) y se borran solas a los 24 meses.
 - La primera ubicación es Valle Oriente, San Pedro Garza García. En lo público se dice solo la zona: el lote, sus fotos aéreas y los constructores están en KV
   (`proyecto`, `imagen:<nombre>`) y se ven en `/admin#ubicacion` y `/admin#constructores`. La corrida y el contrato de la ubicación anterior quedaron en `inversion-torreon` y `fideicomiso-torreon`.
@@ -259,6 +262,34 @@ quien entró el 31 cobra el último día en los meses cortos. **Todavía no se c
 | App · teclado | `publico/app/` · `publico/cabina/` |
 | Servidor | `servidor/residente.js`, `servidor/codigos.js`, `servidor/elevador.js`, `servidor/turnos.js`, `servidor/amenidades.js`, `servidor/avisos.js`, `servidor/consumos.js` |
 | Base de datos | `migraciones/0002_residentes.sql`, `migraciones/0013_amenidades.sql`, `migraciones/0014_consumos.sql`, `migraciones/0015_codigos_y_fotos.sql` |
+
+## Ayuda, mudanzas y uniformes
+
+El pedido completo, ya ordenado, está en `pedidos/47-ayuda-mudanzas-uniformes.md`.
+
+- **Pedir ayuda son dos toques**: qué pasa y mandar. El nivel empieza en normal; los otros son medio, alto y urgente. Hasta 10 abiertos por departamento.
+- **Seis estados, en cuadros**: nuevo, en fila, este día, haciéndolo, terminado y listo. El personal arrastra o toca. Lo urgente va arriba.
+- **Terminado** es que el personal acabó, y ahí se le avisa a la persona. **Listo** es que ella dijo que quedó bien, o que pasaron 3 días sin que dijera nada.
+- **No quedó bien** cierra el ticket y abre otro, ligado al anterior y un nivel más arriba.
+- **Mudanza**: un aviso con día y hora, para llegar o para irse. Una a la vez por edificio: de 10 a 1, de 1 a 4 o de 4 a 7. El de salida también cierra la renta en el corte que sigue.
+- **El elevador se aparta cuando el personal toca «Empezar»**, no por reloj, y se suelta con «Terminar». Si se les olvida, se suelta solo. Los vecinos ven cuál usar, nunca quién se muda.
+- **Un solo código QR** para uniformes y cuadros: `https://departamento.capitaltorreon.com/ayuda`. Lo hace `publico/src/motor/qr.js`, sin librerías; si cambia la liga, hay que volver a imprimir todo.
+- **Uniformes** (`/equipo#uniformes`): recepción, mantenimiento y limpieza, con la espalda (24 × 32 cm) y el cuadro (50 × 70 cm) listos para imprenta.
+- **En el molde**: 20 cuadros en los pasillos de servicio (`cuadroAyuda`; se ve en `/molde#ayuda`).
+
+| Qué | Dónde |
+|---|---|
+| Niveles, estados, tramos y pendientes | `publico/ayuda-datos.js` |
+| App | `publico/app/ayuda.js`, `publico/app/mudanza.js` |
+| Tablero del personal | `publico/equipo.html`, `publico/equipo/` |
+| Servidor | `servidor/ayuda.js`, `servidor/mudanzas.js`, `servidor/equipo.js` |
+| Base de datos | `migraciones/0016_ayuda_y_mudanzas.sql` |
+
+## Iteraciones
+
+Cada iteración dice qué tocó: 3D, página de diseño, página externa o página interna. Se anota en `publico/admin-iteraciones.js`, se ve en `/admin#iteraciones` y su número va en `iteracion` (`publico/src/datos/edificio.js`), que el molde enseña arriba.
+
+**Un cambio en el molde no rehace fotos, video, anuncios, brochure ni Instagram.** Eso espera a que se diga «volvemos a hacer todo basado en el modelo 3D». El tablero lleva la cuenta de lo que falta por reflejar.
 
 ## La fachada: «Portales»
 

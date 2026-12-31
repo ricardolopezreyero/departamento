@@ -4,10 +4,12 @@
 //  y lo que hay dentro. Mismo marco y mismas reglas que departamento.js.
 // ─────────────────────────────────────────────────────────────────────────────
 import { ALBERCA } from './alberca.js';
+import { NUCLEO } from './departamento.js';
 import { MUROS_LOBBY, MUROS_AMENIDADES, MUROS_PARQUE, MUROS_ROOFTOP, MUROS_ESTACIONAMIENTO } from './muros-planos.js';
 
 const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 
+const AYUDA = NUCLEO.muebles.filter((m) => m.t === 'cuadroAyuda');                       // el mismo cuadro y en el mismo muro que en los pisos de departamentos
 export const LOBBY = {
   muros: MUROS_LOBBY,
   pisoGeneral: 'porcelanato',
@@ -29,6 +31,7 @@ export const LOBBY = {
     { id: 'mtto',      nombre: 'Depósito y mantenimiento', r: [12.45, 18.67, 16.20, 23.49], piso: 'concreto' },
   ],
   muebles: [
+    ...AYUDA,
     // Tienda
     { t: 'estante', r: [5.89, 3.96, 6.59, 7.85], cara: 'O', doble: true },
     { t: 'estante', r: [4.50, 3.60, 4.89, 6.90], cara: 'O' },
@@ -94,6 +97,7 @@ export const AMENIDADES = {
     { id: 'serv2',   nombre: 'Baños',           r: [12.45, 17.10, 16.20, 20.24], piso: 'azulejo' },
   ],
   muebles: [
+    ...AYUDA,
     // ── La vuelta: 18 estaciones numeradas, en el orden del proyecto El gimnasio perfecto. Tres salas que se comunican
     // Fuerza (al centro): la pista de trineo lleva la vista al arco de la ventana. Todo aparato va con la espalda al muro
     { t: 'pistaTrineo', r: [6.16, 1.55, 7.26, 9.00] }, { t: 'plafonGuia', r: [6.11, 1.45, 7.31, 9.00] },
@@ -157,6 +161,7 @@ export const PARQUE = {
     { id: 'aseo',    nombre: 'Cuarto de aseo', r: [0.80, 11.09, 3.75, 13.59], piso: 'concreto', nota: 'Al fondo, el ducto eléctrico' },
     { id: 'esc',     nombre: 'Escalera',       r: [11.15, 11.09, 16.08, 13.59], piso: 'concreto' },
   ],
+  muebles: AYUDA,
   // Un cuadrante; se espeja a los otros tres (dos miran al amanecer y dos al atardecer)
   cuadrante: [
     // Primera fila, a un paso del barandal: un columpio en la esquina y tres bancas, cada una centrada en su arco
@@ -252,6 +257,7 @@ export const ESTACIONAMIENTO = {
     { id: 'esc',     nombre: 'Escalera',          r: [11.15, 11.09, 16.08, 13.59], piso: false },
   ],
   muebles: [
+    ...AYUDA,
     // Autos: seis de ocho cajones ocupados, para que se vean las rayas
     ...[0, 1, 3, 4, 5].map((i, k) => ({ t: 'auto', c: [3.15, CAJ_PONIENTE[i][1] + 1.25], tam: [1.86, 4.50], rot: k % 2 ? 90 : -90, color: COLOR_AUTO[k] })),
     { t: 'auto', c: [13.70, 17.00], tam: [1.86, 4.50], rot: 90, color: 'autoC' },

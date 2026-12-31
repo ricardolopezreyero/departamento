@@ -5,6 +5,7 @@
 //  Las "de detalle" son casi blancas: el color lo pone el material.
 // ─────────────────────────────────────────────────────────────────────────────
 import * as THREE from 'three';
+import { cartel } from './qr.js';
 
 const azar = semilla => { let s = semilla >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); };
 const lienzo = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
@@ -430,6 +431,9 @@ export function crearTexturas(alCargar) {
   out._halos = suelta(halos(), false);
   out._teles = suelta(teles(), true);
   out._panel = suelta(panel(), true);
+  // El cuadro de ayuda: se pinta otra vez cuando llega la letra de la marca
+  const cuadro = document.createElement('canvas'); cuadro.width = 1000; cuadro.height = 1400; cartel(cuadro.getContext('2d'), 1000); out._ayuda = suelta(cuadro, true);
+  document.fonts?.load('700 20px "Space Grotesk"').then((l) => { if (!l.length) return; cartel(cuadro.getContext('2d'), 1000); out._ayuda.needsUpdate = true; alCargar?.(); }).catch(() => {});
   // La galería de cuadros es la única imagen del modelo: las portadas de los escritos, en una sola hoja
   out._arte = new THREE.TextureLoader().load('/arte/portadas.jpg', () => alCargar && alCargar());
   out._arte.colorSpace = THREE.SRGBColorSpace; out._arte.anisotropy = 8;

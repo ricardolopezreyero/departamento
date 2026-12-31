@@ -10,6 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { HALO, galeria, escena } from './lote.js';
+import { CUADRO } from './qr.js';
 import { GYM_LEJOS } from './gimnasio.js';
 import { MUEBLE, HERRAJE, modulosCloset } from '../datos/guardado.js';
 import { ELEVADOR } from '../datos/elevador.js';
@@ -639,6 +640,13 @@ export const PIEZAS = {
     p.c('blanco', 0.018, 0.028, L - 0.018, 0.031, z0 + 0.018, z1 - 0.018);
     if (m.obra !== undefined) p.lam('arte', [0.05, 0.034, z0 + 0.05], [L - 0.10, 0, 0], [0, 0, z1 - z0 - 0.10], galeria(m.obra));
     p.banio('haloCalido', [-0.22, 0.006], [L + 0.22, 0.006], z1 + 0.60, z0 - 0.35);          // bañador desde el plafón: enciende el muro, no deslava la obra
+  },
+  // El cuadro con el código QR de verdad (motor/qr.js). Marco delgado, sin vidrio que refleje, y un bañador para leerlo de noche
+  cuadroAyuda(p, L) {
+    const z0 = CUADRO.centro - CUADRO.alto / 2, z1 = z0 + CUADRO.alto, e = 0.012;
+    p.c('blanco', 0, 0, L, 0.018, z0, z1); for (const [a, b, c, d] of [[-e, z0 - e, L + e, z0], [-e, z1, L + e, z1 + e], [-e, z0, 0, z1], [L, z0, L + e, z1]]) p.c('negro', a, 0, c, 0.026, b, d);
+    p.lam('ayuda', [0, 0.0195, z0], [L, 0, 0], [0, 0, z1 - z0], [0, 0, 1, 1]);
+    p.banio('haloCalido', [-0.20, 0.006], [L + 0.20, 0.006], z1 + 0.55, z0 - 0.30);
   },
   planta(p, L, D, m) {
     const alto = m.alto || 1.45, r = Math.min(L, D) / 2;

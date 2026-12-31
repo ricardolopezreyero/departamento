@@ -14,3 +14,5 @@ export const esInicio = (inicio, dia) => ciclo(inicio, enCual(inicio, dia)) === 
 // El siguiente cobro, o null si ya no hay
 export const siguiente = (c, hoy) => { const n = enCual(c.inicio, hoy), d = n < 0 ? c.inicio : ciclo(c.inicio, n + 1); return c.hasta && d >= c.hasta ? null : d; };
 export const conIva = (renta) => Math.round(renta * (1 + IVA));
+// El primer mes que ya no se cobra, si se muda ese día
+export const cierra = (inicio, dia) => ciclo(inicio, Math.max(0, enCual(inicio, dia)) + 1);

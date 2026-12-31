@@ -199,5 +199,6 @@ export const NUCLEO = {
     { t: 'tarja',   r: [5.05, 13.02, 5.55, 13.57], cara: 'S' },
     { t: 'medidores', r: [4.20, 12.05, 4.34, 12.85], cara: 'O' },
     { t: 'extintor', r: [8.20, 11.10, 8.60, 11.25], cara: 'N' },
+    { t: 'cuadroAyuda', r: [8.82, 11.09, 9.32, 11.13], cara: 'N' },             // el código QR para pedir ayuda, entre las dos puertas de servicio. Uno por piso
   ],
 };

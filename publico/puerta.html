@@ -33,6 +33,10 @@ const T = {
   ingreso: ['Mira cómo va tu solicitud', 'Entra con tu cuenta de Google. Ahí están tu solicitud, el brochure, las fotos y las amenidades.'],
   admin: ['Ingreso admin', 'Solicitudes, anuncios, planos y cuartos de máquinas.'],
   app: ['Tu departamento', 'Pide el elevador, da códigos a tus visitas y aparta el gimnasio. Entra con tu cuenta de Google.'],
+  ayuda: ['¿Necesitas ayuda?', 'Entra con tu cuenta de Google y dinos qué pasa. Son dos toques.'],
+  sinayuda: ['Esta cuenta no vive aquí', 'La ayuda se pide con la cuenta de quien vive en el departamento. Si vienes de visita, habla con recepción.'],
+  equipo: ['Personal del edificio', 'Tus tickets y las mudanzas. Entra con la cuenta de Google que diste.'],
+  sinequipo: ['Esta cuenta no es del personal', 'Entra con el correo que diste, o pide que lo agreguen.'],
   inversionista: ['Inversionista', 'La propuesta es privada. Entra con la cuenta de Google del correo al que te invitamos.'],
   sininvitacion: ['Esta cuenta no tiene invitación', 'Entra con el correo al que te invitamos, o pide que agreguen este.'],
   plano: ['Esta liga ya no sirve', 'Pídele una nueva a quien te la mandó. Si eres administrador, entra con tu cuenta.'],
@@ -40,7 +44,7 @@ const T = {
 }[motivo] || ['Ingreso', ''];
 $('#t').textContent = T[0]; $('#d').textContent = T[1];
 const fuera = motivo.startsWith('sin');
-if (motivo === 'admin' || motivo === 'inversionista') $('#v').parentElement.hidden = true;
+if (['admin', 'inversionista', 'ayuda', 'sinayuda', 'equipo', 'sinequipo'].includes(motivo)) $('#v').parentElement.hidden = true;
 if (fuera) { $('.entra').hidden = true; $('#otra').hidden = false; $('#v').textContent = 'Ir a mi solicitud'; $('#v').href = '/ingreso'; $('#otra').onclick = async () => { await pide('salir', {}).catch(() => {}); window.LoginCT?.entrar(true); }; }
 let yendo = false;
 async function pasar() {

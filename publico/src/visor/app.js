@@ -261,7 +261,7 @@ function ponerSol() {
   // Luminarias, pantallas y halos
   for (const [k2, [, v]] of Object.entries(BRILLO)) mats[k2].emissiveIntensity = v * (k2 === 'vidrio' || k2.startsWith('luz') || k2 === 'ventanaLuz' ? tarde : tarde * (1 - 0.25 * noche)) + (k2 === 'luz' ? 0.18 : 0);
   mats.vidrio.opacity = 0.30 + 0.22 * tarde;
-  mats.arte.emissiveIntensity = 0.10 + 0.16 * luces; mats.tele.emissiveIntensity = 0.85 + 0.45 * luces;
+  mats.arte.emissiveIntensity = mats.ayuda.emissiveIntensity = 0.10 + 0.16 * luces; mats.tele.emissiveIntensity = 0.85 + 0.45 * luces;
   for (const [k2, v] of Object.entries(HALO)) { mats[k2].opacity = v * luces; mats[k2].visible = luces > 0.02; }
   encendido = luces; ponerRelleno();
   AGUA_U.uSolI.value = deNoche ? 0 : Math.max(k, 0) * paso(k, 0, 0.1); AGUA_U.uFoco.value = luces;
@@ -573,6 +573,7 @@ function salirMirada() {
   history.replaceState(null, '', location.pathname + location.search);
   aplicar();
 }
+if ($('#iteracion')) $('#iteracion').textContent = ` · Iteración ${E.iteracion}`;
 const miradaDelLink = () => verMirada(decodeURIComponent(location.hash.slice(1)));
 addEventListener('hashchange', miradaDelLink);
 

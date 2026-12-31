@@ -1,5 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  AVISOS · le recuerda a cada quien que le toca el rooftop: la tarde anterior y la mañana de su día, en su celular.
+//  También los del personal (tickets y mudanzas) y los de cada ticket, cuando ya quedó.
 //  También su calendario: una liga personal que trae sus turnos de todo el año y lo que tenga apartado.
 //  Los avisos van cifrados de aquí al celular (RFC 8291) y firmados (RFC 8292). No pasan por ningún proveedor nuestro.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -39,16 +40,37 @@ async function manda(env, s, aviso, nueva) {
   return r.ok;
 }
 
+// A los celulares de una persona. `ruta` es a dónde lleva al tocarlo
+const reparteA = (env, l, aviso) => Promise.all(l.map((s) => manda(env, s, aviso).catch((e) => console.error('aviso', e.message))));
+export async function aPersona(env, correo, aviso) { if (!correo) return; await reparteA(env, (await env.DB.prepare('SELECT * FROM avisos WHERE correo = ?').bind(correo).all()).results, aviso); }
+// Al personal que lo pidió desde su tablero. Lo del departamento de muestra solo le llega al administrador
+export async function alEquipo(env, aviso, muestra = false) {
+  const { results } = await env.DB.prepare('SELECT * FROM avisos WHERE equipo = 1').all(), roles = new Map(await Promise.all([...new Set(results.map((s) => s.correo))].map(async (c) => [c, await env.ACCESO.get('rol:' + c)])));
+  await reparteA(env, results.filter((s) => roles.get(s.correo) === 'dueno' || (!muestra && roles.get(s.correo) === 'personal')), aviso);
+}
+
+const leeSub = (c) => { const s = { endpoint: String(c.endpoint), p256dh: String(c.keys?.p256dh), auth: String(c.keys?.auth) }; try { return sirve(s.endpoint) && de64(s.p256dh).length === 65 && de64(s.auth).length === 16 ? s : null; } catch { return null; } };
+export async function equipo(ruta, post, c, env, yo) {
+  if (ruta === 'avisos' && !post) return json({ llave: (await llave(env)).publica });
+  if (ruta === 'avisos/estado' && post) return json({ si: !!(await env.DB.prepare('SELECT 1 FROM avisos WHERE endpoint = ? AND correo = ? AND equipo = 1').bind(String(c.endpoint), yo.correo).first()) });
+  if (ruta === 'avisos/quitar' && post) { await env.DB.prepare('UPDATE avisos SET equipo = 0 WHERE endpoint = ? AND correo = ?').bind(String(c.endpoint), yo.correo).run(); return json({ ok: true }); }
+  if (ruta !== 'avisos' || !post) return null;
+  const s = leeSub(c); if (!s) return mal('Este navegador no recibe avisos.');
+  await env.DB.prepare('INSERT INTO avisos (endpoint, correo, p256dh, auth, creado, equipo) VALUES (?1,?2,?3,?4,?5,1) ON CONFLICT (endpoint) DO UPDATE SET correo = ?2, p256dh = ?3, auth = ?4, equipo = 1').bind(s.endpoint, yo.correo, s.p256dh, s.auth, iso()).run();
+  let llego = null; for (let i = 0; i < 5 && llego === null; i++) { if (i) await new Promise((si) => setTimeout(si, 1500)); llego = await manda(env, s, { titulo: 'Listo, así te vamos a avisar', texto: 'Cuando entre un ticket o se agende una mudanza.', ruta: '/equipo#tickets', tag: 'equipo' }, true).catch(() => false); }
+  return json({ ok: true, llego: !!llego });
+}
+
 const h12 = (h) => `${h % 12 || 12} ${h % 24 < 12 ? 'a.m.' : 'p.m.'}`, bonito = (dia) => new Date(dia + 'T12:00:00Z').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(',', '');
 export async function app(ruta, post, c, env, yo, hoy, turnos) {
   if (ruta === 'avisos' && !post) return json({ llave: (await llave(env)).publica });
   if (ruta === 'avisos' && post) {
-    const s = { endpoint: String(c.endpoint), p256dh: String(c.keys?.p256dh), auth: String(c.keys?.auth) }; let bien = sirve(s.endpoint); try { bien &&= de64(s.p256dh).length === 65 && de64(s.auth).length === 16; } catch { bien = false; } if (!bien) return mal('Este navegador no recibe avisos.');
-    await env.DB.prepare('INSERT INTO avisos (endpoint, correo, p256dh, auth, creado) VALUES (?1,?2,?3,?4,?5) ON CONFLICT (endpoint) DO UPDATE SET correo = ?2, p256dh = ?3, auth = ?4').bind(s.endpoint, yo.correo, s.p256dh, s.auth, iso()).run();
+    const s = leeSub(c); if (!s) return mal('Este navegador no recibe avisos.');
+    await env.DB.prepare('INSERT INTO avisos (endpoint, correo, p256dh, auth, creado) VALUES (?1,?2,?3,?4,?5) ON CONFLICT (endpoint) DO UPDATE SET equipo = CASE WHEN correo = ?2 THEN equipo ELSE 0 END, correo = ?2, p256dh = ?3, auth = ?4').bind(s.endpoint, yo.correo, s.p256dh, s.auth, iso()).run();
     if (c.callado === true) return json({ ok: true });
     // El primero sale en este momento: así se ve que sí llegan
     const t = (await turnos(env, yo)).turnos.find((x) => x.estado === 'tuyo' && !x.cedido);
-    const aviso = { titulo: 'Listo, así te vamos a avisar', texto: t ? `Tu próximo rooftop es el ${bonito(t.dia)}: ${t.terraza}.` : 'Te avisamos cuando te toque el rooftop.' };
+    const aviso = { titulo: 'Listo, así te vamos a avisar', texto: t ? `Tu próximo rooftop es el ${bonito(t.dia)}: ${t.terraza}.` : 'Cuando te toque el rooftop y cuando quede un ticket.' };
     let llego = null; for (let i = 0; i < 5 && llego === null; i++) { if (i) await new Promise((si) => setTimeout(si, 1500)); llego = await manda(env, s, aviso, true).catch(() => false); }
     return json({ ok: true, llego: !!llego });
   }
