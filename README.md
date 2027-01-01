@@ -312,7 +312,7 @@ En el 3D: `/molde#monitores`.
 
 ## Galería
 
-`/galeria` tiene 60 fotos y cinco filtros: todas, por afuera, por adentro, departamento y amenidades. Cada filtro tiene su liga (`/galeria#amenidades`). Una foto puede salir en dos; `"fuera": true` en la lista marca una terraza vista desde la calle. Está publicada desde el 1-ene-2027; «Quitar de la vista», que solo ve el administrador, la cierra. La lista está en `publico/galeria/fotos.json` y las imágenes las hace `herramientas/galeria.py`. Usa la toma hecha para la galería (`out/renders/g-<id>.jpg`) y, si no hay, la original. Nunca agranda una foto.
+La portada lleva a `/galeria` con un botón, que el servidor quita si la galería está cerrada. `/galeria` tiene 60 fotos y cinco filtros: todas, por afuera, por adentro, departamento y amenidades. Cada filtro tiene su liga (`/galeria#amenidades`). Una foto puede salir en dos; `"fuera": true` en la lista marca una terraza vista desde la calle. Está publicada desde el 1-ene-2027; «Quitar de la vista», que solo ve el administrador, la cierra. La lista está en `publico/galeria/fotos.json` y las imágenes las hace `herramientas/galeria.py`. Usa la toma hecha para la galería (`out/renders/g-<id>.jpg`) y, si no hay, la original. Nunca agranda una foto.
 
 ## Iteraciones
 

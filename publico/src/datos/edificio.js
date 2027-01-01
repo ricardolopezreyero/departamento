@@ -11,7 +11,7 @@
 
 export const E = {
   clave: 'SL01',
-  iteracion: 53,        // la vuelta en que va el modelo. La historia de cada una está en publico/admin-iteraciones.js
+  iteracion: 54,        // la vuelta en que va el modelo. La historia de cada una está en publico/admin-iteraciones.js
   nombre: 'Departamento Ideal · SL01',
 
   // Planta (A103): 16.85 × 24.60 m con las aletas de esquina

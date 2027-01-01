@@ -242,9 +242,13 @@ export default {
         }
       }
       if (ruta.startsWith('/anuncios/clips/')) return await video(req, env, ruta);          // ya pasó la revisión: solo administradores
-      let r = await env.ASSETS.fetch(esPagina ? new Request(url.origin + destino, { headers: req.headers }) : req);
+      // Si el administrador quita la galería de la vista, la portada tampoco enseña su botón. Va sin etag: así nadie se queda con la versión anterior
+      const sinGaleria = ruta === '/' && !(await galeriaAbierta(env));
+      let r = await env.ASSETS.fetch(esPagina ? new Request(url.origin + destino, sinGaleria ? {} : { headers: req.headers }) : req);
+      if (sinGaleria && r.ok) r = new HTMLRewriter().on('[data-galeria]', { element: (e) => { e.remove(); } }).transform(r);
       if (ruta === '/privacidad' && r.ok) { const contacto = (await env.ACCESO.get('contacto')) || ''; r = new Response((await r.text()).replaceAll('{{contacto}}', contacto), { headers: { 'content-type': 'text/html; charset=utf-8' } }); }
       const h = new Headers(r.headers);
+      if (sinGaleria) { h.delete('etag'); h.delete('content-length'); }
       h.set('x-content-type-options', 'nosniff'); h.set('referrer-policy', 'strict-origin-when-cross-origin'); h.set('x-frame-options', 'SAMEORIGIN');
       if (admin || socio || cuenta || vive || staff || jefe) { h.set('cache-control', 'private, no-cache'); h.set('x-robots-tag', 'noindex'); h.set('vary', 'cookie'); if (esPlano) h.set('referrer-policy', 'no-referrer'); }
       else if (ruta === '/constancia' || ruta === '/invitacion' || ruta === '/firma') { h.set('x-robots-tag', 'noindex'); h.set('referrer-policy', 'no-referrer'); h.set('x-frame-options', 'DENY'); }
