@@ -19,7 +19,7 @@ todo lo que se ve sale de unas cuantas tablas de medidas.
 | `/ayuda` | Residente | La liga del código QR. Abre su app en «Ayuda». También sirve en mayúsculas, como va en el código |
 | `/equipo` | Personal y administrador | Tickets en cuadros, mudanzas y uniformes. Solo el administrador ve «Quién entra» |
 | `/monitores` | Gerente, administrador y cada pantalla con su liga | Tres tableros de pared: Tickets, Edificio y Negocio |
-| `/galeria` | Administrador; cualquiera, cuando se publica | 60 fotos por tema, en grande |
+| `/galeria` | Cualquiera (publicada el 1-ene-2027) | 60 fotos en grande, con filtros |
 | `/cabina` | Administrador | El teclado de adentro del elevador, para probarlo |
 | `/admin` | Administrador | Solicitudes, residentes, elevadores, planos, productos, ubicación, constructores, brochures, los 24 anuncios y 6 clips, con texto, liga y descarga, y la maqueta de Instagram con sus 27 clips |
 | `/molde` | Administrador | El modelo 3D con planos, rayos X, cortes, capas y cuartos de máquinas |
@@ -312,7 +312,7 @@ En el 3D: `/molde#monitores`.
 
 ## Galería
 
-`/galeria` tiene 60 fotos en cinco temas. Solo la ve el administrador hasta que toca «Publicar»; «Quitar de la vista» la cierra otra vez. La lista está en `publico/galeria/fotos.json` y las imágenes las hace `herramientas/galeria.py`. Usa la toma hecha para la galería (`out/renders/g-<id>.jpg`) y, si no hay, la original. Nunca agranda una foto.
+`/galeria` tiene 60 fotos y cinco filtros: todas, por afuera, por adentro, departamento y amenidades. Cada filtro tiene su liga (`/galeria#amenidades`). Una foto puede salir en dos; `"fuera": true` en la lista marca una terraza vista desde la calle. Está publicada desde el 1-ene-2027; «Quitar de la vista», que solo ve el administrador, la cierra. La lista está en `publico/galeria/fotos.json` y las imágenes las hace `herramientas/galeria.py`. Usa la toma hecha para la galería (`out/renders/g-<id>.jpg`) y, si no hay, la original. Nunca agranda una foto.
 
 ## Iteraciones
 
